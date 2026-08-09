@@ -1,0 +1,8 @@
+
+header {
+    display: flex;
+}
+
+nav a.active {
+    font-weight: bold;
+}
