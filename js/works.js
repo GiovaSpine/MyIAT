@@ -3,13 +3,19 @@
 const MAX_CLASSES = 20;
 
 function addNewClass() {
+    /*
+    ...
+    */
     const classesContainer = document.querySelector("#classes-container");
     let n = classesContainer.children.length;
 
-    if (n > MAX_CLASSES) {
+    if (n >= MAX_CLASSES) {
+        classesContainer.nextElementSibling.textContent = "Warning: max amount of classes (" + MAX_CLASSES + ") was reached";
         return;
+    } else {
+        classesContainer.nextElementSibling.textContent = "";
     }
-
+    
     const classInput = document.createElement("div");
     classInput.classList.add("class-input");
 
@@ -34,8 +40,7 @@ function addNewClass() {
 
     classDelete.addEventListener("click", () => {
         classInput.remove();
-
-        // Aggiorniamo l'array associativo
+        // Aggiorniamo l'array associativo da inviare al server
         for (let i = 0; i < classesContainer.children.length; i++) {
             const a = classesContainer.children[i];
             a.firstChild.name = `classes[${i}][id]`;
@@ -45,15 +50,21 @@ function addNewClass() {
 
     classInput.appendChild(classId);
     classInput.appendChild(className);
-    classInput.appendChild(classDelete);
+    // Il primo class-input non deve poter essere cancellato
+    if (n !== 0)
+        classInput.appendChild(classDelete);
     classInput.appendChild(classP);
 
     classesContainer.appendChild(classInput);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    const classesContainer = document.querySelector("#classes-container");
-    const addClassButton = document.querySelector("#add-class");
+    
+    // Creiamo il primo class-input del form, come indicazione per l'utente
+    addNewClass();
 
+    const addClassButton = document.querySelector("#add-class");
     addClassButton.addEventListener("click", addNewClass);
+
+
 });

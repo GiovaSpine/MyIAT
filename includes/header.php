@@ -3,7 +3,7 @@
     <nav>
         <a href="<?= BASE_URL ?>/index.php">Home</a>
         <a href="<?= BASE_URL ?>/pages/guide.php">Guide</a>
-        <a href="<?= BASE_URL ?>/pages/tasks.php">Tasks</a>
+        <a href="<?= BASE_URL ?>/pages/works.php">Works</a>
         <?php
         if (isset($_SESSION["user"])) {
             ?>
@@ -11,7 +11,7 @@
             <?php
         } else {
             ?>
-            <a href="<?= BASE_URL ?>/pages/login.php">Sign In</a>
+            <a href="<?= BASE_URL ?>/pages/login.php">Login</a>
             <?php
         }
         ?>
