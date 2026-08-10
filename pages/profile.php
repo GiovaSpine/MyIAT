@@ -23,7 +23,7 @@ try {
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
 } catch (PDOException $e) {
-    $error = "An error occurred while loading your profile.";
+    $error = "An error occurred while loading your profile details.";
     error_log("error DB in profile.php: " . $e->getMessage());
 }
 ?>

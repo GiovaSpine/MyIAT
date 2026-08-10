@@ -14,7 +14,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $username = trim($_POST["username"] ?? "");
     $password = $_POST["password"] ?? "";
 
-    // Let's check if the username and password are valid, to save accesses to the DB
+    // Check if the username and password are valid, to save accesses to the DB
     if (!preg_match(USERNAME_PATTERN, $username) || !preg_match(PASSWORD_PATTERN, $password)) {
         $error = "Incorrect username or password regex";
     } else {
@@ -39,7 +39,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $error = "Incorrect username or password";
             }
         } catch (PDOException $e) {
-            // Vague message to the user
             $error = "An error occured. Try later...";
 
             // Utile in fase di sviluppo per debug (da rimuovere/disabilitare in produzione)

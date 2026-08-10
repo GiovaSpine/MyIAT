@@ -23,10 +23,9 @@ CREATE TABLE `Work` (
     `name` varchar(100) NOT NULL,
     `creation_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `classes` json NOT NULL,
-    `currently_working_on` int(11) DEFAULT NULL,
+    `last_worked_on` int(11) DEFAULT 0,
     PRIMARY KEY (`id`),
     KEY `owner_id` (`owner_id`),
-    UNIQUE KEY `unique_work_order` (`work_id`, `upload_order`),
     CONSTRAINT `work_ibfk_1` FOREIGN KEY (`owner_id`) REFERENCES `User` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -45,6 +44,7 @@ CREATE TABLE `Image` (
     `annotations` json DEFAULT NULL,
     PRIMARY KEY (`id`),
     KEY `work_id` (`work_id`),
+    UNIQUE KEY `unique_work_order` (`work_id`, `upload_order`),
     CONSTRAINT `image_ibfk_1` FOREIGN KEY (`work_id`) REFERENCES `Work` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

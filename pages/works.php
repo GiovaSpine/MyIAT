@@ -2,10 +2,9 @@
 require_once "../config.php";
 session_start();
 
+// The user can create and see their tasks only if they are logged in
 $isLoggedIn = isset($_SESSION["user"]);
 ?>
-
-
 
 <!DOCTYPE html>
 <html>
@@ -13,8 +12,7 @@ $isLoggedIn = isset($_SESSION["user"]);
         <title>Works</title>
         <?php require "../includes/common-head.php" ?>
         <link rel="stylesheet" href="<?= BASE_URL ?>/css/works.css">
-        <script type="module" src="../js/works.js"></script>
-        
+        <?php if ($isLoggedIn): ?><script type="module" src="../js/works.js"></script><?php endif; ?>
     </head>
 
     <body>
@@ -31,7 +29,7 @@ $isLoggedIn = isset($_SESSION["user"]);
 
                         <div class="work-field">
                             <label>Work name:</label>
-                            <input type="text" name="task_name" pattern="^\w+$" required>
+                            <input type="text" name="work_name" pattern="^\w+$" required>
                         </div>
 
                         <div class="work-field">
@@ -42,13 +40,18 @@ $isLoggedIn = isset($_SESSION["user"]);
                         </div>
 
                         <div class="work-field">
-                            <label for="task-images">Images:</label>
-                            <input type="file" id="task-images" name="task_images[]" accept="image/*" multiple>
+                            <label for="work-images">Images:</label>
+                            <input type="file" id="work-images" name="work_images[]" accept="image/*" multiple>
                         </div>
 
                         <button type="submit">Create task</button>
                     </fieldset>
+                    <p id="work-form-message"></p>
                 </form>
+
+                <div id="work-list">
+
+                </div>
             
             <?php } else { ?>
                 <div class="error-message">

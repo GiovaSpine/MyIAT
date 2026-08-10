@@ -30,5 +30,30 @@ define('PASSWORD_PATTERN', '/^.{8,64}$/');
 
 
 define('CLASS_NAME_PATTERN', '/^\w{1,20}$/');
-define('WORK_NAME_PATTERN', '/^.{1,30}$/')
+define('WORK_NAME_PATTERN', '/^\w{1,30}$/');
+
+
+// Work limits
+define("MAX_WORKS", 50);
+
+// Class limits
+define("MAX_CLASSES", 20);
+define("MIN_ID", 0);
+define("MAX_ID", 20);
+
+// Image limits
+define("MAX_IMAGES", 1000);
+define("MAX_IMAGE_SIZE", 10 * 1024 * 1024); // 10 MB
+define("VALID_EXTENSIONS", ["jpg", "jpeg", "png", "gif", "webp"]);
+define(
+    "VALID_MIME_TYPES",
+    [
+        "image/jpeg",
+        "image/png",
+        "image/gif",
+        "image/webp"
+    ]
+);
+
+
 ?>
