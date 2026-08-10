@@ -8,70 +8,85 @@ if (isset($_SESSION["user"])) {
     exit;
 }
 
-$errore = null;
+$error = null;
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $username = trim($_POST["username"] ?? "");
     $password = $_POST["password"] ?? "";
 
-    if ($username === "" || $password === "") {
-        $errore = "Inserisci username e password.";
+    // Let's check if the username and password are valid, to save accesses to the DB
+    if (!preg_match(USERNAME_PATTERN, $username) || !preg_match(PASSWORD_PATTERN, $password)) {
+        $error = "Incorrect username or password regex";
     } else {
-        $pdo = new PDO(CONNSTRING, DBUSER, DBPASS);
-        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-        $stmt = $pdo->prepare("SELECT id, username, password_hash FROM User WHERE username = ?");
-        $stmt->execute([$username]);
-        $utente = $stmt->fetch(PDO::FETCH_ASSOC);
+        try {
+            $pdo = new PDO(CONNSTRING, DBUSER, DBPASS);
+            $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
-        if ($utente && password_verify($password, $utente["password_hash"])) {
-            // Credenziali corrette: creiamo la sessione
-            $_SESSION["user"] = [
-                "id" => $utente["id"],
-                "username" => $utente["username"]
-            ];
+            $stmt = $pdo->prepare("SELECT id, username, password_hash FROM User WHERE username = ?");
+            $stmt->bindValue(1, $username);
+            $stmt->execute();
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            header("Location: profile.php");
-            exit;
-        } else {
-            $errore = "Username o password non corretti.";
+            if ($user && password_verify($password, $user["password_hash"])) {
+                $_SESSION["user"] = [
+                    "id" => $user["id"],
+                    "username" => $user["username"]
+                ];
+
+                header("Location: profile.php");
+                exit;
+            } else {
+                $error = "Incorrect username or password";
+            }
+        } catch (PDOException $e) {
+            // Vague message to the user
+            $error = "An error occured. Try later...";
+
+            // Utile in fase di sviluppo per debug (da rimuovere/disabilitare in produzione)
+            error_log("error DB in login.php: " . $e->getMessage());
         }
     }
 }
-
 ?>
 
 <!DOCTYPE html>
 <html>
-    <head>
-        <title>Login</title>
-        <?php include "../includes/common-head.php" ?>
-    </head>
 
-    <body>
-        <?php include "../includes/header.php" ?>
+<head>
+    <title>Login</title>
+    <?php require "../includes/common-head.php" ?>
+</head>
 
-        <main>
-            <h1>Login</h1>
-            <form method="post" action="login.php">
-                <div>
-                    <label for="username">Username:</label>
-                    <input type="text" name="username" required>
-                </div>
-                <div>
-                    <label for="password">Password:</label>
-                    <input type="password" name="password" required>
-                </div>
-                <button type="submit">Accedi</button>
-            </form>
+<body>
+    <?php require "../includes/header.php" ?>
 
-            <?php if ($errore): ?>
-                <p class="errore"><?= htmlspecialchars($errore) ?></p>
-            <?php endif; ?>
+    <main>
+        <h1>Login</h1>
+        <form method="post" action="login.php">
+            <div>
+                <label for="username">Username:</label>
+                <input type="text" name="username"
+                    value="<?= isset($username) ? htmlspecialchars($username) : "" ?>" required>
+            </div>
+            <div>
+                <label for="password">Password:</label>
+                <input type="password" name="password" required>
+            </div>
+            <button type="submit">Accedi</button>
+        </form>
 
-            <p>Don't have an account? <a href="register.php">Sign Up</a></p>
-        </main>
-        
-        
-        <?php include "../includes/footer.php" ?>
-    </body>
+        <?php if ($error): ?>
+            <p class="error-message"><?= htmlspecialchars($error) ?></p>
+        <?php endif; ?>
+
+        <p>
+            Don't have an account?
+            <a href="register.php">Sign Up</a>
+        </p>
+    </main>
+
+
+    <?php require "../includes/footer.php" ?>
+</body>
+
 </html>
