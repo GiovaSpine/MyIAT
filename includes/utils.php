@@ -1,7 +1,12 @@
 <?php
+
 function deleteDirectory($dir) {
+    /*
+    Deletes recursively a folder and its content.
+    Returns true only if it was able to delete everything.
+    */
     if (!file_exists($dir)) {
-        return true;  // It doesn't exits (considered already deleted)
+        return true;   // It doesn't exits (considered already deleted)
     }
 
     if (!is_dir($dir)) {
@@ -10,6 +15,13 @@ function deleteDirectory($dir) {
 
     // Scan the content of the folder
     $items = scandir($dir);
+    if ($items === false) {
+        error_log("deleteDirectory: can't read the content of $dir");
+        return false;
+    }
+
+    $success = true;
+
     foreach ($items as $item) {
         if ($item === '.' || $item === '..') {
             continue;
@@ -18,15 +30,30 @@ function deleteDirectory($dir) {
         $path = $dir . DIRECTORY_SEPARATOR . $item;
 
         if (is_dir($path)) {
-            // Recursion for subfolders
-            deleteDirectory($path);
+            // If a subfolder fails, the whole operation fails
+            if (!deleteDirectory($path)) {
+                $success = false;
+            }
         } else {
-            // Delete file
-            unlink($path);
+            if (!unlink($path)) {
+                error_log("deleteDirectory: can't delete file $path");
+                $success = false;
+            }
         }
     }
 
-    // Delete empty folders
-    return rmdir($dir);
+    // If at least one element was not removed rmdir would fail 
+    if (!$success) {
+        return false;
+    }
+
+    if (!rmdir($dir)) {
+        error_log("deleteDirectory: can't delete folder $dir");
+        return false;
+    }
+
+    return true;
 }
+
+
 

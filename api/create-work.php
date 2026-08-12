@@ -185,38 +185,40 @@ try {
 
     $pdo->beginTransaction();
 
-    $stmt = $pdo->prepare("INSERT INTO Work (owner_id, name, classes) VALUES (?, ?, ?)");
+    $stmt = $pdo->prepare("
+        INSERT INTO Work (owner_id, name, classes, number_of_images)
+        VALUES (?, ?, ?, ?)
+    ");
     $stmt->bindValue(1, $userId);
     $stmt->bindValue(2, $workName);
     $stmt->bindValue(3, json_encode($classes));
+    $stmt->bindValue(4, count($images));
     $stmt->execute();
 
     $workId = $pdo->lastInsertId();
 
     // The new work directory
-    $workFolderName = bin2hex(random_bytes(16));
-    $workFolderUrl = UPLOAD_URL . "/" . $userId . "/" . $workFolderName;
-    $workFolderDir = UPLOAD_DIR . "/" . $userId . "/" . $workFolderName;
-    if (!mkdir($workDirPath, 0755, true)) {
-        throw new Exception("Failed to create directory: $workDirPath");
+    // it's a relative path from the "uploads" folder
+    $workRelativePath = $userId . "/" . bin2hex(random_bytes(16));
+    $workAbsolutePath = UPLOAD_DIR . "/" . $workRelativePath;
+    if (!mkdir($workAbsolutePath, 0755, true)) {
+        throw new Exception("Failed to create directory: $workAbsolutePath");
     }
 
-    $stmt = $pdo->prepare(
-        "INSERT INTO Image (work_id, filename, path, upload_order, width, height)
-        VALUES (?, ?, ?, ?, ?, ?)"
-    );
+    $stmt = $pdo->prepare("
+        INSERT INTO Image (work_id, filename, path, upload_order, width, height)
+        VALUES (?, ?, ?, ?, ?, ?)
+    ");
 
-    // Save the image to a permanent location on the server
     foreach ($images as $image) {
         $extension = $image["extension"];
-        $randomFileName = bin2hex(random_bytes(16)) . "." . $extension;
-        $path = $workDirPath . "/" . $randomFileName;
-
-        if (move_uploaded_file($image["tmp_name"], $path)) {
+        $randomImageName = bin2hex(random_bytes(16)) . "." . $extension;
+        
+        if (move_uploaded_file($image["tmp_name"], "$workAbsolutePath/$randomImageName")) {
             $stmt->execute([
                 $workId,
                 $image["name"],
-                $path,
+                "$workRelativePath/$randomImageName",
                 $image["upload_order"],
                 $image["width"],
                 $image["height"]
@@ -231,15 +233,6 @@ try {
     echo json_encode(["success" => true, "work_id" => $workId]);
     exit;
     
-
-} catch (PDOException $e) {
-    $error_message = "DB error: " . $e->getMessage();
-    error_log($error_message);
-
-} catch (Exception $e) {
-    $error_message = "File system error: " . $e->getMessage();
-    error_log($error_message);
-
 } catch (Throwable $e) {
     // There was an error in the database or filesystem
     // either way we have to undo the changes
@@ -248,17 +241,22 @@ try {
         $pdo->rollBack();
     }
 
-    if (isset($workDirPath) && is_dir($workDirPath)) {
-        deleteDirectory($workDirPath);
+    if (isset($workAbsolutePath) && is_dir($workAbsolutePath)) {
+        if (!deleteDirectory($workAbsolutePath)) {
+            error_log("Failed to clean up directory: $workAbsolutePath");
+        }
+    }
+
+    if ($e instanceof PDOException) {
+        error_log("DB error in create-work.php: " . $e->getMessage());
+    } elseif ($e instanceof Exception) {
+        error_log("File system error in create-work.php: " . $e->getMessage());
+    } else {
+        error_log("Unexpected error in create-work.php: " . $e->getMessage());
     }
 
     http_response_code(500);
     echo json_encode(["error" => "An error occurred while creating the work. Try again later."]);
-
-    if (!isset($error_message)) {
-        // The error wasn't from the DB or filesystem
-        error_log("Critical error in create-work.php: " . $e->getMessage());
-    }
+    exit;
 }
-    
     

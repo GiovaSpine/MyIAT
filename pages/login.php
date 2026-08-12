@@ -22,7 +22,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $pdo = new PDO(CONNSTRING, DBUSER, DBPASS);
             $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
-            $stmt = $pdo->prepare("SELECT id, username, password_hash FROM User WHERE username = ?");
+            $stmt = $pdo->prepare("
+                SELECT id, username, password_hash
+                FROM User
+                WHERE username = ?
+            ");
             $stmt->bindValue(1, $username);
             $stmt->execute();
             $user = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -40,9 +44,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
         } catch (PDOException $e) {
             $error = "An error occured. Try later...";
-
-            // Utile in fase di sviluppo per debug (da rimuovere/disabilitare in produzione)
-            error_log("error DB in login.php: " . $e->getMessage());
+            error_log("DB error in login.php: " . $e->getMessage());
+        }
+        catch (Throwable $e) {
+            $error = "An error occured. Try later...";
+            error_log("Unexpected error in login.php: " . $e->getMessage());
         }
     }
 }

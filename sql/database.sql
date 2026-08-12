@@ -4,6 +4,7 @@
 -- Table structure for table `User`
 --
 
+DROP TABLE IF EXISTS `User`;
 CREATE TABLE `User` (
     `id` int(11) NOT NULL AUTO_INCREMENT,
     `username` varchar(50) NOT NULL,
@@ -17,13 +18,15 @@ CREATE TABLE `User` (
 -- Table structure for table `Work`
 --
 
+DROP TABLE IF EXISTS `Work`;
 CREATE TABLE `Work` (
     `id` int(11) NOT NULL AUTO_INCREMENT,
     `owner_id` int(11) NOT NULL,
     `name` varchar(100) NOT NULL,
     `creation_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `classes` json NOT NULL,
-    `currently_working_on` int(11) DEFAULT 0,
+    `last_worked_on` int(11) DEFAULT NULL,
+    `number_of_images` int(11) NOT NULL,
     PRIMARY KEY (`id`),
     KEY `owner_id` (`owner_id`),
     CONSTRAINT `work_ibfk_1` FOREIGN KEY (`owner_id`) REFERENCES `User` (`id`) ON DELETE CASCADE
@@ -33,6 +36,7 @@ CREATE TABLE `Work` (
 -- Table structure for table `Image`
 --
 
+DROP TABLE IF EXISTS `Image`;
 CREATE TABLE `Image` (
     `id` int(11) NOT NULL AUTO_INCREMENT,
     `work_id` int(11) NOT NULL,
@@ -53,4 +57,4 @@ CREATE TABLE `Image` (
 --
 
 ALTER TABLE `Work`
-ADD CONSTRAINT `work_ibfk_2` FOREIGN KEY (`currently_working_on`) REFERENCES `Image` (`id`) ON DELETE SET NULL;
+ADD CONSTRAINT `work_ibfk_2` FOREIGN KEY (`last_worked_on`) REFERENCES `Image` (`id`) ON DELETE SET NULL;

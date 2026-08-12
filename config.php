@@ -5,7 +5,7 @@ error_reporting(E_ALL);
 
 
 // Upload dir
-define("UPLOAD_URL", "/uploads");
+define("UPLOAD_DIR", str_replace(DIRECTORY_SEPARATOR, "/", __DIR__) . "/uploads");
 
 
 // Regular Expressions for validation
@@ -35,15 +35,12 @@ define("MAX_ID", 20);
 define("MAX_IMAGES", 1000);
 define("MAX_IMAGE_SIZE", 10 * 1024 * 1024); // 10 MB
 define("VALID_EXTENSIONS", ["jpg", "jpeg", "png", "gif", "webp"]);
-define(
-    "VALID_MIME_TYPES",
-    [
-        "image/jpeg",
-        "image/png",
-        "image/gif",
-        "image/webp"
-    ]
-);
+define("VALID_MIME_TYPES", [
+    "image/jpeg",
+    "image/png",
+    "image/gif",
+    "image/webp"
+]);
 
 
 ?>

@@ -56,7 +56,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
         } catch (PDOException $e) {
             $error = "An error occured. Try later...";
-            error_log("error DB in register.php: " . $e->getMessage());
+            error_log("DB error in register.php: " . $e->getMessage());
+        }
+        catch (Throwable $e) {
+            $error = "An error occured. Try later...";
+            error_log("Unexpected error in register.php: " . $e->getMessage());
         }
     }
 }

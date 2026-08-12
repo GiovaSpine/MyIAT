@@ -25,6 +25,9 @@ try {
 } catch (PDOException $e) {
     $error = "An error occurred while loading your profile details.";
     error_log("error DB in profile.php: " . $e->getMessage());
+}  catch (Throwable $e) {
+    $error = "An error occurred while loading your profile details.";
+    error_log("Unexpected error in profile.php: " . $e->getMessage());
 }
 ?>
 

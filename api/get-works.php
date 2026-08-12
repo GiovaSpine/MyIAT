@@ -18,11 +18,11 @@ try {
 
     $userId = $_SESSION["user"]["id"];
 
-    $stmt = $pdo->prepare(
-        "SELECT id, name, creation_date, classes, last_worked_on
+    $stmt = $pdo->prepare("
+        SELECT id, name, creation_date, classes, last_worked_on, number_of_images
         FROM Work
-        WHERE owner_id = ?"
-    );
+        WHERE owner_id = ?
+    ");
     $stmt->bindValue(1, $userId);
     $stmt->execute();
     $result = $stmt->fetch();
@@ -31,11 +31,20 @@ try {
         // User didn't have any works
     }
 
-    $stmt = $pdo->prepare("SELECT path FROM Image WHERE id = ?");
-    $stmt->bindValue(1, $imageId);
-    $stmt->execute();
-    $path = $stmt->fetchColumn();
+    foreach ($works as $work) {
+        $stmt = $pdo->prepare("
+            SELECT path 
+            FROM Image 
+            JOIN Work ON Image.work_id = Work.id 
+            WHERE Image.id = ? AND Work.owner_id = ?
+        ");
+        $stmt->bindValue(1, $imageId);
+        $stmt->bindValue(2, $workId);
+        $stmt->execute();
+        $path = $stmt->fetchColumn();
+    }
 
+    
     mime_content_type(__DIR__ . "/../" . $path);
     readfile($path);
 
