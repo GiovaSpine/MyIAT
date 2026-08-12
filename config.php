@@ -4,36 +4,9 @@ ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
 
-// Find the BASE_URL of the project
-$projectRoot = realpath(__DIR__);
-$documentRoot = realpath($_SERVER['DOCUMENT_ROOT']);
-echo $projectRoot;
-echo "<br>";
-echo $documentRoot;
-echo "<br>";
-
-$baseUrl = str_replace($documentRoot, '', $projectRoot);
-
-// Change \ to / fot the URL, if the app runs on Windows
-$baseUrl = str_replace(DIRECTORY_SEPARATOR, '/', $baseUrl);
-
-// Remove ending /
-$baseUrl = rtrim($baseUrl, '/');
-
-define('BASE_URL', $baseUrl);
-
-
 // Upload dir
-define("UPLOAD_URL", BASE_URL . "/uploads");
-define("UPLOAD_DIR", str_replace(DIRECTORY_SEPARATOR, '/', $projectRoot . "/uploads"));
-echo UPLOAD_URL;
-echo "<br>";
-echo UPLOAD_DIR;
-/*
-C:\pweb\tools\XAMPP\htdocs
-/progetto2/uploads
-C:\pweb\tools\XAMPP\htdocs\progetto2\uploads
-*/
+define("UPLOAD_URL", "/uploads");
+
 
 // Regular Expressions for validation
 define("USERNAME_MIN_LENGTH", 3);

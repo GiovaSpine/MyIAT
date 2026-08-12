@@ -1,20 +1,5 @@
 <?php
-require_once "./config.php";
-session_start();
+
+header("Location: ./pages/home.php");
+
 ?>
-
-<!DOCTYPE html>
-<html>
-    <head>
-        <title>MyAT</title>
-        <?php require "./includes/common-head.php" ?>
-    </head>
-
-    <body>
-        <?php require "./includes/header.php" ?>
-
-        <h1>Index</h1>
-        
-        <?php require "./includes/footer.php" ?>
-    </body>
-</html>

@@ -11,7 +11,7 @@ $isLoggedIn = isset($_SESSION["user"]);
     <head>
         <title>Works</title>
         <?php require "../includes/common-head.php" ?>
-        <link rel="stylesheet" href="<?= BASE_URL ?>/css/works.css">
+        <link rel="stylesheet" href="../css/works.css">
         <?php if ($isLoggedIn): ?><script type="module" src="../js/works.js"></script><?php endif; ?>
     </head>
 
