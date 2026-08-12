@@ -1,5 +1,7 @@
 "use strict";
 import * as config from "./config.js";
+import {enableFetchDebug} from "./debug.js";
+
 
 
 function addNewClass() {
@@ -28,7 +30,7 @@ function addNewClass() {
     const className = document.createElement("input");
     className.type = "text";
     className.name = `classes[${n}][name]`;
-    className.pattern = config.CLASS_NAME_PATTERN;
+    className.pattern = config.CLASS_NAME_PATTERN.source;
     className.placeholder = "Class Name";
     className.required = true;
 
@@ -62,7 +64,7 @@ function addNewClass() {
 async function workCreationSubmit(e) {
     e.preventDefault();
 
-    const formData = new FormData(form);
+    const formData = new FormData(e.target);
     const messageBox = document.querySelector("#work-form-message");
 
     try {
@@ -70,7 +72,16 @@ async function workCreationSubmit(e) {
             method: "POST",
             body: formData
         });
-        const data = await res.json();
+
+        // Leggiamo la risposta come testo, così possiamo vedere
+        // anche eventuali errori HTML generati da PHP.
+        const responseText = await res.text();
+
+        console.log("HTTP status:", res.status);
+        console.log("Response:", responseText);
+
+        // Solo dopo proviamo a interpretarla come JSON.
+        const data = JSON.parse(responseText);
 
         if (!res.ok) {
             messageBox.textContent = data.error;
@@ -78,13 +89,14 @@ async function workCreationSubmit(e) {
             return;
         }
 
-        // Successo: reindirizza all'editor del nuovo work, o aggiorna la lista
-        // window.location.href = `editor.php?id=${data.work_id}`;
+        console.log(data);
 
     } catch (err) {
-        messageBox.textContent = "Network error. Try again.";
+        console.error("Request error:", err);
+        messageBox.textContent = "An unexpected error occurred.";
     }
 }
+
 
 
 document.addEventListener("DOMContentLoaded", () => {

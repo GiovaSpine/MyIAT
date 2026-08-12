@@ -28,8 +28,8 @@ $isLoggedIn = isset($_SESSION["user"]);
                         <legend>Create a new work</legend>
 
                         <div class="work-field">
-                            <label>Work name:</label>
-                            <input type="text" name="work_name" pattern="^\w+$" required>
+                            <label for="work-name">Work name:</label>
+                            <input type="text" id="work-name" name="work_name" pattern="^\w+$" required>
                         </div>
 
                         <div class="work-field">
@@ -49,9 +49,7 @@ $isLoggedIn = isset($_SESSION["user"]);
                     <p id="work-form-message"></p>
                 </form>
 
-                <div id="work-list">
-
-                </div>
+                <div id="work-list"></div>
             
             <?php } else { ?>
                 <div class="error-message">

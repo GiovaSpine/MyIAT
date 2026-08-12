@@ -1,12 +1,15 @@
 <?php
 require_once "../config.php";
 require_once "../includes/dbaccess.php";
+require_once "../includes/utils.php";
 session_start();
 
-header("Content-Type: application/json");  ???
+header("Content-Type: application/json");
+
 
 function validateClasses($input) {
-    if (!is_array($input) || empty($input)) {
+
+    if (empty($input) || !is_array($input)) {
         return [false, "At least one class is required."];
     }
 
@@ -44,7 +47,7 @@ function validateClasses($input) {
 
         // Check for duplicate IDs.
         if (in_array($classId, $usedIds, true)) {
-            return [false, "Class ID $classId has been used more than once."];
+            return [false, "Class ID: $classId has been used more than once."];
         }
 
         $usedIds[] = $classId;
@@ -58,8 +61,8 @@ function validateClasses($input) {
     return [true, $classes];
 }
 
-function validateImages($files)
-{
+function validateImages($files) {
+
     if (!isset($files["name"]) || !is_array($files["name"])) {
         return [false, "No images were provided."];
     }
@@ -76,39 +79,45 @@ function validateImages($files)
 
     $images = [];
 
-    foreach ($files as $fileKey => $fileArray) {
-        $fileName = $fileArray["name"];
+    $ind = 0;
+    for ($i = 0; $i < $imageCount; $i++) {
+        $fileName = $files["name"][$i];
 
-        if ($fileArray["error"] !== UPLOAD_ERR_OK) {
-            return [false, "An error occurred while uploading " . $fileName . "."];
+        if (!preg_match(FILENAME_PATTERN, $fileName)) {
+            return [false, "Invalid filename: '" . $fileName . "'."];
         }
 
-        if ($fileArray["size"] > MAX_IMAGE_SIZE) {
+        if ($files["error"][$i] !== UPLOAD_ERR_OK) {
+            return [false, "An error occurred while uploading '" . $fileName . "'."];
+        }
+
+        if ($files["size"][$i] > MAX_IMAGE_SIZE) {
             return [false, "Image '" . $fileName . "' is too large."];
         }
 
         $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $mimeType = $finfo->file($fileArray["tmp_name"]);
-        $extension = strtolower(pathinfo($fileArray["name"], PATHINFO_EXTENSION));
+        $mimeType = $finfo->file($files["tmp_name"][$i]);
+        $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
 
         if (!in_array($mimeType, VALID_MIME_TYPES) || !in_array($extension, VALID_EXTENSIONS)) {
             return [false, "Invalid image type for '" . $fileName . "'."];
         }
 
         // Verify that PHP can actually read it as an image.
-        $imageInfo = getimagesize($fileArray["tmp_name"]);
+        $imageInfo = getimagesize($files["tmp_name"][$i]);
 
         if ($imageInfo === false) {
             return [false, "'" . $fileName . "' is not a valid image."];
         }
 
         $images[] = [
-            "tmp_name" => $fileArray["tmp_name"],
-            "name" => $fileArray["name"],
-            "size" => $fileArray["size"],
+            "tmp_name" => $files["tmp_name"][$i],
+            "name" => $files["name"][$i],
             "mime_type" => $mimeType,
-            "width" => $imageInfo["width"],
-            "height" => $imageInfo["height"]
+            "extension" => $extension,
+            "width" => $imageInfo["0"],
+            "height" => $imageInfo["1"],
+            "upload_order" => $ind++
         ];
     }
 
@@ -135,8 +144,7 @@ if (!preg_match(WORK_NAME_PATTERN, $workName)) {
 }
 
 // classes is an array formed by array elements in the form: [id, name]
-$classesInput = $_POST["classes"] ?? null;
-[$valid, $result] = validateClasses($classesInput);
+[$valid, $result] = validateClasses($_POST["classes"] ?? null);
 if (!$valid) {
     http_response_code(400);
     echo json_encode(["error" => $result]);
@@ -144,7 +152,8 @@ if (!$valid) {
 }
 $classes = $result;
 
-// images....
+
+// images is an array of images
 [$valid, $result] = validateImages($_FILES["work_images"] ?? null);
 if (!$valid) {
     http_response_code(400);
@@ -152,6 +161,7 @@ if (!$valid) {
     exit;
 }
 $images = $result;
+
 
 try {
     $pdo = new PDO(CONNSTRING, DBUSER, DBPASS);
@@ -173,6 +183,7 @@ try {
         exit;
     }
 
+    $pdo->beginTransaction();
 
     $stmt = $pdo->prepare("INSERT INTO Work (owner_id, name, classes) VALUES (?, ?, ?)");
     $stmt->bindValue(1, $userId);
@@ -182,12 +193,72 @@ try {
 
     $workId = $pdo->lastInsertId();
 
-    // TODO: gestione upload immagini (prossimo passo)
+    // The new work directory
+    $workFolderName = bin2hex(random_bytes(16));
+    $workFolderUrl = UPLOAD_URL . "/" . $userId . "/" . $workFolderName;
+    $workFolderDir = UPLOAD_DIR . "/" . $userId . "/" . $workFolderName;
+    if (!mkdir($workDirPath, 0755, true)) {
+        throw new Exception("Failed to create directory: $workDirPath");
+    }
+
+    $stmt = $pdo->prepare(
+        "INSERT INTO Image (work_id, filename, path, upload_order, width, height)
+        VALUES (?, ?, ?, ?, ?, ?)"
+    );
+
+    // Save the image to a permanent location on the server
+    foreach ($images as $image) {
+        $extension = $image["extension"];
+        $randomFileName = bin2hex(random_bytes(16)) . "." . $extension;
+        $path = $workDirPath . "/" . $randomFileName;
+
+        if (move_uploaded_file($image["tmp_name"], $path)) {
+            $stmt->execute([
+                $workId,
+                $image["name"],
+                $path,
+                $image["upload_order"],
+                $image["width"],
+                $image["height"]
+            ]);
+        } else {
+            throw new Exception("Error while saving: " . $image["name"]);
+        }
+    }
+
+    $pdo->commit();
 
     echo json_encode(["success" => true, "work_id" => $workId]);
+    exit;
+    
 
 } catch (PDOException $e) {
+    $error_message = "DB error: " . $e->getMessage();
+    error_log($error_message);
+
+} catch (Exception $e) {
+    $error_message = "File system error: " . $e->getMessage();
+    error_log($error_message);
+
+} catch (Throwable $e) {
+    // There was an error in the database or filesystem
+    // either way we have to undo the changes
+
+    if (isset($pdo) && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+
+    if (isset($workDirPath) && is_dir($workDirPath)) {
+        deleteDirectory($workDirPath);
+    }
+
     http_response_code(500);
-    echo json_encode(["error" => "An error occurred. Try later..."]);
-    error_log("error DB in create-work.php: " . $e->getMessage());
+    echo json_encode(["error" => "An error occurred while creating the work. Try again later."]);
+
+    if (!isset($error_message)) {
+        // The error wasn't from the DB or filesystem
+        error_log("Critical error in create-work.php: " . $e->getMessage());
+    }
 }
+    
+    

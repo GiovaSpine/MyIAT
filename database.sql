@@ -23,7 +23,7 @@ CREATE TABLE `Work` (
     `name` varchar(100) NOT NULL,
     `creation_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `classes` json NOT NULL,
-    `last_worked_on` int(11) DEFAULT 0,
+    `currently_working_on` int(11) DEFAULT 0,
     PRIMARY KEY (`id`),
     KEY `owner_id` (`owner_id`),
     CONSTRAINT `work_ibfk_1` FOREIGN KEY (`owner_id`) REFERENCES `User` (`id`) ON DELETE CASCADE
