@@ -102,8 +102,8 @@ function createWorkItem(work) {
     /*
     Creates the single work item and returns it.
     */
-    const workItem = document.createElement("div");
-    workItem.classList.add("work");
+    const workItem = document.createElement("li");
+    workItem.classList.add("work-item");
 
     // Thumbnail
     const image = document.createElement("img");
@@ -116,29 +116,29 @@ function createWorkItem(work) {
 
     // Creation date
     const creationDate = document.createElement("p");
-    creationDate.textContent = `Created: ${work.creation_date}`;
+    creationDate.textContent = `Creation-date: ${work.creation_date}`;
 
     // Classes
     const classes = document.createElement("p");
-
-    const classText = Object.entries(work.classes)
-        .map(([index, className]) => `${index}: ${className}`)
-        .join(", ");
-
+    let classText = "";
+    for (let i = 0; i < work.classes.length; i++) {
+        classText += `(${work.classes[i].id}: ${work.classes[i].name})`;
+        if (i < work.classes.length - 1) {
+            classText += ", ";
+        }
+    }
     classes.textContent = `Classes: ${classText}`;
 
     // Number of images
     const numberOfImages = document.createElement("p");
     numberOfImages.textContent = `Images: ${work.number_of_images}`;
 
-    // Pulsante per aprire il work
-    const openButton = document.createElement("button");
-    openButton.type = "button";
-    openButton.textContent = "Open";
+    // Button to start the work
+    const startButton = document.createElement("button");
+    startButton.textContent = "Edit";
 
-    // Pulsante per eliminare il work
+    // Button to delete the work
     const deleteButton = document.createElement("button");
-    deleteButton.type = "button";
     deleteButton.textContent = "Delete";
 
     // Aggiungo tutto al work
@@ -147,7 +147,7 @@ function createWorkItem(work) {
     workItem.appendChild(creationDate);
     workItem.appendChild(classes);
     workItem.appendChild(numberOfImages);
-    workItem.appendChild(openButton);
+    workItem.appendChild(startButton);
     workItem.appendChild(deleteButton);
 
     return workItem;
@@ -164,7 +164,7 @@ async function getWorkList() {
         const data = await response.json();
 
         if (!response.ok || !data.success) {
-            workList.textContent = data.error || "An error occurred.";
+            workList.textContent = data.error;
             return;
         }
 
