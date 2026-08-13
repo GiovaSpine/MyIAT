@@ -3,20 +3,23 @@ require_once "../config.php";
 require_once "../includes/dbaccess.php";
 session_start();
 
-può fare si GET che POST ? ci sono problemi a fare GET ? si vedrebbe id nel url
-ci sarebbe un enorme via vai di url nel browser utente ?
 
 if (!isset($_SESSION['user'])) {
     http_response_code(401);
     exit;
 }
 
-$imageId = filter_input(INPUT_GET, "id", FILTER_VALIDATE_INT);
+if ($_SERVER["REQUEST_METHOD"] !== "GET") {
+    http_response_code(405);
+    exit;
+}
 
-if ($imageId === false || $imageId === null || $imageId < 1) {
+$imageId = $_GET["id"] ?? null;
+if (empty($imageId)  || !ctype_digit($imageId) || (int)$imageId < 1) {
     http_response_code(400);
     exit;
 }
+
 
 try {
     $pdo = new PDO(CONNSTRING, DBUSER, DBPASS);
@@ -43,7 +46,9 @@ try {
     $absolutePath = UPLOAD_DIR . "/" . $image["path"];
 
     if (!is_file($absolutePath) || !is_readable($absolutePath)) {
-        my_error_log("Image file missing or unreadable: " . $absolutePath . " (image id: $imageId)");
+        my_error_log(
+            "Image file missing or unreadable: " . $absolutePath . " (image id: $imageId)"
+        );
         http_response_code(404);
         exit;
     }
@@ -51,7 +56,9 @@ try {
     $mimeType = mime_content_type($absolutePath);
 
     if ($mimeType === false) {
-        my_error_log("Failed to determine MIME type for: " . $absolutePath . " (image id: $imageId)");
+        my_error_log(
+            "Failed to determine MIME type for: " . $absolutePath . " (image id: $imageId)"
+        );
         http_response_code(500);
         exit;
     }
@@ -68,13 +75,15 @@ try {
 
     exit;
 
-} catch (PDOException $e) {
-    my_error_log("DB error in get-image.php: " . $e->getMessage());
-    http_response_code(500);
-    exit;
 } catch (Throwable $e) {
-    my_error_log("Unexpected error in get-image.php: " . $e->getMessage());
+    if ($e instanceof PDOException) {  
+        my_error_log("DB error in get-image.php: " . $e->getMessage());
+    } else {
+        my_error_log("Unexpected error in get-image.php: " . $e->getMessage());
+    }
     http_response_code(500);
     exit;
 }
+
+
 ?>

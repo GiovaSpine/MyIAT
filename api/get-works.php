@@ -34,56 +34,27 @@ try {
 
     $result = [];  // notice that works can be empty
 
+    // Grab the id of the thumbnail image to show
     foreach ($works as $work) {
-        $thumbnailContent = null;
-        $thumbnailMime = null;
 
-        $stmt;
         if ($work["last_worked_on"] === null) {
             // The user didn't start the work yet (grab the first uploaded)
             $stmt = $pdo->prepare("
-                SELECT path
+                SELECT id
                 FROM Image
                 WHERE work_id = ? AND upload_order = 0
             ");
             $stmt->bindValue(1, $work["id"]);
+            $stmt->execute();
+            $imageId = $stmt->fetchColumn();
         } else {
-            $stmt = $pdo->prepare("
-                SELECT path
-                FROM Image
-                WHERE id = ? AND work_id = ?
-            ");
-            $stmt->bindValue(1, $work["last_worked_on"]);
-            $stmt->bindValue(2, $work["id"]);
+            $imageId = $work["last_worked_on"];
         }
-        $stmt->execute();
-        $relativePath = $stmt->fetchColumn();
-
-        if ($relativePath !== false) {
-            $absolutePath = UPLOAD_DIR . "/" . $relativePath;
-
-            if (is_file($absolutePath) && is_readable($absolutePath)) {
-                $thumbnailMime = mime_content_type($absolutePath);
-                if ($thumbnailMime === false) {
-                    throw new Exception("Failed to determine MIME type: $absolutePath");
-                }
-
-                $fileContent = file_get_contents($absolutePath);
-                if ($fileContent === false) {
-                    throw new Exception("Failed to read thumbnail: $absolutePath");
-                }
-                
-                // Encode the file in base64 to use it in JSON
-                $thumbnailContent = base64_encode($fileContent);
-            } else {
-                throw new Exception(
-                    "Thumbnail file missing or unreadable: $absolutePath (work id: {$work['id']}"
-                );
-            }
-        } else {
+        
+        if ($imageId === false) {
             // Inconsistency of the database
             throw new Exception(
-                "DB inconsistency: Thumbnail not found for work id: " . $work["id"]
+                "DB inconsistency: Thumbnail image not found for work id: " . $work["id"]
             );
         }
         
@@ -93,8 +64,7 @@ try {
             "creation_date" => $work["creation_date"],
             "classes" => json_decode($work["classes"], true),
             "number_of_images" => $work["number_of_images"],
-            "thumbnail_mime" => $thumbnailMime,
-            "thumbnail_content" => $thumbnailContent
+            "thumbnail_id" => $imageId
         ];
     }
 
@@ -105,8 +75,6 @@ try {
     
     if ($e instanceof PDOException) {
         my_error_log("DB error in get-works.php: " . $e->getMessage());
-    } elseif ($e instanceof Exception) {
-        my_error_log("File system error in get-works.php: " . $e->getMessage());
     } else {
         my_error_log("Unexpected error in get-works.php: " . $e->getMessage());
     }

@@ -98,17 +98,30 @@ async function workCreationSubmit(e) {
 }
 
 
-function createWorkItem(work) {
+async function createWorkItem(work) {
     /*
     Creates the single work item and returns it.
     */
+
     const workItem = document.createElement("li");
     workItem.classList.add("work-item");
 
     // Thumbnail
     const image = document.createElement("img");
-    image.src = `data:${work.thumbnail_mime};base64,${work.thumbnail_content}`;
     image.alt = work.name;
+
+    const imageResponse = await fetch(
+        `../api/get-image.php?id=${work.thumbnail_id}`
+    );
+
+    if (!imageResponse.ok) {
+        throw new Error(
+            `Failed to load thumbnail for work ${work.id}`
+        );
+    }
+
+    const imageBlob = await imageResponse.blob();
+    image.src = URL.createObjectURL(imageBlob);
 
     // Name
     const name = document.createElement("p");
@@ -121,12 +134,15 @@ function createWorkItem(work) {
     // Classes
     const classes = document.createElement("p");
     let classText = "";
+
     for (let i = 0; i < work.classes.length; i++) {
         classText += `(${work.classes[i].id}: ${work.classes[i].name})`;
+
         if (i < work.classes.length - 1) {
             classText += ", ";
         }
     }
+
     classes.textContent = `Classes: ${classText}`;
 
     // Number of images
@@ -141,7 +157,7 @@ function createWorkItem(work) {
     const deleteButton = document.createElement("button");
     deleteButton.textContent = "Delete";
 
-    // Aggiungo tutto al work
+    // Add everything to the work
     workItem.appendChild(image);
     workItem.appendChild(name);
     workItem.appendChild(creationDate);
@@ -169,7 +185,7 @@ async function getWorkList() {
         }
 
         for (const work of data.works) {
-            const workItem = createWorkItem(work);
+            const workItem = await createWorkItem(work);
             workList.appendChild(workItem);
         }
 
