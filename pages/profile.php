@@ -22,12 +22,13 @@ try {
     $stmt->execute();
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-} catch (PDOException $e) {
-    $error = "An error occurred while loading your profile details.";
-    error_log("error DB in profile.php: " . $e->getMessage());
-}  catch (Throwable $e) {
-    $error = "An error occurred while loading your profile details.";
-    error_log("Unexpected error in profile.php: " . $e->getMessage());
+} catch (Throwable $e) {
+    $error = "An error occured. Try later...";
+    if ($e instanceof PDOException) {  
+        error_log("DB error in profile.php: " . $e->getMessage());
+    } else {
+        error_log("Unexpected error in profile.php: " . $e->getMessage());
+    }
 }
 ?>
 

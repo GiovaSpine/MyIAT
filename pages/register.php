@@ -54,13 +54,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 header("Location: profile.php");
                 exit;
             }
-        } catch (PDOException $e) {
+        } catch (Throwable $e) {
             $error = "An error occured. Try later...";
-            error_log("DB error in register.php: " . $e->getMessage());
-        }
-        catch (Throwable $e) {
-            $error = "An error occured. Try later...";
-            error_log("Unexpected error in register.php: " . $e->getMessage());
+            if ($e instanceof PDOException) {  
+                error_log("DB error in register.php: " . $e->getMessage());
+            } else {
+                error_log("Unexpected error in register.php: " . $e->getMessage());
+            }
         }
     }
 }

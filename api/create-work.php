@@ -169,6 +169,8 @@ try {
 
     $userId = $_SESSION["user"]["id"];
 
+    $pdo->beginTransaction();
+
     // Count how many works the user already has
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM Work WHERE owner_id = ?");
     $stmt->bindValue(1, $userId);
@@ -176,14 +178,13 @@ try {
     $workCount = $stmt->fetchColumn();
 
     if ($workCount >= MAX_WORKS) {
+        $pdo->rollBack();
         http_response_code(403);
         echo json_encode(
             ["error" => "You have reached the maximum number of works (" . MAX_WORKS . ")."]
         );
         exit;
     }
-
-    $pdo->beginTransaction();
 
     $stmt = $pdo->prepare("
         INSERT INTO Work (owner_id, name, classes, number_of_images)

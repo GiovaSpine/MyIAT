@@ -42,13 +42,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             } else {
                 $error = "Incorrect username or password";
             }
-        } catch (PDOException $e) {
-            $error = "An error occured. Try later...";
-            error_log("DB error in login.php: " . $e->getMessage());
         }
         catch (Throwable $e) {
             $error = "An error occured. Try later...";
-            error_log("Unexpected error in login.php: " . $e->getMessage());
+            if ($e instanceof PDOException) {  
+                error_log("DB error in login.php: " . $e->getMessage());
+            } else {
+                error_log("Unexpected error in login.php: " . $e->getMessage());
+            }
         }
     }
 }
