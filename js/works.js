@@ -68,31 +68,23 @@ async function workCreationSubmit(e) {
     const messageBox = document.querySelector("#work-form-message");
 
     try {
-        const res = await fetch("../api/create-work.php", {
+        const response = await fetch("../api/create-work.php", {
             method: "POST",
             body: formData
         });
 
-        // Leggiamo la risposta come testo, così possiamo vedere
-        // anche eventuali errori HTML generati da PHP.
-        const responseText = await res.text();
+        const data = await response.json();
+        console.log(data);
 
-        console.log("HTTP status:", res.status);
-        console.log("Response:", responseText);
-
-        // Solo dopo proviamo a interpretarla come JSON.
-        const data = JSON.parse(responseText);
-
-        if (!res.ok) {
+        if (!response.ok || !data.success) {
             messageBox.textContent = data.error;
-            messageBox.classList.add("error-message");
             return;
         }
 
-        console.log(data);
+        messageBox.textContent = `Successo: work id: ${data.work_id}`;
 
-    } catch (err) {
-        console.error("Request error:", err);
+    } catch (error) {
+        console.error(error);
         messageBox.textContent = "An unexpected error occurred.";
     }
 }

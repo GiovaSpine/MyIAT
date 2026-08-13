@@ -26,18 +26,24 @@ function validateClasses($input) {
             return [false, "Invalid class data."];
         }
 
-        $classId = filter_var($class["id"], FILTER_VALIDATE_INT);
-
         // Check that the ID is a valid integer.
-        if ($classId === false) {
+        if (
+            empty($class["id"]) ||
+            !is_string($class["id"]) ||
+            !ctype_digit($class["id"])
+        ) {
             return [false, "Invalid class ID."];
         }
+        $classId = (int)$class["id"];
 
         // Check that the ID is within the allowed range.
         if ($classId < MIN_ID || $classId > MAX_ID) {
             return [false, "Class ID must be between " . MIN_ID . " and " . MAX_ID . "."];
         }
 
+        if (!is_string($class["name"])) {
+            return [false, "Invalid class name."];
+        }
         $className = trim($class["name"]);
 
         // Check the class name.

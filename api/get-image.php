@@ -15,7 +15,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "GET") {
 }
 
 $imageId = $_GET["id"] ?? null;
-if (empty($imageId)  || !ctype_digit($imageId) || (int)$imageId < 1) {
+if (empty($imageId) || !is_string($imageId) || !ctype_digit($imageId) || (int)$imageId < 1) {
     http_response_code(400);
     exit;
 }
