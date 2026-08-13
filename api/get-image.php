@@ -43,7 +43,7 @@ try {
     $absolutePath = UPLOAD_DIR . "/" . $image["path"];
 
     if (!is_file($absolutePath) || !is_readable($absolutePath)) {
-        error_log("Image file missing or unreadable: " . $absolutePath . " (image id: $imageId)");
+        my_error_log("Image file missing or unreadable: " . $absolutePath . " (image id: $imageId)");
         http_response_code(404);
         exit;
     }
@@ -51,7 +51,7 @@ try {
     $mimeType = mime_content_type($absolutePath);
 
     if ($mimeType === false) {
-        error_log("Failed to determine MIME type for: " . $absolutePath . " (image id: $imageId)");
+        my_error_log("Failed to determine MIME type for: " . $absolutePath . " (image id: $imageId)");
         http_response_code(500);
         exit;
     }
@@ -63,17 +63,17 @@ try {
     $bytesRead = readfile($absolutePath);
 
     if ($bytesRead === false) {
-        error_log("Failed to read image file: " . $absolutePath);
+        my_error_log("Failed to read image file: " . $absolutePath);
     }
 
     exit;
 
 } catch (PDOException $e) {
-    error_log("DB error in get-image.php: " . $e->getMessage());
+    my_error_log("DB error in get-image.php: " . $e->getMessage());
     http_response_code(500);
     exit;
 } catch (Throwable $e) {
-    error_log("Unexpected error in get-image.php: " . $e->getMessage());
+    my_error_log("Unexpected error in get-image.php: " . $e->getMessage());
     http_response_code(500);
     exit;
 }

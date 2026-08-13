@@ -1,6 +1,7 @@
 <?php
 require_once "../config.php";
 require_once "../includes/dbaccess.php";
+require_once "../includes/utils.php";
 session_start();
 
 header("Content-Type: application/json");
@@ -32,7 +33,7 @@ try {
     $works = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     $result = [];  // notice that works can be empty
-    
+
     foreach ($works as $work) {
         $thumbnailContent = null;
         $thumbnailMime = null;
@@ -103,11 +104,11 @@ try {
 } catch (Throwable $e) {
     
     if ($e instanceof PDOException) {
-        error_log("DB error in get-works.php: " . $e->getMessage());
+        my_error_log("DB error in get-works.php: " . $e->getMessage());
     } elseif ($e instanceof Exception) {
-        error_log("File system error in get-works.php: " . $e->getMessage());
+        my_error_log("File system error in get-works.php: " . $e->getMessage());
     } else {
-        error_log("Unexpected error in get-works.php: " . $e->getMessage());
+        my_error_log("Unexpected error in get-works.php: " . $e->getMessage());
     }
 
     http_response_code(500);

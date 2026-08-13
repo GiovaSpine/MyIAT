@@ -98,6 +98,87 @@ async function workCreationSubmit(e) {
 }
 
 
+function createWorkItem(work) {
+    /*
+    Creates the single work item and returns it.
+    */
+    const workItem = document.createElement("div");
+    workItem.classList.add("work");
+
+    // Thumbnail
+    const image = document.createElement("img");
+    image.src = `data:${work.thumbnail_mime};base64,${work.thumbnail_content}`;
+    image.alt = work.name;
+
+    // Name
+    const name = document.createElement("p");
+    name.textContent = `Name: ${work.name}`;
+
+    // Creation date
+    const creationDate = document.createElement("p");
+    creationDate.textContent = `Created: ${work.creation_date}`;
+
+    // Classes
+    const classes = document.createElement("p");
+
+    const classText = Object.entries(work.classes)
+        .map(([index, className]) => `${index}: ${className}`)
+        .join(", ");
+
+    classes.textContent = `Classes: ${classText}`;
+
+    // Number of images
+    const numberOfImages = document.createElement("p");
+    numberOfImages.textContent = `Images: ${work.number_of_images}`;
+
+    // Pulsante per aprire il work
+    const openButton = document.createElement("button");
+    openButton.type = "button";
+    openButton.textContent = "Open";
+
+    // Pulsante per eliminare il work
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.textContent = "Delete";
+
+    // Aggiungo tutto al work
+    workItem.appendChild(image);
+    workItem.appendChild(name);
+    workItem.appendChild(creationDate);
+    workItem.appendChild(classes);
+    workItem.appendChild(numberOfImages);
+    workItem.appendChild(openButton);
+    workItem.appendChild(deleteButton);
+
+    return workItem;
+}
+
+async function getWorkList() {
+    const workList = document.getElementById("work-list");
+
+    try {
+        const response = await fetch("../api/get-works.php", {
+            method: "POST"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            workList.textContent = data.error || "An error occurred.";
+            return;
+        }
+
+        for (const work of data.works) {
+            const workItem = createWorkItem(work);
+            workList.appendChild(workItem);
+        }
+
+    } catch (error) {
+        workList.textContent = "An error occurred. Try later...";
+        console.error(error);
+    }
+}
+
 
 document.addEventListener("DOMContentLoaded", () => {
     
@@ -110,6 +191,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const workCreationForm = document.getElementById("work-creation-form");
     workCreationForm.addEventListener("submit", workCreationSubmit);
 
-    //getWorkList();
+    getWorkList();
 
 });

@@ -1,5 +1,11 @@
 <?php
 
+
+function my_error_log($msg) {
+    error_log($msg, 3, __DIR__ . '/../logs/errors.log');
+}
+
+
 function deleteDirectory($dir) {
     /*
     Deletes recursively a folder and its content.
@@ -16,7 +22,7 @@ function deleteDirectory($dir) {
     // Scan the content of the folder
     $items = scandir($dir);
     if ($items === false) {
-        error_log("deleteDirectory: can't read the content of $dir");
+        my_error_log("deleteDirectory: can't read the content of $dir");
         return false;
     }
 
@@ -36,7 +42,7 @@ function deleteDirectory($dir) {
             }
         } else {
             if (!unlink($path)) {
-                error_log("deleteDirectory: can't delete file $path");
+                my_error_log("deleteDirectory: can't delete file $path");
                 $success = false;
             }
         }
@@ -48,12 +54,11 @@ function deleteDirectory($dir) {
     }
 
     if (!rmdir($dir)) {
-        error_log("deleteDirectory: can't delete folder $dir");
+        my_error_log("deleteDirectory: can't delete folder $dir");
         return false;
     }
 
     return true;
 }
-
 
 

@@ -1,6 +1,7 @@
 <?php
 require_once "../config.php";
 require_once "../includes/dbaccess.php";
+require_once "../includes/utils.php";
 session_start();
 
 if (isset($_SESSION["user"])) {
@@ -16,7 +17,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     // Check if the username and password are valid, to save accesses to the DB
     if (!preg_match(USERNAME_PATTERN, $username) || !preg_match(PASSWORD_PATTERN, $password)) {
-        $error = "Incorrect username or password regex";
+        $error = "Incorrect username or password";
     } else {
         try {
             $pdo = new PDO(CONNSTRING, DBUSER, DBPASS);
@@ -46,9 +47,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         catch (Throwable $e) {
             $error = "An error occured. Try later...";
             if ($e instanceof PDOException) {  
-                error_log("DB error in login.php: " . $e->getMessage());
+                my_error_log("DB error in login.php: " . $e->getMessage());
             } else {
-                error_log("Unexpected error in login.php: " . $e->getMessage());
+                my_error_log("Unexpected error in login.php: " . $e->getMessage());
             }
         }
     }

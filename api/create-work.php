@@ -244,16 +244,16 @@ try {
 
     if (isset($workAbsolutePath) && is_dir($workAbsolutePath)) {
         if (!deleteDirectory($workAbsolutePath)) {
-            error_log("Failed to clean up directory: $workAbsolutePath");
+            my_error_log("Failed to clean up directory: $workAbsolutePath");
         }
     }
 
     if ($e instanceof PDOException) {
-        error_log("DB error in create-work.php: " . $e->getMessage());
+        my_error_log("DB error in create-work.php: " . $e->getMessage());
     } elseif ($e instanceof Exception) {
-        error_log("File system error in create-work.php: " . $e->getMessage());
+        my_error_log("File system error in create-work.php: " . $e->getMessage());
     } else {
-        error_log("Unexpected error in create-work.php: " . $e->getMessage());
+        my_error_log("Unexpected error in create-work.php: " . $e->getMessage());
     }
 
     http_response_code(500);

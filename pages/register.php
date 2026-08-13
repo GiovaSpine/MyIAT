@@ -1,6 +1,7 @@
 <?php
 require_once "../config.php";
 require_once "../includes/dbaccess.php";
+require_once "../includes/utils.php";
 session_start();
 
 if (isset($_SESSION["user"])) {
@@ -57,9 +58,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         } catch (Throwable $e) {
             $error = "An error occured. Try later...";
             if ($e instanceof PDOException) {  
-                error_log("DB error in register.php: " . $e->getMessage());
+                my_error_log("DB error in register.php: " . $e->getMessage());
             } else {
-                error_log("Unexpected error in register.php: " . $e->getMessage());
+                my_error_log("Unexpected error in register.php: " . $e->getMessage());
             }
         }
     }

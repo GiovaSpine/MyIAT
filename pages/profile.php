@@ -1,6 +1,7 @@
 <?php
 require_once "../config.php";
 require_once "../includes/dbaccess.php";
+require_once "../includes/utils.php";
 session_start();
 
 
@@ -25,9 +26,9 @@ try {
 } catch (Throwable $e) {
     $error = "An error occured. Try later...";
     if ($e instanceof PDOException) {  
-        error_log("DB error in profile.php: " . $e->getMessage());
+        my_error_log("DB error in profile.php: " . $e->getMessage());
     } else {
-        error_log("Unexpected error in profile.php: " . $e->getMessage());
+        my_error_log("Unexpected error in profile.php: " . $e->getMessage());
     }
 }
 ?>
