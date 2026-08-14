@@ -46,7 +46,7 @@ function addNewClass() {
         for (let i = 0; i < classesContainer.children.length; i++) {
             const a = classesContainer.children[i];
             a.firstChild.name = `classes[${i}][id]`;
-            a.firstChild.nextSibling.name = `classes[${i}][id]`;
+            a.firstChild.nextSibling.name = `classes[${i}][name]`;
         }
     });
 
@@ -64,7 +64,23 @@ async function workCreationSubmit(e) {
     e.preventDefault();
 
     const formData = new FormData(e.target);
+    /*
+    console.log('=== FORM DATA STRUCTURE ===');
+    for (let [key, value] of formData.entries()) {
+        if (value instanceof File) {
+            console.log(`${key}:`, {
+                name: value.name,
+                size: value.size + ' bytes',
+                type: value.type
+            });
+        } else {
+            console.log(`${key}:`, value);
+        }
+    }
+    console.log('=== END FORM DATA ===');
+    */
     const messageBox = document.querySelector("#work-form-message");
+    const workList = document.getElementById("work-list");
 
     try {
         const response = await fetch("../api/create-work.php", {
@@ -73,22 +89,72 @@ async function workCreationSubmit(e) {
         });
 
         const data = await response.json();
-        console.log(data);
 
         if (!response.ok || !data.success) {
-            messageBox.textContent = data.error;
-            return;
+            throw new Error(
+                data.error || "Unable to create work. Try again later."
+            );
         }
 
-        messageBox.textContent = `Successo: work id: ${data.work_id}`;
+        const workId = data.work_id;
+
+        // Retrieve the newly created work
+        const workResponse = await fetch(
+            `../api/get-work.php?id=${workId}`
+        );
+
+        const workData = await workResponse.json();
+
+        if (!workResponse.ok || !workData.success) {
+            throw new Error(
+                workData.error || "Unable to load the created work. Try again later."
+            );
+        }
+
+        // Create and display as the first child the new work item
+        const workItem = await createWorkItem(workData.work);
+        workList.prepend(workItem);
+
+        messageBox.textContent = "Work created successfully.";
 
     } catch (error) {
         console.error(error);
-        messageBox.textContent = "An unexpected error occurred.";
+        messageBox.textContent = error.message;
     }
 }
 
 // ============================================================================
+
+async function deleteWork(e) {
+    const message = document.getElementById("work-list-message");
+    const workItem = e.currentTarget.closest(".work-item");
+    const workId = workItem.dataset.workId;
+
+    try {
+        const formData = new FormData();
+        formData.append("id", workId);
+
+        const response = await fetch("../api/delete-work.php", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(
+                data.error || "Unable to delete work. Try again later."
+            );
+        }
+
+        workItem.remove();
+
+    } catch (error) {
+        console.error(error);
+        console.log(message);
+        message.textContent = error.message;
+    }
+}
 
 async function createWorkItem(work) {
     /*
@@ -97,6 +163,9 @@ async function createWorkItem(work) {
 
     const workItem = document.createElement("li");
     workItem.classList.add("work-item");
+
+    // Specify the id of the work on the element
+    workItem.dataset.workId = work.id;
 
     // Thumbnail
     const image = document.createElement("img");
@@ -148,6 +217,7 @@ async function createWorkItem(work) {
     // Button to delete the work
     const deleteButton = document.createElement("button");
     deleteButton.textContent = "Delete";
+    deleteButton.addEventListener("click", deleteWork);
 
     // Add everything to the work
     workItem.appendChild(image);

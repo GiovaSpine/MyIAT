@@ -19,6 +19,7 @@ function validateClasses($input) {
 
     $classes = [];
     $usedIds = [];
+    $usedNames = [];
 
     foreach ($input as $class) {
         // Every class must contain an ID and a name.
@@ -28,7 +29,7 @@ function validateClasses($input) {
 
         // Check that the ID is a valid integer.
         if (
-            empty($class["id"]) ||
+            (empty($class["id"]) && $class["id"] !== "0") ||
             !is_string($class["id"]) ||
             !ctype_digit($class["id"])
         ) {
@@ -56,7 +57,13 @@ function validateClasses($input) {
             return [false, "Class ID: $classId has been used more than once."];
         }
 
+        // Check for duplicate class names.
+        if (in_array($className, $usedNames, true)) {
+            return [false, "Class name: $className has been used more than once."];
+        }
+
         $usedIds[] = $classId;
+        $usedNames[] = $className;
 
         $classes[] = [
             "id" => $classId,
@@ -172,29 +179,38 @@ if (!$valid) {
 }
 $images = $result;
 
+$userId = $_SESSION["user"]["id"];
 
 try {
     $pdo = new PDO(CONNSTRING, DBUSER, DBPASS);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-    $userId = $_SESSION["user"]["id"];
-
-    $pdo->beginTransaction();
 
     // Count how many works the user already has
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM Work WHERE owner_id = ?");
     $stmt->bindValue(1, $userId);
     $stmt->execute();
     $workCount = $stmt->fetchColumn();
-
     if ($workCount >= MAX_WORKS) {
-        $pdo->rollBack();
         http_response_code(403);
         echo json_encode(
             ["error" => "You have reached the maximum number of works (" . MAX_WORKS . ")."]
         );
         exit;
     }
+
+    // Check if the name is already used
+    $stmt = $pdo->prepare("SELECT id FROM Work WHERE name = ? AND owner_id = ?");
+    $stmt->bindValue(1, $workName);
+    $stmt->bindValue(2, $userId);
+    $stmt->execute();
+    $existingWork = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($existingWork) {
+        http_response_code(403);
+        echo json_encode(["error" => "The work name \"$workName\" was already used."]);
+        exit;
+    }
+
+    $pdo->beginTransaction();
 
     $stmt = $pdo->prepare("
         INSERT INTO Work (owner_id, name, classes, number_of_images)
@@ -210,7 +226,7 @@ try {
 
     // The new work directory
     // it's a relative path from the "uploads" folder
-    $workRelativePath = $userId . "/" . bin2hex(random_bytes(16));
+    $workRelativePath = "user_$userId/work_$workId";
     $workAbsolutePath = UPLOAD_DIR . "/" . $workRelativePath;
     if (!mkdir($workAbsolutePath, 0755, true)) {
         throw new Exception("Failed to create directory: $workAbsolutePath");

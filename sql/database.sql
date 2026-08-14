@@ -29,6 +29,7 @@ CREATE TABLE `Work` (
     `number_of_images` int(11) NOT NULL,
     PRIMARY KEY (`id`),
     KEY `owner_id` (`owner_id`),
+    UNIQUE KEY `unique_user_work` (`owner_id`, `name`),
     CONSTRAINT `work_ibfk_1` FOREIGN KEY (`owner_id`) REFERENCES `User` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

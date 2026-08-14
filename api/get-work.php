@@ -4,8 +4,9 @@ require_once "../includes/dbaccess.php";
 require_once "../includes/utils.php";
 session_start();
 
+header("Content-Type: application/json");
 
-if (!isset($_SESSION['user'])) {
+if (!isset($_SESSION["user"])) {
     http_response_code(401);
     exit;
 }
@@ -18,6 +19,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "GET") {
 $workId = $_GET["id"] ?? null;
 if (empty($workId) || !is_string($workId) || !ctype_digit($workId) || (int)$workId < 1) {
     http_response_code(400);
+    echo json_encode(["error" => "Invalid work id."]);
     exit;
 }
 
@@ -39,6 +41,7 @@ try {
     if (!$work) {
         // Work does not exist or does not belong to the user.
         http_response_code(404);
+        echo json_encode(["error" => "Work not found."]);
         exit;
     }
 
