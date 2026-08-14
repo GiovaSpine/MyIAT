@@ -88,7 +88,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <?php require "../includes/header.php" ?>
 
     <main>
-        <h1>Register</h1>
+        <h1>Sign Up</h1>
         <form id="register-form" method="post" action="register.php">
             <div>
                 <label for="username">Username:</label>

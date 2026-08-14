@@ -1,6 +1,6 @@
 const currentPage = window.location.pathname;
 
-const navLinks = document.querySelectorAll("header > nav > a");
+const navLinks = document.querySelectorAll("#main-header > nav > a");
 
 navLinks.forEach(link => {
     // pathname of the URL of the link

@@ -6,7 +6,7 @@ session_start();
 <!DOCTYPE html>
 <html>
     <head>
-        <title>MyAT</title>
+        <title>MyIAT</title>
         <?php require "../includes/common-head.php" ?>
     </head>
 

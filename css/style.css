@@ -10,3 +10,7 @@ nav a.active {
 .wrong {
     border: 2px solid red;
 }
+
+#logo {
+    width: 4rem;
+}
