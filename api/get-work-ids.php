@@ -26,6 +26,7 @@ try {
         SELECT id
         FROM Work
         WHERE owner_id = ?
+        ORDER BY creation_date DESC
     ");
     $stmt->bindValue(1, $userId);
     $stmt->execute();
@@ -44,6 +45,6 @@ try {
     }
 
     http_response_code(500);
-    echo json_encode(["error" => "An error occurred (get-work-ids). Try later..."]);
+    echo json_encode(["error" => "An error occurred while loading the works. Try again later..."]);
     exit;
 }

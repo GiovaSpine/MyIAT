@@ -161,24 +161,44 @@ async function createWorkItem(work) {
     return workItem;
 }
 
+
 async function createWorkList(workIds) {
     const workList = document.getElementById("work-list");
 
+    // Some works might fail to load
+    let failed = 0;
+
     for (const workId of workIds) {
-        const response = await fetch(
-            `../api/get-work.php?id=${workId}`
-        );
+        try {
+            const response = await fetch(
+                `../api/get-work.php?id=${workId}`
+            );
 
-        const data = await response.json();
+            const data = await response.json();
 
-        if (!response.ok || !data.success) {
-            throw new Error(data.error || "Unable to load work. Try later.");
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || "Unable to load work. Try later.");
+            }
+
+            const workItem = await createWorkItem(data.work);
+            workList.appendChild(workItem);
+
+        } catch (error) {
+            failed++;
+            console.error(error);
         }
+    }
 
-        const workItem = await createWorkItem(data.work);
-        workList.appendChild(workItem);
+    if (failed > 0) {
+        // Some works failed to load
+        if (failed == 1) {
+            throw new Error("Unable to load a work. Try again later.");
+        } else {
+            throw new Error(`Unable to load ${failed}/${workIds.length} works. Try again later.`);
+        }
     }
 }
+
 
 async function getWorkIds() {
     const response = await fetch("../api/get-work-ids.php");
@@ -208,6 +228,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     try {
         const workIds = await getWorkIds();
+        console.log(workIds);
         await createWorkList(workIds);
     } catch (error) {
         console.error(error);

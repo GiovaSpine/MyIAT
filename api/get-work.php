@@ -81,7 +81,9 @@ try {
         my_error_log("Unexpected error in get-work.php: " . $e->getMessage());
     }
     http_response_code(500);
-    echo json_encode(["error" => "An error occurred. Try later..."]);
+    echo json_encode([
+        "error" => "An error occurred while loading the work:" . $work["id"] . " Try again later..."
+    ]);
     exit;
 }
 
