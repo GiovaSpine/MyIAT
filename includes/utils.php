@@ -2,7 +2,7 @@
 
 
 function my_error_log($msg) {
-    error_log($msg, 3, __DIR__ . '/../logs/errors.log');
+    error_log($msg . "\n", 3, __DIR__ . '/../logs/errors.log');
 }
 
 

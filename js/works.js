@@ -3,7 +3,6 @@ import * as config from "./config.js";
 import {enableFetchDebug} from "./debug.js";
 
 
-
 function addNewClass() {
     /*
     ...
@@ -89,6 +88,7 @@ async function workCreationSubmit(e) {
     }
 }
 
+// ============================================================================
 
 async function createWorkItem(work) {
     /*
@@ -161,34 +161,39 @@ async function createWorkItem(work) {
     return workItem;
 }
 
-async function getWorkList() {
+async function createWorkList(workIds) {
     const workList = document.getElementById("work-list");
 
-    try {
-        const response = await fetch("../api/get-works.php", {
-            method: "POST"
-        });
+    for (const workId of workIds) {
+        const response = await fetch(
+            `../api/get-work.php?id=${workId}`
+        );
 
         const data = await response.json();
 
         if (!response.ok || !data.success) {
-            workList.textContent = data.error;
-            return;
+            throw new Error(data.error || "Unable to load work. Try later.");
         }
 
-        for (const work of data.works) {
-            const workItem = await createWorkItem(work);
-            workList.appendChild(workItem);
-        }
-
-    } catch (error) {
-        workList.textContent = "An error occurred. Try later...";
-        console.error(error);
+        const workItem = await createWorkItem(data.work);
+        workList.appendChild(workItem);
     }
 }
 
+async function getWorkIds() {
+    const response = await fetch("../api/get-work-ids.php");
+    const data = await response.json();
 
-document.addEventListener("DOMContentLoaded", () => {
+    if (!response.ok || !data.success) {
+        throw new Error(data.error || "Unable to load works. Try later.");
+    }
+
+    return data.work_ids;
+}
+
+// ============================================================================
+
+document.addEventListener("DOMContentLoaded", async () => {
     
     // Create the first class-input of the form, as an indication for the user
     addNewClass();
@@ -199,6 +204,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const workCreationForm = document.getElementById("work-creation-form");
     workCreationForm.addEventListener("submit", workCreationSubmit);
 
-    getWorkList();
+    const message = document.getElementById("work-list-message");
+
+    try {
+        const workIds = await getWorkIds();
+        await createWorkList(workIds);
+    } catch (error) {
+        console.error(error);
+        message.textContent = error.message || "An error occurred. Try later.";
+    }
 
 });

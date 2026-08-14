@@ -49,7 +49,11 @@ $isLoggedIn = isset($_SESSION["user"]);
                     <p id="work-form-message"></p>
                 </form>
 
-                <ol id="work-list"></ol>
+                <div>
+                    <p id="work-list-message"></p>
+                    <ol id="work-list"></ol>
+                </div>
+                
             
             <?php } else { ?>
                 <div class="error-message">
