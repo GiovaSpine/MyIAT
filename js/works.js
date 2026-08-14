@@ -214,6 +214,10 @@ async function getWorkIds() {
 // ============================================================================
 
 document.addEventListener("DOMContentLoaded", async () => {
+
+    // Add the regexp pattern specified in the config file
+    const workName = document.getElementById("work-name");
+    workName.pattern = config.WORK_NAME_PATTERN.source;
     
     // Create the first class-input of the form, as an indication for the user
     addNewClass();

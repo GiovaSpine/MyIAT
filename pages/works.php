@@ -2,7 +2,6 @@
 require_once "../config.php";
 session_start();
 
-// The user can create and see their tasks only if they are logged in
 $isLoggedIn = isset($_SESSION["user"]);
 ?>
 
@@ -21,6 +20,7 @@ $isLoggedIn = isset($_SESSION["user"]);
         <main>
             <h1>Works</h1>
 
+            <!-- The user can create and see their tasks only if they are logged in -->
             <?php if ($isLoggedIn) { ?>
             
                 <form id="work-creation-form" method="post" enctype="multipart/form-data" action="create-task.php">
@@ -29,7 +29,7 @@ $isLoggedIn = isset($_SESSION["user"]);
 
                         <div class="work-field">
                             <label for="work-name">Work name:</label>
-                            <input type="text" id="work-name" name="work_name" pattern="^\w+$" required>
+                            <input type="text" id="work-name" name="work_name" required>
                         </div>
 
                         <div class="work-field">
@@ -41,7 +41,7 @@ $isLoggedIn = isset($_SESSION["user"]);
 
                         <div class="work-field">
                             <label for="work-images">Images:</label>
-                            <input type="file" id="work-images" name="work_images[]" accept="image/*" multiple>
+                            <input type="file" id="work-images" name="work_images[]" accept="image/*" multiple required>
                         </div>
 
                         <button type="submit">Create task</button>
@@ -54,7 +54,7 @@ $isLoggedIn = isset($_SESSION["user"]);
                     <ol id="work-list"></ol>
                 </div>
                 
-            
+            <!-- Otherwise they are required to log in -->
             <?php } else { ?>
                 <div class="error-message">
                     <p>You need to be logged in.</p>

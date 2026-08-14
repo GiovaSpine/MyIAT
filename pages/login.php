@@ -12,10 +12,16 @@ if (isset($_SESSION["user"])) {
 $error = null;
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $username = trim($_POST["username"] ?? "");
+
+    // trim() expects a string
+    if (isset($_POST["username"]) && is_string($_POST["username"]) ) {
+        $username = trim($_POST["username"]);
+    } else {
+        $username = "";
+    }
     $password = $_POST["password"] ?? "";
 
-    // Check if the username and password are valid, to save accesses to the DB
+    // Validate input format first to avoid unnecessary database queries
     if (!preg_match(USERNAME_PATTERN, $username) || !preg_match(PASSWORD_PATTERN, $password)) {
         $error = "Incorrect username or password";
     } else {

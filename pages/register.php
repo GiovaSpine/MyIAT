@@ -12,13 +12,19 @@ if (isset($_SESSION["user"])) {
 $error = null;
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $username = trim($_POST["username"] ?? "");
+
+    // trim() expects a string
+    if (isset($_POST["username"]) && is_string($_POST["username"]) ) {
+        $username = trim($_POST["username"]);
+    } else {
+        $username = "";
+    }
     $password = $_POST["password"] ?? "";
     $passwordConfirm = $_POST["password_confirm"] ?? "";
 
     if (!preg_match(USERNAME_PATTERN, $username)) {
         $error = "Username must be " . USERNAME_MIN_LENGTH . "-" . USERNAME_MAX_LENGTH .
-            " characters long, and contain only letters, numbers, and underscores.";
+            " characters long, and contain only letters, numbers, underscores and dashes.";
     } else if (!preg_match(PASSWORD_PATTERN, $password)) {
         $error = "Password must be " . PASSWORD_MIN_LENGTH . "-" . PASSWORD_MAX_LENGTH .
             " characters long.";

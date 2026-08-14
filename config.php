@@ -4,32 +4,19 @@ ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
 
-// Upload dir
+// Uploads dir
 define("UPLOAD_DIR", str_replace(DIRECTORY_SEPARATOR, "/", __DIR__) . "/uploads");
-
-
-// Regular Expressions for validation
-define("USERNAME_MIN_LENGTH", 3);
-define("USERNAME_MAX_LENGTH", 20);
-define("USERNAME_PATTERN", '/^\w{3,20}$/');
-
-define("PASSWORD_MIN_LENGTH", 8);
-define("PASSWORD_MAX_LENGTH", 64);
-define('PASSWORD_PATTERN', '/^.{8,64}$/');
-
-define('CLASS_NAME_PATTERN', '/^\w{1,20}$/');
-define('WORK_NAME_PATTERN', '/^\w{1,30}$/');
-
-define("FILENAME_PATTERN", '/^[\w.\- ]{1,60}$/');
 
 
 // Work limits
 define("MAX_WORKS", 50);
 
+
 // Class limits
 define("MAX_CLASSES", 20);
 define("MIN_ID", 0);
 define("MAX_ID", 20);
+
 
 // Image limits
 define("MAX_IMAGES", 1000);
@@ -42,5 +29,19 @@ define("VALID_MIME_TYPES", [
     "image/webp"
 ]);
 
+
+// Regular Expressions for validation
+define("USERNAME_MIN_LENGTH", 3);
+define("USERNAME_MAX_LENGTH", 20);
+define("USERNAME_PATTERN", '/^[\w\-]{3,20}$/');
+
+define("PASSWORD_MIN_LENGTH", 8);
+define("PASSWORD_MAX_LENGTH", 64);
+define('PASSWORD_PATTERN', '/^.{8,64}$/');
+
+define('CLASS_NAME_PATTERN', '/^[\w\-]{1,20}$/');
+define('WORK_NAME_PATTERN', '/^[\w\-]{1,30}$/');
+
+define("FILENAME_PATTERN", '/^[\w.\- ]{1,60}$/');
 
 ?>
