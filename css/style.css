@@ -6,3 +6,7 @@ header {
 nav a.active {
     font-weight: bold;
 }
+
+.wrong {
+    border: 2px solid red;
+}

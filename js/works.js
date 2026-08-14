@@ -232,7 +232,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     try {
         const workIds = await getWorkIds();
-        console.log(workIds);
         await createWorkList(workIds);
     } catch (error) {
         console.error(error);

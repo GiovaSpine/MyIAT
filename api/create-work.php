@@ -44,7 +44,7 @@ function validateClasses($input) {
         if (!is_string($class["name"])) {
             return [false, "Invalid class name."];
         }
-        $className = trim($class["name"]);
+        $className = $class["name"];
 
         // Check the class name.
         if (!preg_match(CLASS_NAME_PATTERN, $className)) {
@@ -142,7 +142,11 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     exit;
 }
 
-$workName = trim($_POST["work_name"] ?? "");
+if (isset($_POST["work_name"]) && is_string($_POST["work_name"])) {
+    $workName = $_POST["work_name"];
+} else {
+    $workName = "";
+}
 if (!preg_match(WORK_NAME_PATTERN, $workName)) {
     http_response_code(400);
     echo json_encode(["error" => "Invalid work name."]);

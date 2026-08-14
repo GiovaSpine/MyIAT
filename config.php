@@ -34,10 +34,19 @@ define("VALID_MIME_TYPES", [
 define("USERNAME_MIN_LENGTH", 3);
 define("USERNAME_MAX_LENGTH", 20);
 define("USERNAME_PATTERN", '/^[\w\-]{3,20}$/');
+define(
+    "INVALID_USERNAME_MESSAGE",
+    "Username must be " . USERNAME_MIN_LENGTH . "-" . USERNAME_MAX_LENGTH .
+        " characters long, and contain only letters, numbers, underscores and dashes."
+);
 
-define("PASSWORD_MIN_LENGTH", 8);
+define("PASSWORD_MIN_LENGTH", 5);
 define("PASSWORD_MAX_LENGTH", 64);
-define('PASSWORD_PATTERN', '/^.{8,64}$/');
+define('PASSWORD_PATTERN', '/^.{5,64}$/');
+define(
+    "INVALID_PASSWORD_MESSAGE",
+    "Password must be " . PASSWORD_MIN_LENGTH . "-" . PASSWORD_MAX_LENGTH . " characters long."
+);
 
 define('CLASS_NAME_PATTERN', '/^[\w\-]{1,20}$/');
 define('WORK_NAME_PATTERN', '/^[\w\-]{1,30}$/');

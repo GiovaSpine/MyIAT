@@ -13,9 +13,8 @@ $error = null;
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
-    // trim() expects a string
     if (isset($_POST["username"]) && is_string($_POST["username"]) ) {
-        $username = trim($_POST["username"]);
+        $username = $_POST["username"];
     } else {
         $username = "";
     }
@@ -68,6 +67,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 <head>
     <title>Login</title>
     <?php require "../includes/common-head.php" ?>
+    <script type="module" src="../js/login.js"></script>
 </head>
 
 <body>
@@ -75,22 +75,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <main>
         <h1>Login</h1>
-        <form method="post" action="login.php">
+        <form id="login-form" method="post" action="login.php">
             <div>
                 <label for="username">Username:</label>
-                <input type="text" name="username"
+                <input type="text" id="username" name="username"
                     value="<?= isset($username) ? htmlspecialchars($username) : "" ?>" required>
             </div>
             <div>
                 <label for="password">Password:</label>
-                <input type="password" name="password" required>
+                <input type="password" id="password" name="password" required>
             </div>
             <button type="submit">Accedi</button>
         </form>
 
-        <?php if ($error): ?>
-            <p class="error-message"><?= htmlspecialchars($error) ?></p>
-        <?php endif; ?>
+        <p id="error-message"><?= htmlspecialchars($error ?? "") ?></p>
 
         <p>
             Don't have an account?

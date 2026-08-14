@@ -47,7 +47,7 @@ try {
             <h1>Profile</h1>
 
             <?php if ($error): ?>
-                <p class="error-message"><?= htmlspecialchars($error) ?></p>
+                <p><?= htmlspecialchars($error) ?></p>
             <?php elseif ($user): ?>
                 <p><strong>Username:</strong> <?= htmlspecialchars($user["username"]) ?></p>
                 <p><strong>Account creation date:</strong> <?= htmlspecialchars($user["creation_date"]) ?></p>

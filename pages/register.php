@@ -9,13 +9,15 @@ if (isset($_SESSION["user"])) {
     exit;
 }
 
-$error = null;
+$usernameError = null;
+$passwordError = null;
+$passwordConfirmError = null;
+$error = null;  // generic error
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
-    // trim() expects a string
     if (isset($_POST["username"]) && is_string($_POST["username"]) ) {
-        $username = trim($_POST["username"]);
+        $username = $_POST["username"];
     } else {
         $username = "";
     }
@@ -23,13 +25,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $passwordConfirm = $_POST["password_confirm"] ?? "";
 
     if (!preg_match(USERNAME_PATTERN, $username)) {
-        $error = "Username must be " . USERNAME_MIN_LENGTH . "-" . USERNAME_MAX_LENGTH .
-            " characters long, and contain only letters, numbers, underscores and dashes.";
+        $usernameError = INVALID_USERNAME_MESSAGE;
     } else if (!preg_match(PASSWORD_PATTERN, $password)) {
-        $error = "Password must be " . PASSWORD_MIN_LENGTH . "-" . PASSWORD_MAX_LENGTH .
-            " characters long.";
+        $passwordError = INVALID_PASSWORD_MESSAGE;
+    } else if (!preg_match(PASSWORD_PATTERN, $password)) {
+        $passwordConfirmError = INVALID_PASSWORD_MESSAGE;
     } else if ($password !== $passwordConfirm) {
-        $error = "Passwords do not match.";
+        $passwordConfirmError = "Passwords do not match.";
     } else {
         try {
             $pdo = new PDO(CONNSTRING, DBUSER, DBPASS);
@@ -42,7 +44,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $existingUser = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if ($existingUser) {
-                $error = "This username is already taken.";
+                $usernameError = "This username is already taken.";
             } else {
                 $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
@@ -79,6 +81,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 <head>
     <title>Register</title>
     <?php require "../includes/common-head.php" ?>
+    <script type="module" src="../js/register.js"></script>
 </head>
 
 <body>
@@ -86,26 +89,33 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <main>
         <h1>Register</h1>
-        <form method="post" action="register.php">
+        <form id="register-form" method="post" action="register.php">
             <div>
                 <label for="username">Username:</label>
                 <input type="text" id="username" name="username"
-                    value="<?= isset($username) ? htmlspecialchars($username) : "" ?>" required>
+                    value="<?= htmlspecialchars($username ?? "") ?>" required>
+                <p id="username-error">
+                    <?= htmlspecialchars($usernameError ?? "") ?>
+                </p>
             </div>
             <div>
                 <label for="password">Password:</label>
                 <input type="password" id="password" name="password" required>
+                <p id="password-error">
+                    <?= htmlspecialchars($passwordError ?? "") ?>
+                </p>
             </div>
             <div>
-                <label for="password_confirm">Confirm password:</label>
-                <input type="password" id="password_confirm" name="password_confirm" required>
+                <label for="password-confirm">Confirm password:</label>
+                <input type="password" id="password-confirm" name="password_confirm" required>
+                <p id="password-confirm-error">
+                    <?= htmlspecialchars($passwordConfirmError ?? "") ?>
+                </p>
             </div>
             <button type="submit">Sign Up</button>
         </form>
 
-        <?php if ($error): ?>
-            <p class="error-message"><?= htmlspecialchars($error) ?></p>
-        <?php endif; ?>
+        <p id="error"><?= htmlspecialchars($error ?? "") ?></p>
 
         <p>
             Already have an account?
