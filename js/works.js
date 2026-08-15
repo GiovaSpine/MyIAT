@@ -213,6 +213,9 @@ async function createWorkItem(work) {
     // Button to start the work
     const startButton = document.createElement("button");
     startButton.textContent = "Edit";
+    startButton.addEventListener("click", () => {
+        window.location.href = `editor.php?work_id=${work.id}`;
+    });
 
     // Button to delete the work
     const deleteButton = document.createElement("button");
