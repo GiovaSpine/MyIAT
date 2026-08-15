@@ -45,7 +45,8 @@ try {
         exit;
     }
 
-    // Grab the id of the thumbnail image to show
+    // Grab the id and upload order of the last image worked on,
+    // that will become the thumbail of the work
     if ($work["last_worked_on"] === null) {
         // The user didn't start the work yet (grab the first uploaded)
         $stmt = $pdo->prepare("
@@ -55,12 +56,22 @@ try {
         ");
         $stmt->bindValue(1, $work["id"]);
         $stmt->execute();
-        $imageId = $stmt->fetchColumn();
+        $lastWorkedOn = $stmt->fetchColumn();
+        $uploadOrder = "0";
     } else {
-        $imageId = $work["last_worked_on"];
+        // The user already worked on the work
+        $stmt = $pdo->prepare("
+            SELECT upload_order
+            FROM Image
+            WHERE work_id = ? AND id = 0
+        ");
+        $stmt->bindValue(1, $work["last_worked_on"]);
+        $stmt->execute();
+        $uploadOrder = $stmt->fetchColumn();
+        $lastWorkedOn = $work["last_worked_on"];
     }
 
-    if ($imageId === false) {
+    if ($lastWorkedOn === false || !$uploadOrder === false) {
         // Inconsistency of the database
         throw new LogicException("Thumbnail image not found for work id: " . $work["id"]);
     }
@@ -71,7 +82,8 @@ try {
         "creation_date" => $work["creation_date"],
         "classes" => json_decode($work["classes"], true),
         "number_of_images" => $work["number_of_images"],
-        "thumbnail_id" => $imageId
+        "upload_order" => $uploadOrder,
+        "last_worked_on" => $lastWorkedOn
     ]]);
     exit;
 

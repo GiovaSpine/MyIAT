@@ -21,7 +21,11 @@ try {
     $pdo = new PDO(CONNSTRING, DBUSER, DBPASS);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
-    $stmt = $pdo->prepare("SELECT id, number_of_images FROM Work WHERE id = ? AND owner_id = ?");
+    $stmt = $pdo->prepare("
+        SELECT id
+        FROM Work
+        WHERE id = ? AND owner_id = ?
+    ");
     $stmt->bindValue(1, $workId);
     $stmt->bindValue(2, $_SESSION["user"]["id"]);
     $stmt->execute();
@@ -59,7 +63,8 @@ if (!isset($_SESSION["currently_working_on"])) {
     <body>
         <?php require "../includes/header.php" ?>
 
-        <main>
+        <main data-work-id="<?= htmlspecialchars($workId) ?>">
+
             <?php if (!$workConflict) { ?>
                 <div id="editor-topbar">
                     <div id="left-buttons">
@@ -72,10 +77,11 @@ if (!isset($_SESSION["currently_working_on"])) {
                     <nav id="navigation-topbar">
                         <button id="prev-image" type="button">&larr;</button>
 
-                        <input id="image-index" type="text" value="1">
-                        <span id="image-count">/<?= htmlspecialchars($work["number_of_images"]) ?></span>
+                        <input id="image-index" type="number">
 
-                        <button type="button" id="next-image">&rarr;</button>
+                        <span id="image-count">/</span>
+
+                        <button id="next-image" type="button">&rarr;</button>
 
                         <input type="text" id="image-name" value="">
                     </nav>
@@ -115,17 +121,19 @@ if (!isset($_SESSION["currently_working_on"])) {
                     <div id="canvas-container">
                         <canvas id="upper-canvas" data-workId="<?= $workId ?>"></canvas>
                         <canvas id="lower-canvas" data-workId="<?= $workId ?>"></canvas>
+                        <p id="canvas-message"></p>
                     </div>
 
                     <div id="right-panel">
                         <!-- lista classi, lista annotazioni della slide corrente, ecc. -->
                     </div>
                 </div>
+
             <?php } else { ?>
                 <p>You are already working on another work</p>
             <?php } ?>
+
         </main>
 
-        <?php require "../includes/footer.php" ?>
     </body>
 </html>

@@ -1,5 +1,6 @@
 "use strict";
 import * as config from "./config.js";
+import { getWorkIds, getWork, getImage } from "./utils.js"
 import {enableFetchDebug} from "./debug.js";
 
 
@@ -156,10 +157,11 @@ async function deleteWork(e) {
     }
 }
 
+
 async function createWorkItem(work) {
     /*
-    Creates the single work item and returns it.
-    */
+     * Creates the single work item and returns it.
+     */
 
     const workItem = document.createElement("li");
     workItem.classList.add("work-item");
@@ -171,17 +173,7 @@ async function createWorkItem(work) {
     const image = document.createElement("img");
     image.alt = work.name;
 
-    const imageResponse = await fetch(
-        `../api/get-image.php?id=${work.thumbnail_id}`
-    );
-
-    if (!imageResponse.ok) {
-        throw new Error(
-            `Failed to load thumbnail for work ${work.id}`
-        );
-    }
-
-    const imageBlob = await imageResponse.blob();
+    const imageBlob = await getImage(work.last_worked_on);
     image.src = URL.createObjectURL(imageBlob);
 
     // Name
@@ -235,6 +227,7 @@ async function createWorkItem(work) {
 }
 
 
+
 async function createWorkList(workIds) {
     const workList = document.getElementById("work-list");
 
@@ -243,17 +236,9 @@ async function createWorkList(workIds) {
 
     for (const workId of workIds) {
         try {
-            const response = await fetch(
-                `../api/get-work.php?id=${workId}`
-            );
+            const work = await getWork(workId);
+            const workItem = await createWorkItem(work);
 
-            const data = await response.json();
-
-            if (!response.ok || !data.success) {
-                throw new Error(data.error || "Unable to load work. Try later.");
-            }
-
-            const workItem = await createWorkItem(data.work);
             workList.appendChild(workItem);
 
         } catch (error) {
@@ -263,8 +248,7 @@ async function createWorkList(workIds) {
     }
 
     if (failed > 0) {
-        // Some works failed to load
-        if (failed == 1) {
+        if (failed === 1) {
             throw new Error("Unable to load a work. Try again later.");
         } else {
             throw new Error(`Unable to load ${failed}/${workIds.length} works. Try again later.`);
@@ -273,16 +257,6 @@ async function createWorkList(workIds) {
 }
 
 
-async function getWorkIds() {
-    const response = await fetch("../api/get-work-ids.php");
-    const data = await response.json();
-
-    if (!response.ok || !data.success) {
-        throw new Error(data.error || "Unable to load works. Try later.");
-    }
-
-    return data.work_ids;
-}
 
 // ============================================================================
 
