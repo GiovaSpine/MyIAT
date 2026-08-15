@@ -62,7 +62,7 @@ try {
 
     if ($imageId === false) {
         // Inconsistency of the database
-        throw new Exception("Thumbnail image not found for work id: " . $work["id"]);
+        throw new LogicException("Thumbnail image not found for work id: " . $work["id"]);
     }
 
     echo json_encode(["success" => true, "work" => [
@@ -78,7 +78,7 @@ try {
 } catch (Throwable $e) {
     if ($e instanceof PDOException) {  
         my_error_log("DB error in get-work.php: " . $e->getMessage());
-    } else if ($e instanceof Exception) {
+    } else if ($e instanceof LogicException) {
         my_error_log("DB inconsistency in get-work.php: " . $e->getMessage());
     } else {
         my_error_log("Unexpected error in get-work.php: " . $e->getMessage());

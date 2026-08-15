@@ -62,3 +62,52 @@ function deleteDirectory($dir) {
 }
 
 
+function copyDirectory($source, $destination) {
+    /*
+    Copies recursively the content of $source into $destination.
+    $destination is created if it doesn't already exist.
+    Returns true only if the whole content was copied successfully.
+    */
+    if (!is_dir($source)) {
+        my_error_log("copyDirectory: source is not a folder: $source");
+        return false;
+    }
+
+    if (!is_dir($destination)) {
+        if (!mkdir($destination, 0755, true)) {
+            my_error_log("copyDirectory: can't create destination folder $destination");
+            return false;
+        }
+    }
+
+    $items = scandir($source);
+    if ($items === false) {
+        my_error_log("copyDirectory: can't read the content of $source");
+        return false;
+    }
+
+    $success = true;
+
+    foreach ($items as $item) {
+        if ($item === '.' || $item === '..') {
+            continue;
+        }
+
+        $sourcePath = $source . DIRECTORY_SEPARATOR . $item;
+        $destinationPath = $destination . DIRECTORY_SEPARATOR . $item;
+
+        if (is_dir($sourcePath)) {
+            // Recursion for subfolders
+            if (!copyDirectory($sourcePath, $destinationPath)) {
+                $success = false;
+            }
+        } else {
+            if (!copy($sourcePath, $destinationPath)) {
+                my_error_log("copyDirectory: can't copy file $sourcePath to $destinationPath");
+                $success = false;
+            }
+        }
+    }
+
+    return $success;
+}

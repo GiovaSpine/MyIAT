@@ -25,6 +25,14 @@ if (empty($workId) || !is_string($workId) || !ctype_digit($workId) || (int)$work
 
 $userId = $_SESSION["user"]["id"];
 
+$workRelativePath = "user_$userId/work_$workId";
+$workAbsolutePath = UPLOAD_DIR . "/" . $workRelativePath;
+$workCopyAbsolutePath = "$workAbsolutePath.copy";
+
+// Flag used in catch to know at what state we are
+$deletionAttempted = false;  // Whether deletion of the original work directory was attempted
+
+
 try {
     $pdo = new PDO(CONNSTRING, DBUSER, DBPASS);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -43,6 +51,21 @@ try {
         exit;
     }
 
+    if (!is_dir($workAbsolutePath)) {
+        throw new LogicException("Work directory not found for existing work: $workId");
+    }
+
+    // Create a copy directory of the work, in case deleteDirectory failed
+    if (file_exists($workCopyAbsolutePath)) {
+        throw new RuntimeException("Backup directory already exists: $workCopyAbsolutePath");
+    }
+    if (!mkdir($workCopyAbsolutePath, 0755, true)) {
+        throw new RuntimeException("Failed to create backup directory: $workCopyAbsolutePath");
+    }
+    if (!copyDirectory($workAbsolutePath, $workCopyAbsolutePath)) {
+        throw new RuntimeException("Failed to back up: $workAbsolutePath");
+    }
+
     $pdo->beginTransaction();
 
     // ON DELETE CASCADE deletes automatically the connected images
@@ -51,15 +74,21 @@ try {
     $stmt->bindValue(2, $userId);
     $stmt->execute();
 
-    $workRelativePath = "user_$userId/work_$workId";
-    $workAbsolutePath = UPLOAD_DIR . "/" . $workRelativePath;
+    // Delete the work
+    $deletionAttempted = true;
     if (!deleteDirectory($workAbsolutePath)) {
-        throw new Exception("Failed to delete directory: $workAbsolutePath");
+        throw new RuntimeException("Failed to delete directory: $workAbsolutePath");
     }
 
     $pdo->commit();
 
-    echo json_encode(["success" => $workAbsolutePath]);
+    // Delete the copy
+    if (!deleteDirectory($workCopyAbsolutePath)) {
+        // It's not a bad error, since the original work folder was deleted
+        my_error_log("Failed to delete leftover backup: $workCopyAbsolutePath");
+    }
+
+    echo json_encode(["success" => true]);
     exit;
 
 } catch (Throwable $e) {
@@ -70,17 +99,44 @@ try {
         $pdo->rollBack();
     }
 
+    // Clean up the backup
+    if (!$deletionAttempted && is_dir($workCopyAbsolutePath)) {
+        // The copy folder was created, but never used
+        if (!deleteDirectory($workCopyAbsolutePath)) {
+            my_error_log("Failed to delete the backup: $workCopyAbsolutePath");
+        }
+    }
+
+    // Filesystem recovery
+    if ($deletionAttempted) {
+        if (!copyDirectory($workCopyAbsolutePath, $workAbsolutePath)) {
+            my_error_log(
+                "Failed to restore $workAbsolutePath from backup " .
+                "$workCopyAbsolutePath (work id: $workId). Recovery required."
+            );
+        } else {
+            if (!deleteDirectory($workCopyAbsolutePath)) {
+                my_error_log(
+                    "Failed to delete backup after restore: " .
+                    "$workCopyAbsolutePath (work id: $workId)"
+                );
+            }
+        }
+    }
+
     if ($e instanceof PDOException) {
         my_error_log("DB error in delete-work.php: " . $e->getMessage());
-    } elseif ($e instanceof Exception) {
+    } elseif ($e instanceof RuntimeException) {
         my_error_log("File system error in delete-work.php: " . $e->getMessage());
+    } elseif ($e instanceof LogicException) {
+        my_error_log("File system inconsistency in delete-work.php: " . $e->getMessage());
     } else {
         my_error_log("Unexpected error in delete-work.php: " . $e->getMessage());
     }
 
     http_response_code(500);
     echo json_encode(
-        ["error" => "An error occurred while trying to delete the work. Try later..."]
+        ["error" => "An error occurred while trying to delete the work. Try again later..."]
     );
     exit;
 }

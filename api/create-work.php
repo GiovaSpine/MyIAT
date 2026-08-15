@@ -229,7 +229,7 @@ try {
     $workRelativePath = "user_$userId/work_$workId";
     $workAbsolutePath = UPLOAD_DIR . "/" . $workRelativePath;
     if (!mkdir($workAbsolutePath, 0755, true)) {
-        throw new Exception("Failed to create directory: $workAbsolutePath");
+        throw new RuntimeException("Failed to create directory: $workAbsolutePath");
     }
 
     $stmt = $pdo->prepare("
@@ -251,7 +251,7 @@ try {
                 $image["height"]
             ]);
         } else {
-            throw new Exception("Error while saving: " . $image["name"]);
+            throw new RuntimeException("Error while saving: " . $image["name"]);
         }
     }
 
@@ -276,7 +276,7 @@ try {
 
     if ($e instanceof PDOException) {
         my_error_log("DB error in create-work.php: " . $e->getMessage());
-    } elseif ($e instanceof Exception) {
+    } elseif ($e instanceof RuntimeException) {
         my_error_log("File system error in create-work.php: " . $e->getMessage());
     } else {
         my_error_log("Unexpected error in create-work.php: " . $e->getMessage());
