@@ -1,21 +1,21 @@
 import { getWork, getImage } from "./utils.js";
 
-let work;
 
-
-/*
-function nextImage(e, direction) {
-    if (direction === "prev") {
-
-    } elseif (direction === "next") {
-
-    } else {
-        return;
-    }
+const editor = {
+    windowSize: 5,
+    halfWindow: Math.floor(this.windowSize / 2),
+    currentId: null,
+    images: [],
+    currentImage: null,
+    annotations: null,
 }
-*/
+
+// ============================================================================
 
 function disableEditor(message) {
+    /*
+    Disables theeEditor
+    */
     const canvasMessage = document.getElementById("canvas-message");
     canvasMessage.textContent = message;
     canvasMessage.classList.add("canvas-message-error");
@@ -30,8 +30,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const workId = main.dataset.workId;
     console.log(workId);
 
+    let work;
     const storedWork = sessionStorage.getItem(`work-${workId}`);
-
     if (storedWork !== null) {
         work = JSON.parse(storedWork);
     } else {
@@ -43,7 +43,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             disableEditor(error.message || "An error occurred. Try later.");
         }
     }
+    console.log(work);
 
+    // Update the image navigation topbar
     document.getElementById("image-index").value = parseInt(work.upload_order) + 1;
     document.getElementById("image-count").textContent += work.number_of_images;
 
@@ -55,6 +57,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         changeImage(e, "next");
     });
     */
+
+    // Load the editor variable
+
+
 
 
 });

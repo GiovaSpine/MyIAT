@@ -65,21 +65,6 @@ async function workCreationSubmit(e) {
     e.preventDefault();
 
     const formData = new FormData(e.target);
-    /*
-    console.log('=== FORM DATA STRUCTURE ===');
-    for (let [key, value] of formData.entries()) {
-        if (value instanceof File) {
-            console.log(`${key}:`, {
-                name: value.name,
-                size: value.size + ' bytes',
-                type: value.type
-            });
-        } else {
-            console.log(`${key}:`, value);
-        }
-    }
-    console.log('=== END FORM DATA ===');
-    */
     const messageBox = document.querySelector("#work-form-message");
     const workList = document.getElementById("work-list");
 

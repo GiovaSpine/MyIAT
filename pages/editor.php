@@ -16,39 +16,41 @@ if (empty($workId) || !is_string($workId) || !ctype_digit($workId) || (int)$work
 }
 $workId = (int)$workId;
 
-// Check if the work exists and belongs to the user
-try {
-    $pdo = new PDO(CONNSTRING, DBUSER, DBPASS);
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-    $stmt = $pdo->prepare("
-        SELECT id
-        FROM Work
-        WHERE id = ? AND owner_id = ?
-    ");
-    $stmt->bindValue(1, $workId);
-    $stmt->bindValue(2, $_SESSION["user"]["id"]);
-    $stmt->execute();
-    $work = $stmt->fetch(PDO::FETCH_ASSOC);
-
-    if (!$work) {
-        http_response_code(404);
-        exit("Work not found.");
-    }
-} catch (PDOException $e) {
-    my_error_log("DB error in editor.php: " . $e->getMessage());
-    http_response_code(500);
-    exit("An error occurred. Try again later...");
-}
-
 // The user can't edit more works at the same time
 $workConflict = false;
 if (!isset($_SESSION["currently_working_on"])) {
+    // Check if the work exists and belongs to the user
+    try {
+        $pdo = new PDO(CONNSTRING, DBUSER, DBPASS);
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
+        $stmt = $pdo->prepare("
+            SELECT id
+            FROM Work
+            WHERE id = ? AND owner_id = ?
+        ");
+        $stmt->bindValue(1, $workId);
+        $stmt->bindValue(2, $_SESSION["user"]["id"]);
+        $stmt->execute();
+        $work = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$work) {
+            http_response_code(404);
+            exit("Work not found.");
+        }
+    } catch (PDOException $e) {
+        my_error_log("DB error in editor.php: " . $e->getMessage());
+        http_response_code(500);
+        exit("An error occurred. Try again later...");
+    }
+
     $_SESSION["currently_working_on"] = $workId;
+
 } elseif ($_SESSION["currently_working_on"] !== $workId) {
     http_response_code(409);
     $workConflict = true;
 }
+
 ?>
 
 <!DOCTYPE html>
@@ -103,9 +105,6 @@ if (!isset($_SESSION["currently_working_on"])) {
                         </button>
                         <button type="button" id="add-construction-line">
                             <img src="../images/add-construction-line.png" alt="Add Construction Line">
-                        </button>
-                        <button type="button" id="add-polygon">
-                            <img src="../images/add-polygon.png" alt="Add Polygon">
                         </button>
                         <button type="button" id="add-vanishing-point-x">
                             <img src="../images/add-vanishing-point-x.png" alt="Add Vanishing Point X">
