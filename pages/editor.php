@@ -118,8 +118,8 @@ if (!isset($_SESSION["currently_working_on"])) {
                     </div>
 
                     <div id="canvas-container">
-                        <canvas id="upper-canvas" data-workId="<?= $workId ?>"></canvas>
-                        <canvas id="lower-canvas" data-workId="<?= $workId ?>"></canvas>
+                        <canvas id="upper-canvas"></canvas>
+                        <canvas id="lower-canvas"></canvas>
                         <p id="canvas-message"></p>
                     </div>
 

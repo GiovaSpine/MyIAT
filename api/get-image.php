@@ -66,6 +66,7 @@ try {
     // Send the actual image contents, not the path.
     header("Content-Type: " . $mimeType);
     header("Content-Length: " . filesize($absolutePath));
+    header("Cache-Control: private, max-age=3600, immutable");
 
     $bytesRead = readfile($absolutePath);
 

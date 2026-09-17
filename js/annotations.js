@@ -12,17 +12,55 @@ function rgbToRgba(rgb, alpha = 0.2) {
 
 
 export class Line {
+    constructor(x1, y1, x2, y2, color) {
+        this.x1 = x1;
+        this.y1 = y1;
+        this.x2 = x2;
+        this.y2 = y2;
+        this.color = color;
+        this.highlight = false;
+        this.hide = false;
+    }
 
+    draw(ctx) {
+        if (this.hide) return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(this.x1, this.y1);
+        ctx.lineTo(this.x2, this.y2);
+        ctx.lineWidth = LINE_WIDTH;
+        ctx.strokeStyle = this.highlight ? COLORS.highlight : this.color;
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    toJSON() {
+        return {
+            x1: this.x1,
+            y1: this.y1,
+            x2: this.x2,
+            y2: this.y2,
+            color: this.color,
+            hide: this.hide,
+        };
+    }
+
+    static fromJSON(obj) {
+        const line = new Line(obj.x1, obj.x2, obj.x2, obj.y2, obj.color);
+        line.hide = obj.hide;
+        return line;
+    }
+    
 }
 
 
 export class BoundingBox {
-    constructor(x1, y1, x2, y2, classe) {
+    constructor(x1, y1, x2, y2, classId) {
         this.x = (x1 + x2) / 2;
         this.y = (y1 + y2) / 2;
         this.width = Math.abs(x2 - x1);
         this.height = Math.abs(y2 - y1); 
-        this.classe = classe;
+        this.classId = classId;
         this.highlight = false;
         this.hide = false;
     }
@@ -36,18 +74,38 @@ export class BoundingBox {
         ctx.beginPath();
         ctx.rect(0, 0, 1, 1);
 
-        ctx.strokeStyle = COLORS[this.classe];
+        ctx.strokeStyle = ?;
         ctx.lineWidth = 1 / Math.max(this.width, this.height);
 
         ctx.stroke();
         if (this.highlight) {
-            ctx.fillStyle = rgbToRgba(COLORS[classe]);
+            ctx.fillStyle = rgbToRgba(?);
             ctx.fill();
         }
 
         ctx.restore();
     }
+
+    toJSON() {
+        return {
+            x: this.x, y: this.y,
+            width: this.width, height: this.height,
+            classId: this.classId,
+            hide: this.hide,
+        };
+    }
+
+    static fromJSON(obj) {
+        const box = new BoundingBox(0, 0, 0, 0, obj.classId);
+        box.x = obj.x;
+        box.y = obj.y;
+        box.width = obj.width;
+        box.height = obj.height;
+        box.hide = obj.hide;
+        return box;
+    }
 }
+
 
 export class Point {
     constructor(x, y, color) {
@@ -77,20 +135,53 @@ export class Point {
 
         ctx.restore();
     }
+
+    toJSON() {
+        return {
+            x: this.x,
+            y: this.y,
+            color: this.color,
+            hide: this.hide,
+        };
+    }
+
+    static fromJSON(obj) {
+        const point = new Point(obj.x, obj.y, obj.color);
+        point.hide = obj.hide;
+        return point;
+    }
+
 }
+
 
 export class Keypoint extends Point{
     constructor(x, y, v, id, color) {
-        this.classe = classe;
         super(x, y, color);
         this.v = v;
         this.id = id;
     }
+
+    toJSON() {
+        return {
+            ...super.toJSON(),
+            v: this.v,
+            id: this.id
+        };
+    }
+
+    static fromJSON(obj) {
+        const keypoint = new Keypoint(obj.x, obj.y, obj.v, obj.id, obj.color);
+        keypoint.hide = obj.hide;
+        keypoint.v = obj.v;
+        keypoint.id = obj.id;
+        return keypoint;
+    }
 }
 
-class Keypoints {
-    constructor(classe) {
-        this.classe = classe
+
+export class Keypoints {
+    constructor(classId) {
+        this.classId = classId
         this.ind = 0;
         this.keypoints = [];
         this.boundingBox;
@@ -98,28 +189,191 @@ class Keypoints {
 
     addKeypoint(x, y, v) {
         // limite...
-        const keypoint = new Keypoint(x, y, v, this.ind, COLORS[this.classe]);
+        const keypoint = new Keypoint(x, y, v, this.ind, ?);
         this.keypoints.push(keypoint);
+        this.ind++;
     }
 
     addBoundingBox(x1, y1, x2, y2) {
-        this.boundingBox = new BoundingBox(x1, y1, x2, y2, this.classe);
+        this.boundingBox = new BoundingBox(x1, y1, x2, y2, this.classId);
     }
 
-    draw() {
+    draw(ctx) {
         for (let keypoint of this.keypoints) {
-            keypoint.draw();
+            keypoint.draw(ctx);
         }
-        this.boundingBox.draw();
+        this.boundingBox.draw(ctx);
+    }
+
+    toJSON() {
+        return {
+            classId: this.classId,
+            ind: this.ind,
+            keypoints: this.keypoints,
+            boundingBox: this.boundingBox,
+        };
+    }
+
+    static fromJSON(obj) {
+        const keypoints = new Keypoints(obj.classId);
+        keypoints.ind = obj.ind;
+        keypoints.keypoints = obj.keypoints.map(Keypoint.fromJSON);
+        keypoints.boundingBox = BoundingBox.fromJSON(obj.boundingBox)
+        return keypoints;
     }
 }
 
-class Annotation {
-    constructor(id, filename) {
-        this.id = id;
+
+const ImageState = Object.freeze({
+    LOADING: "loading",
+    LOADED: "loaded",
+    ERROR: "error",
+});
+
+/*
+class CanvasImage {
+    constructor(src) {
+        this.image = new Image();
+        this.src = src;
+        this.state = ImageState.LOADING;
+
+        this.image.addEventListener("load", () => {
+            this.state = ImageState.LOADED;
+        });
+        this.image.addEventListener("error", () => {
+            this.state = ImageState.ERROR;
+        });
+
+        this.image.src = src;
+
+        this.x = 0;  // Position of the top-left corner of the image on the canvas 
+        this.y = 0;  
+        this.scale = 1.0;
+    }
+
+    resetPositionAndScale(canvasWidth, canvasHeight) {
+        if (!this.imageReady) return false;
+        this.scale = Math.min(
+            1.0,
+            canvasWidth / this.image.width,
+            canvasHeight / this.image.height
+        );
+        this.x = (canvasWidth - this.image.width * this.scale) / 2;
+        this.y = (canvasHeight - this.image.height * this.scale) / 2;
+        return true;
+    }
+
+    draw(ctx) {
+        if (!this.imageReady) return false;
+        ctx.drawImage(
+            this.image,
+            this.x,
+            this.y,
+            this.image.width * this.scale,
+            this.image.height * this.scale
+        );
+        return true;
+    }
+
+    toJSON() {
+        return {
+            src: this.src,
+            x: this.x,
+            y: this.y,
+            scale: this.scale
+        }
+    }
+
+    // ci va messo Number ?
+    static fromJSON(obj) {
+        const canvasImage = new CanvasImage(obj.src);
+        canvasImage.x = obj.x;
+        canvasImage.y = obj.y;
+        canvasImage.scale = obj.scale;
+        return canvasImage;
+    }
+}
+    */
+
+class CanvasImage {
+    constructor(imageId) {
+        this.imageId = imageId;
+        this.image = new Image();
+        this.state = ImageState.LOADING;
+        this.x = 0;  // Position of the top-left corner of the image on the canvas 
+        this.y = 0;  
+        this.scale = 1.0;
+    }
+
+    async loadImage() {
+        try {
+            const blob = await getImage(this.imageId);
+
+            const url = URL.createObjectURL(blob);
+            this.image.src = url;
+
+            await this.image.decode();
+
+            URL.revokeObjectURL(url);
+
+            this.state = ImageState.LOADED;
+        } catch (error) {
+            this.state = ImageState.ERROR;
+            console.error(error);
+        }
+    }
+
+    resetPositionAndScale(canvasWidth, canvasHeight) {
+        if (this.state != ImageState.LOADED) return false;
+        this.scale = Math.min(
+            1.0,
+            canvasWidth / this.image.width,
+            canvasHeight / this.image.height
+        );
+        this.x = (canvasWidth - this.image.width * this.scale) / 2;
+        this.y = (canvasHeight - this.image.height * this.scale) / 2;
+        return true;
+    }
+
+    draw(ctx) {
+        if (this.state != ImageState.LOADED) return false;
+        ctx.drawImage(
+            this.image,
+            this.x,
+            this.y,
+            this.image.width * this.scale,
+            this.image.height * this.scale
+        );
+        return true;
+    }
+
+    toJSON() {
+        return {
+            imageId: this.imageId,
+            x: this.x,
+            y: this.y,
+            scale: this.scale
+        }
+    }
+
+    static async fromJSON(obj) {
+        const canvasImage = new CanvasImage(obj.imageId);
+        canvasImage.x = obj.x;
+        canvasImage.y = obj.y;
+        canvasImage.scale = obj.scale;
+        return canvasImage;
+    }
+}
+
+export class Annotation {
+    constructor(index, src) {
+        this.index = index;
         this.filename = filename;
+        this.image = new CanvasImage(src)
         this.boundingBoxes = [];
         this.keypoints = [];
+        this.constructionPoints = [];
+        this.constructionLines = [];
     }
 
     addKeypoints(keypoints) {
@@ -131,4 +385,44 @@ class Annotation {
         // limite...
         this.boundingBoxes.push(boundingBox);
     }
+
+    draw(uctx, lctx) {
+        this.image.draw(lctx);
+        for (let boundingBox of this.boundingBoxes) {
+            boundingBox.draw(uctx);
+        }
+        for (let kps of this.keypoints) {
+            kps.draw(uctx);
+        }
+        for (let constructionLine of this.constructionLines) {
+            constructionLine.draw(lctx);
+        }
+        for (let constructionPoint of this.constructionPoints) {
+            constructionPoint.draw(lctx);
+        }
+    }
+
+    toJSON() {
+        return {
+            id: this.id,
+            filename: this.filename,
+            image: this.image,
+            boundingBoxes: this.boundingBoxes,
+            keypoints: this.keypoints,
+            constructionPoints: this.constructionPoints,
+            constructionLines: this.constructionLines
+        }
+    }
+
+    static fromJSON(obj) {
+        const annotation = new Annotation(obj.id, obj.filename, obj.image.src);
+        annotation.image = CanvasImage.fromJSON(obj.image);
+        annotation.boundingBoxes = obj.boundingBoxes.map(BoundingBox.fromJSON);
+        annotation.keypoints = obj.keypoints.map(Keypoints.fromJSON);
+        annotation.constructionPoints = obj.constructionPoints.map(Point.fromJSON);
+        annotation.constructionLines = obj.constructionLines.map(Line.fromJSON);
+        return annotation;
+    }
+
+    
 }
