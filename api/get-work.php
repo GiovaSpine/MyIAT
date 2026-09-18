@@ -1,4 +1,7 @@
 <?php
+
+use BcMath\Number;
+
 require_once "../config.php";
 require_once "../includes/dbaccess.php";
 require_once "../includes/utils.php";
@@ -77,13 +80,13 @@ try {
     }
 
     echo json_encode(["success" => true, "work" => [
-        "id" => $work["id"],
+        "id" => (int)$work["id"],
         "name" => $work["name"],
         "creation_date" => $work["creation_date"],
         "classes" => json_decode($work["classes"], true),
-        "number_of_images" => $work["number_of_images"],
-        "last_worked_on_image_id" => $lastWorkedOnImageId,
-        "last_worked_on_image_index" => $lastWorkedOnImageIndex
+        "number_of_images" => (int)$work["number_of_images"],
+        "last_worked_on_image_id" => (int)$lastWorkedOnImageId,
+        "last_worked_on_image_index" => (int)$lastWorkedOnImageIndex
     ]]);
     exit;
 

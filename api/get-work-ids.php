@@ -31,7 +31,7 @@ try {
     $stmt->bindValue(1, $userId);
     $stmt->execute();
 
-    $workIds = $stmt->fetchAll(PDO::FETCH_COLUMN);
+    $workIds = array_map("intval", $stmt->fetchAll(PDO::FETCH_COLUMN));
 
     echo json_encode(["success" => true, "work_ids" => $workIds]);
     exit;

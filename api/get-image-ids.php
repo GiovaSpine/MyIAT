@@ -39,9 +39,7 @@ try {
     $stmt->bindValue(1, $workId);
     $stmt->bindValue(2, $_SESSION['user']['id']);
     $stmt->execute();
-    $image = $stmt->fetch(PDO::FETCH_ASSOC);
-
-    $imageIds = $stmt->fetchAll(PDO::FETCH_COLUMN);
+    $imageIds = array_map("intval", $stmt->fetchAll(PDO::FETCH_COLUMN));
 
     echo json_encode(["success" => true, "image_ids" => $imageIds]);
     exit;

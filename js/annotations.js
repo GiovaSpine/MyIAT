@@ -74,12 +74,12 @@ export class BoundingBox {
         ctx.beginPath();
         ctx.rect(0, 0, 1, 1);
 
-        ctx.strokeStyle = ?;
+        ctx.strokeStyle = "red";  // ?
         ctx.lineWidth = 1 / Math.max(this.width, this.height);
 
         ctx.stroke();
         if (this.highlight) {
-            ctx.fillStyle = rgbToRgba(?);
+            ctx.fillStyle = rgbToRgba("red"); // ?
             ctx.fill();
         }
 
@@ -189,7 +189,7 @@ export class Keypoints {
 
     addKeypoint(x, y, v) {
         // limite...
-        const keypoint = new Keypoint(x, y, v, this.ind, ?);
+        const keypoint = new Keypoint(x, y, v, this.ind, "red");  // ?
         this.keypoints.push(keypoint);
         this.ind++;
     }
@@ -317,9 +317,11 @@ class CanvasImage {
             URL.revokeObjectURL(url);
 
             this.state = ImageState.LOADED;
+            return true;
         } catch (error) {
             this.state = ImageState.ERROR;
             console.error(error);
+            return false;
         }
     }
 
@@ -356,7 +358,7 @@ class CanvasImage {
         }
     }
 
-    static async fromJSON(obj) {
+    static fromJSON(obj) {
         const canvasImage = new CanvasImage(obj.imageId);
         canvasImage.x = obj.x;
         canvasImage.y = obj.y;
@@ -365,11 +367,19 @@ class CanvasImage {
     }
 }
 
+
+function annotationStorageKey(imageId, imageIndex) {
+    /*
+    Returns the key for saving an Annotation object in the session storage
+    */
+    return `annotation:${imageId}-${imageIndex}`;
+}
+
 export class Annotation {
-    constructor(index, src) {
-        this.index = index;
-        this.filename = filename;
-        this.image = new CanvasImage(src)
+    constructor(imageId, imageIndex) {
+        this.imageId = imageId;
+        this.imageIndex = imageIndex;
+        this.image = new CanvasImage(imageId)
         this.boundingBoxes = [];
         this.keypoints = [];
         this.constructionPoints = [];
@@ -404,8 +414,8 @@ export class Annotation {
 
     toJSON() {
         return {
-            id: this.id,
-            filename: this.filename,
+            imageId: this.imageId,
+            imageIndex: this.imageIndex,
             image: this.image,
             boundingBoxes: this.boundingBoxes,
             keypoints: this.keypoints,
@@ -415,7 +425,7 @@ export class Annotation {
     }
 
     static fromJSON(obj) {
-        const annotation = new Annotation(obj.id, obj.filename, obj.image.src);
+        const annotation = new Annotation(obj.imageId, obj.imageIndex);
         annotation.image = CanvasImage.fromJSON(obj.image);
         annotation.boundingBoxes = obj.boundingBoxes.map(BoundingBox.fromJSON);
         annotation.keypoints = obj.keypoints.map(Keypoints.fromJSON);
@@ -424,5 +434,40 @@ export class Annotation {
         return annotation;
     }
 
-    
+    static storageKey(imageId, imageIndex) {
+        return `annotation:${imageId}-${imageIndex}`
+    }
+
+    sessionSave() {
+        const key = Annotation.storageKey(this.imageId, this.imageIndex);
+        sessionStorage.setItem(key, JSON.stringify(this));
+    }
+
+    async serverSave() {
+        // ...
+    }
+
+    static async loadAnnotation(imageId, imageIndex) {
+        const key = Annotation.storageKey(imageId, imageIndex);
+        const storedAnnotation = sessionStorage.getItem(key);
+
+        let annotation;
+        if (storedAnnotation !== null) {
+            // è nella sessione
+            annotation = Annotation.fromJSON(JSON.parse(storedAnnotation));
+        } else {
+            const data = await getAnnotation(imageId);
+            if (data !== null) {
+                // è nel server
+                annotation = Annotation.fromJSON(data);
+            } else {
+                // la creiamo da 0
+                annotation = new Annotation(imageId, imageIndex);
+            }
+        }
+
+        await annotation.image.loadImage();
+        return annotation;
+    }
+
 }

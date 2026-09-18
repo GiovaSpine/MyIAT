@@ -1,35 +1,9 @@
 "use strict";
 
 import { getWork, getImageIds, getImage } from "./utils.js";
-//import { Annotation } from "./annotations.js";
+import { annotationStorageKey, Annotation } from "./annotations.js";
 
 
-function mod(n, m) {
-    // Modulo che gestisce correttamente i numeri negativi
-    // (l'operatore % di JS no: -1 % 8 === -1, non 7)
-    return ((n % m) + m) % m;
-}
-
-function computeWindowIndices(centerIndex, windowSize, totalCount) {
-    /*
-    Restituisce windowSize indici, centrati circolarmente su centerIndex,
-    dentro [0, totalCount).
-    Esempio: centerIndex=6, windowSize=5, totalCount=8 → [4, 5, 6, 7, 0]
-    */
-    if (windowSize > totalCount) {
-        throw new Error("windowSize non può superare totalCount");
-    }
-    const half = Math.floor(windowSize / 2);
-    const indices = [];
-    for (let offset = -half; offset < windowSize - half; offset++) {
-        indices.push(mod(centerIndex + offset, totalCount));
-    }
-    return indices;
-}
-
-function annotationStorageKey(workId, imageId) {
-    return `annotation:${workId}:${imageId}`;
-}
 
 
 let editor = {
@@ -53,66 +27,87 @@ let editor = {
     // Array of image ids
     imageIds: [],
 
+    // Array of image names
+    imageNames: [],
+
     // Sliding window of windowSize annotations around the currentImageIndex
     windowSize: 5,
     annotationWindow: [],
     
     async init(workId) {
         this.work = await getWork(workId);
-        this.currentImageIndex = parseInt(this.work.last_worked_on_image_id);
+        this.currentImageIndex = parseInt(this.work.last_worked_on_image_index);
         this.imageIds = await getImageIds(workId);
-        // await this.jumpToImage(this.currentImageIndex);
+        await this.jumpToImage(this.currentImageIndex);
+    },
+
+    getWindowIndices(imageIndex) {      
+        const indices = [];
+        const half = Math.floor(this.windowSize / 2);
+
+        function mod(n, m) {
+            // Modulo operation that handles correctly negative numbers.
+            // for instance:
+            //     -1 % 8 = -1
+            //     mod(-1, 8) = 7
+            return ((n % m) + m) % m;
+        }
+
+        for (let offset = -half; offset <= half; offset++) {
+            indices.push(mod(imageIndex + offset, this.work.number_of_images));
+        } 
+
+        return indices;
     },
 
     nextImage() {
-
+        this.jumpToImage(this.currentImageIndex + 1);
     },
 
     prevImage() {
-
+        this.jumpToImage(this.currentImageIndex - 1);
     },
 
-    /*
     async jumpToImage(imageIndex) {
-        
-        // Given the relative position/index of the image within the uploaded set
-        
-        // Supponendo il salto sia lontanto rispetto a dove sono (no sovrapposizione)
+        console.log("Salto a index", imageIndex);
+        console.log("imageIds:", this.imageIds);
 
-        // Salvo annotatazioni di this.annotationWindow nella sessione
-        // ...
-
-        // Prendo finestra di index this.windowSize intorno a imageIndex
-        // imageIndex è relativo, quindi da 0 a editor.work.number_of_images
-        // per esempio se number_of_images = 8
-        // [0, 1, 2, 3, 4, 5, 6, 7]
-        // image index = 6
-        // la finestra di indici è [4, 5, 6, 7, 0]
-        // (li so tradurre in imageId grazie a this.imageIds)
-        // (ossia [5, 3, 8, 10, 2] -> [0, 1, 2, 3, 4])
-        // ...
-
-        // creo this.windowSize annotazioni, popolando this.annotationWindow
-        // usando oggetto Annotation
-        // ...
-    },
-    */
-
-    async jumpToImage(imageIndex) {
-        imageIndex = mod(imageIndex, this.work.number_of_images);  // normalizza anche +1/-1 fuori range
-
-        // Salva le annotazioni attualmente in finestra prima di sostituirle
-        this.saveAnnotationWindow();
-
-        const windowIndices = computeWindowIndices(imageIndex, this.windowSize, this.work.number_of_images);
-        const windowImageIds = windowIndices.map(i => this.imageIds[i]);
-
-        this.annotationWindow = await Promise.all(
-            windowImageIds.map(imageId => this.loadAnnotation(imageId))
+        // Old window
+        const oldAnnotationsByImageId  = new Map(
+            this.annotationWindow.map(annotation => [annotation.imageId, annotation])
         );
 
+        // New window
+        const newWindowIndices = this.getWindowIndices(imageIndex);
+        const newWindowEntries = newWindowIndices.map(i => ({
+            imageIndex: i,
+            imageId: this.imageIds[i],
+        }));
+        const newWindowsIndicesSet = new Set(newWindowIndices)
+
+        // Old annotations outside the new window need to be saved in the session
+        for (const annotation of this.annotationWindow) {
+            if (!newWindowsIndicesSet.has(annotation.imageIndex)) {
+                if (annotation) annotation.sessionSave();
+            }
+        }
+
+        // Build the new window
+        const newAnnotationWindow = [];
+        for (const { index, imageId } of newWindowEntries) {
+            if (oldAnnotationsByImageId.has(imageId)) {
+                // There is an overlap between the two windows:
+                // the old annotation is kept in the new window
+                newAnnotationWindow.push(oldAnnotationsByImageId.get(imageId));
+            } else {
+                // A new annotation from the session, server or from scratch has to be created
+                const annotation = await Annotation.loadAnnotation(imageId, index);
+                newAnnotationWindow.push(annotation);
+            }
+        }
+        this.annotationWindow = newAnnotationWindow;
+
         this.currentImageIndex = imageIndex;
-        this.work.last_worked_on = windowImageIds[Math.floor(this.windowSize / 2)];
     },
 
     toJSON() {
@@ -216,7 +211,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             
             await editor.init(workId);
 
-            sessionStorage.setItem("editor", JSON.stringify(editor.toJSON()));
+            sessionStorage.setItem("editor", JSON.stringify(editor));
 
         } catch (error) {
             console.error(error);
