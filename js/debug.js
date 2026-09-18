@@ -1,3 +1,5 @@
+"use strict";
+
 export function enableFetchDebug() {
     const originalFetch = window.fetch;
 

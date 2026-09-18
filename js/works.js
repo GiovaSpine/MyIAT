@@ -1,4 +1,5 @@
 "use strict";
+
 import * as config from "./config.js";
 import { getWorkIds, getWork, getImage } from "./utils.js"
 import {enableFetchDebug} from "./debug.js";
@@ -158,7 +159,7 @@ async function createWorkItem(work) {
     const image = document.createElement("img");
     image.alt = work.name;
 
-    const imageBlob = await getImage(work.last_worked_on);
+    const imageBlob = await getImage(work.last_worked_on_image_id);
     image.src = URL.createObjectURL(imageBlob);
 
     // Name

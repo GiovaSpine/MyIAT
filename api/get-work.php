@@ -29,7 +29,7 @@ try {
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
     $stmt = $pdo->prepare("
-        SELECT id, name, creation_date, classes, last_worked_on, number_of_images
+        SELECT id, name, creation_date, classes, last_worked_on_image_id, number_of_images
         FROM Work 
         WHERE id = ? AND owner_id = ? 
     ");
@@ -45,9 +45,9 @@ try {
         exit;
     }
 
-    // Grab the id and upload order of the last image worked on,
+    // Grab the id and upload-order/index of the last image worked on,
     // that will become the thumbail of the work
-    if ($work["last_worked_on"] === null) {
+    if ($work["last_worked_on_image_id"] === null) {
         // The user didn't start the work yet (grab the first uploaded)
         $stmt = $pdo->prepare("
             SELECT id
@@ -56,8 +56,8 @@ try {
         ");
         $stmt->bindValue(1, $work["id"]);
         $stmt->execute();
-        $lastWorkedOn = $stmt->fetchColumn();
-        $uploadOrder = "0";
+        $lastWorkedOnImageId = $stmt->fetchColumn();
+        $lastWorkedOnImageIndex = "0";
     } else {
         // The user already worked on the work
         $stmt = $pdo->prepare("
@@ -65,13 +65,13 @@ try {
             FROM Image
             WHERE work_id = ? AND id = 0
         ");
-        $stmt->bindValue(1, $work["last_worked_on"]);
+        $stmt->bindValue(1, $work["last_worked_on_image_id"]);
         $stmt->execute();
-        $uploadOrder = $stmt->fetchColumn();
-        $lastWorkedOn = $work["last_worked_on"];
+        $lastWorkedOnImageIndex = $stmt->fetchColumn();
+        $lastWorkedOnImageId = $work["last_worked_on_image_id"];
     }
 
-    if ($lastWorkedOn === false || !$uploadOrder === false) {
+    if ($lastWorkedOnImageId === false || !$lastWorkedOnImageIndex === false) {
         // Inconsistency of the database
         throw new LogicException("Thumbnail image not found for work id: " . $work["id"]);
     }
@@ -82,8 +82,8 @@ try {
         "creation_date" => $work["creation_date"],
         "classes" => json_decode($work["classes"], true),
         "number_of_images" => $work["number_of_images"],
-        "upload_order" => $uploadOrder,
-        "last_worked_on" => $lastWorkedOn
+        "last_worked_on_image_id" => $lastWorkedOnImageId,
+        "last_worked_on_image_index" => $lastWorkedOnImageIndex
     ]]);
     exit;
 

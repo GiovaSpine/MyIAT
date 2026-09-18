@@ -1,4 +1,5 @@
 "use strict";
+
 import * as config from "./config.js";
 
 document.addEventListener("DOMContentLoaded", () => {

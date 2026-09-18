@@ -1,4 +1,4 @@
-
+"use strict";
 
 export async function getWorkIds() {
     const response = await fetch("../api/get-work-ids.php");

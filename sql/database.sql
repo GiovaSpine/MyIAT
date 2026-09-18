@@ -25,7 +25,7 @@ CREATE TABLE `Work` (
     `name` varchar(100) NOT NULL,
     `creation_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `classes` json NOT NULL,
-    `last_worked_on` int(11) DEFAULT NULL,
+    `last_worked_on_image_id` int(11) DEFAULT NULL,
     `number_of_images` int(11) NOT NULL,
     PRIMARY KEY (`id`),
     KEY `owner_id` (`owner_id`),
@@ -58,4 +58,4 @@ CREATE TABLE `Image` (
 --
 
 ALTER TABLE `Work`
-ADD CONSTRAINT `work_ibfk_2` FOREIGN KEY (`last_worked_on`) REFERENCES `Image` (`id`) ON DELETE SET NULL;
+ADD CONSTRAINT `work_ibfk_2` FOREIGN KEY (`last_worked_on_image_id`) REFERENCES `Image` (`id`) ON DELETE SET NULL;

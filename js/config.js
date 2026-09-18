@@ -1,3 +1,4 @@
+"use strict";
 
 // Class limits
 export const MAX_CLASSES = 20;

@@ -1,3 +1,5 @@
+"use strict";
+
 const currentPage = window.location.pathname;
 
 const navLinks = document.querySelectorAll("#main-header > nav > a");
