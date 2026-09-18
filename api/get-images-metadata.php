@@ -30,7 +30,7 @@ try {
     $userId = $_SESSION["user"]["id"];
 
     $stmt = $pdo->prepare("
-        SELECT Image.id
+        SELECT Image.id, filename
         FROM Image 
         JOIN Work ON Image.work_id = Work.id 
         WHERE Work.id = ? AND Work.owner_id = ?
@@ -39,9 +39,16 @@ try {
     $stmt->bindValue(1, $workId);
     $stmt->bindValue(2, $_SESSION['user']['id']);
     $stmt->execute();
-    $imageIds = array_map("intval", $stmt->fetchAll(PDO::FETCH_COLUMN));
+    $images = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    echo json_encode(["success" => true, "image_ids" => $imageIds]);
+    foreach ($images as &$image) {
+        $image["id"] = (int)$image["id"];
+    }
+
+    echo json_encode([
+        "success" => true,
+        "images_metadata" => $images
+    ]);
     exit;
 
 } catch (Throwable $e) {

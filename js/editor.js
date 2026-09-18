@@ -1,7 +1,7 @@
 "use strict";
 
-import { getWork, getImageIds, getImage } from "./utils.js";
-import { annotationStorageKey, Annotation } from "./annotations.js";
+import { getWork, getImagesMetadata, getImage } from "./utils.js";
+import { Annotation } from "./annotations.js";
 
 
 
@@ -24,11 +24,10 @@ let editor = {
     // (between 0 and work.number_of_images - 1)
     currentImageIndex: null,
 
-    // Array of image ids
-    imageIds: [],
-
-    // Array of image names
-    imageNames: [],
+    // Array of images metadata:
+    // - id
+    // - filename
+    imagesMetadata: [],
 
     // Sliding window of windowSize annotations around the currentImageIndex
     windowSize: 5,
@@ -37,7 +36,7 @@ let editor = {
     async init(workId) {
         this.work = await getWork(workId);
         this.currentImageIndex = parseInt(this.work.last_worked_on_image_index);
-        this.imageIds = await getImageIds(workId);
+        this.imagesMetadata = await getImagesMetadata(workId);
         await this.jumpToImage(this.currentImageIndex);
     },
 
@@ -70,7 +69,6 @@ let editor = {
 
     async jumpToImage(imageIndex) {
         console.log("Salto a index", imageIndex);
-        console.log("imageIds:", this.imageIds);
 
         // Old window
         const oldAnnotationsByImageId  = new Map(
@@ -81,7 +79,7 @@ let editor = {
         const newWindowIndices = this.getWindowIndices(imageIndex);
         const newWindowEntries = newWindowIndices.map(i => ({
             imageIndex: i,
-            imageId: this.imageIds[i],
+            imageId: this.imagesMetadata[i].id,
         }));
         const newWindowsIndicesSet = new Set(newWindowIndices)
 
@@ -114,14 +112,14 @@ let editor = {
         return {
             work: this.work,
             currentImageIndex: this.currentImageIndex,
-            imageIds: this.imageIds
+            imagesMetadata: this.imagesMetadata
         }
     },
 
     async fromJSON(obj) {
         this.work = obj.work;
         this.currentImageIndex = obj.currentImageIndex;
-        this.imageIds = obj.imageIds;
+        this.imagesMetadata = obj.imagesMetadata;
         await this.jumpToImage(this.currentImageIndex);
     },
 

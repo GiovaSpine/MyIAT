@@ -368,13 +368,6 @@ class CanvasImage {
 }
 
 
-function annotationStorageKey(imageId, imageIndex) {
-    /*
-    Returns the key for saving an Annotation object in the session storage
-    */
-    return `annotation:${imageId}-${imageIndex}`;
-}
-
 export class Annotation {
     constructor(imageId, imageIndex) {
         this.imageId = imageId;

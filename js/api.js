@@ -13,9 +13,7 @@ export async function getWorkIds() {
 
 
 export async function getWork(workId) {
-    const response = await fetch(
-        `../api/get-work.php?id=${workId}`
-    );
+    const response = await fetch(`../api/get-work.php?id=${workId}`);
 
     const data = await response.json();
 
@@ -27,15 +25,16 @@ export async function getWork(workId) {
 }
 
 
-export async function getImageIds(workId) {
-    const response = await fetch(`../api/get-image-ids.php?id=${workId}`);
+export async function getImagesMetadata(workId) {
+    const response = await fetch(`../api/get-images-metadata.php?id=${workId}`);
+
     const data = await response.json();
 
     if (!response.ok || !data.success) {
         throw new Error(data.error || "Unable to load images. Try later.");
     }
 
-    return data.image_ids;
+    return data.images_metadata;
 }
 
 
