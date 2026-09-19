@@ -1,12 +1,12 @@
 "use strict";
 
-import { getWork, getImagesMetadata, getImage } from "./utils.js";
+import { getWork, getImagesMetadata, getImage } from "./api.js";
 import { Annotation } from "./annotations.js";
 
 
 
 
-let editor = {
+let editorState = {
     /*
     Informations about the work being currently edited:
     - classes: list of {class id, class name, class color}
@@ -35,9 +35,13 @@ let editor = {
     
     async init(workId) {
         this.work = await getWork(workId);
+        if (this.work.number_of_images < this.windowSize) {
+            this.windowSize = 1;
+        }
         this.currentImageIndex = parseInt(this.work.last_worked_on_image_index);
         this.imagesMetadata = await getImagesMetadata(workId);
         await this.jumpToImage(this.currentImageIndex);
+        console.log(this.annotationWindow);
     },
 
     getWindowIndices(imageIndex) {      
@@ -125,7 +129,37 @@ let editor = {
 
     getCurrentAnnotation() {
         return this.annotationWindow[Math.floor(this.windowSize / 2)];
+    },
+
+    getCurrentImageName() {
+        return this.imagesMetadata[this.currentImageIndex].filename;
     }
+}
+
+
+// ============================================================================
+
+const editorElements = {
+    imageIndex: null,
+    imageName: null,
+
+    init() {
+        this.imageIndex = document.getElementById("image-index");
+        this.imageIndex.value = editorState.currentImageIndex + 1;
+        this.imageIndex.addEventListener("change", (e) => {
+            // editorState.jumpToImage(e.value);
+        });
+
+        this.imageName = document.getElementById("image-name");
+        this.imageName.textContent = editorState.getCurrentImageName();
+
+        document.getElementById("image-count").textContent += editorState.work.number_of_images;
+
+        document.getElementById("prev-image").addEventListener("click", editorState.nextImage);
+        document.getElementById("next-image").addEventListener("click", editorState.prevImage);
+    }
+
+
 }
 
 // ============================================================================
@@ -146,13 +180,19 @@ const renderer = {
 
         const observer = new ResizeObserver(() => this.resize());
         observer.observe(this.canvasContainer);
+        this.resize();
     },
-
+    
     resize() {
+        // const oldWidth = this.upperCanvas.width;
+        // const oldHeight = this.upperCanvas.height;
+
         const rect = this.canvasContainer.getBoundingClientRect();
         const dpr = window.devicePixelRatio || 1;
         const w = Math.max(1, Math.round(rect.width * dpr));
         const h = Math.max(1, Math.round(rect.height * dpr));
+        // const newWidth = Math.max(1, Math.round(rect.width * dpr));
+        // const newHeight = Math.max(1, Math.round(rect.height * dpr))
 
         for (const c of [this.upperCanvas, this.lowerCanvas]) {
             if (c.width !== w || c.height !== h) {
@@ -160,10 +200,27 @@ const renderer = {
                 c.height = h;
             }
         }
+
+        /*
+        for (const c of [this.upperCanvas, this.lowerCanvas]) {
+            if (c.width !== newWidth || c.height !== newHeight) {
+                c.width = newWidth;
+                c.height = newHeight;
+            }
+        }
+        */
+
         this.draw();
     },
-
+    
     draw() {
+        const annotation = editorState.getCurrentAnnotation();
+        if (annotation.isNew) {
+            annotation.image.resetPositionAndScale(this.lowerCanvas.width, this.lowerCanvas.height);
+            annotation.isNew = false;
+        }
+        annotation.draw(this.uctx, this.lctx);
+        
         
         this.uctx.beginPath();
         this.uctx.moveTo(0, 0);
@@ -172,10 +229,7 @@ const renderer = {
         this.uctx.strokeStyle = "red";
         this.uctx.stroke();
         
-        /*
-        const annotation = editor.getCurrentAnnotation();
-        annotation.draw();
-        */
+        
     }
 };
 
@@ -195,33 +249,33 @@ function disableEditor(message) {
 
 document.addEventListener("DOMContentLoaded", async () => {
 
-    sessionStorage.removeItem("editor");  // debug
+    sessionStorage.removeItem("editorState");  // debug
 
-    const storedEditor = sessionStorage.getItem("editor");
-    if (storedEditor !== null) {
-        data = JSON.parse(storedEditor);
-        editor.fromJSON(data);
+    const storedEditorState = sessionStorage.getItem("editorState");
+    if (storedEditorState !== null) {
+        data = JSON.parse(storedEditorState);
+        editorState.fromJSON(data);
     } else {
         try {
             // The workId was written in the main element
             const main = document.querySelector("main");
             const workId = main.dataset.workId;
             
-            await editor.init(workId);
+            await editorState.init(workId);
 
-            sessionStorage.setItem("editor", JSON.stringify(editor));
+            sessionStorage.setItem("editorState", JSON.stringify(editorState));
 
         } catch (error) {
             console.error(error);
             disableEditor(error.message || "An error occurred. Try later.");
         }
     }
-    console.log(editor);
+    console.log(editorState);
 
 
     // Update the image navigation topbar
-    document.getElementById("image-index").value = editor.currentImageIndex;
-    document.getElementById("image-count").textContent += editor.work.number_of_images;
+    // document.getElementById("image-index").value = editorState.currentImageIndex;
+    // document.getElementById("image-count").textContent += editorState.work.number_of_images;
 
     /*
     document.getElementById("prev-image").addEventListener("click", (e) => {
@@ -234,6 +288,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     renderer.init();
     renderer.draw();
+
+    editorElements.init();
    
 
 });

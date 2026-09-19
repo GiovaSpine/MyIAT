@@ -85,7 +85,7 @@ if (!isset($_SESSION["currently_working_on"])) {
 
                         <button id="next-image" type="button">&rarr;</button>
 
-                        <input type="text" id="image-name" value="">
+                        <span id="image-name">
                     </nav>
                     
 

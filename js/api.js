@@ -47,3 +47,17 @@ export async function getImage(imageId) {
 
     return await response.blob();
 }
+
+
+export async function getAnnotation(imageId) {
+    const response = await fetch(`../api/get-annotation.php?id=${imageId}`);
+
+    const data = await response.json();
+    console.log(data);
+
+    if (!response.ok) {
+        throw new Error("Unable to load the annotation. Try later.");
+    }
+
+    return data.annotation;
+}

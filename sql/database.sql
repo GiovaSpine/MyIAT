@@ -46,7 +46,7 @@ CREATE TABLE `Image` (
     `upload_order` INT NOT NULL,
     `width` int(11) NOT NULL,
     `height` int(11) NOT NULL,
-    `annotations` json DEFAULT NULL,
+    `annotation` json DEFAULT NULL,
     PRIMARY KEY (`id`),
     KEY `work_id` (`work_id`),
     UNIQUE KEY `unique_work_order` (`work_id`, `upload_order`),

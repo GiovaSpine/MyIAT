@@ -1,3 +1,4 @@
+import { getImage, getAnnotation } from "./api.js";
 
 function rgbToRgba(rgb, alpha = 0.2) {
     /*
@@ -230,70 +231,6 @@ const ImageState = Object.freeze({
     ERROR: "error",
 });
 
-/*
-class CanvasImage {
-    constructor(src) {
-        this.image = new Image();
-        this.src = src;
-        this.state = ImageState.LOADING;
-
-        this.image.addEventListener("load", () => {
-            this.state = ImageState.LOADED;
-        });
-        this.image.addEventListener("error", () => {
-            this.state = ImageState.ERROR;
-        });
-
-        this.image.src = src;
-
-        this.x = 0;  // Position of the top-left corner of the image on the canvas 
-        this.y = 0;  
-        this.scale = 1.0;
-    }
-
-    resetPositionAndScale(canvasWidth, canvasHeight) {
-        if (!this.imageReady) return false;
-        this.scale = Math.min(
-            1.0,
-            canvasWidth / this.image.width,
-            canvasHeight / this.image.height
-        );
-        this.x = (canvasWidth - this.image.width * this.scale) / 2;
-        this.y = (canvasHeight - this.image.height * this.scale) / 2;
-        return true;
-    }
-
-    draw(ctx) {
-        if (!this.imageReady) return false;
-        ctx.drawImage(
-            this.image,
-            this.x,
-            this.y,
-            this.image.width * this.scale,
-            this.image.height * this.scale
-        );
-        return true;
-    }
-
-    toJSON() {
-        return {
-            src: this.src,
-            x: this.x,
-            y: this.y,
-            scale: this.scale
-        }
-    }
-
-    // ci va messo Number ?
-    static fromJSON(obj) {
-        const canvasImage = new CanvasImage(obj.src);
-        canvasImage.x = obj.x;
-        canvasImage.y = obj.y;
-        canvasImage.scale = obj.scale;
-        return canvasImage;
-    }
-}
-    */
 
 class CanvasImage {
     constructor(imageId) {
@@ -337,6 +274,25 @@ class CanvasImage {
         return true;
     }
 
+    resize(oldWidth, oldHeight, newWidth, newHeight) {
+        if (this.state != ImageState.LOADED) return false;
+
+        const drawnWidth = this.image.width * this.scale;
+        const drawnHeight = this.image.height * this.scale;
+
+        // Centro dell'immagine, come frazione delle dimensioni del vecchio canvas
+        const centerXFraction = (this.x + drawnWidth / 2) / oldWidth;
+        const centerYFraction = (this.y + drawnHeight / 2) / oldHeight;
+
+        // Riposiziona mantenendo la stessa frazione nel nuovo canvas.
+        // this.scale NON cambia: l'immagine non viene ridimensionata,
+        // solo ricentrata proporzionalmente (niente distorsione, per costruzione).
+        this.x = centerXFraction * newWidth - drawnWidth / 2;
+        this.y = centerYFraction * newHeight - drawnHeight / 2;
+
+        return true;
+    }
+
     draw(ctx) {
         if (this.state != ImageState.LOADED) return false;
         ctx.drawImage(
@@ -372,11 +328,17 @@ export class Annotation {
     constructor(imageId, imageIndex) {
         this.imageId = imageId;
         this.imageIndex = imageIndex;
+
         this.image = new CanvasImage(imageId)
+
         this.boundingBoxes = [];
         this.keypoints = [];
         this.constructionPoints = [];
         this.constructionLines = [];
+
+        // Indicates whether the annotation has just been created and
+        // the image position and scale need to be reset to fit the canvas.
+        this.isNew = true;
     }
 
     addKeypoints(keypoints) {
@@ -413,7 +375,8 @@ export class Annotation {
             boundingBoxes: this.boundingBoxes,
             keypoints: this.keypoints,
             constructionPoints: this.constructionPoints,
-            constructionLines: this.constructionLines
+            constructionLines: this.constructionLines,
+            isNew: this.isNew
         }
     }
 
@@ -424,6 +387,7 @@ export class Annotation {
         annotation.keypoints = obj.keypoints.map(Keypoints.fromJSON);
         annotation.constructionPoints = obj.constructionPoints.map(Point.fromJSON);
         annotation.constructionLines = obj.constructionLines.map(Line.fromJSON);
+        annotation.isNew = obj.isNew;
         return annotation;
     }
 
@@ -447,14 +411,17 @@ export class Annotation {
         let annotation;
         if (storedAnnotation !== null) {
             // è nella sessione
+            console.log("è nella sessione");
             annotation = Annotation.fromJSON(JSON.parse(storedAnnotation));
         } else {
+            console.log("è nel server ? (di sicuro non nella sessione)");
             const data = await getAnnotation(imageId);
             if (data !== null) {
                 // è nel server
                 annotation = Annotation.fromJSON(data);
             } else {
                 // la creiamo da 0
+                console.log("non è nel server, la creiamo da 0");
                 annotation = new Annotation(imageId, imageIndex);
             }
         }

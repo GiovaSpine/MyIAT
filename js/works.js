@@ -1,7 +1,7 @@
 "use strict";
 
 import * as config from "./config.js";
-import { getWorkIds, getWork, getImage } from "./utils.js"
+import { getWorkIds, getWork, getImage } from "./api.js"
 import {enableFetchDebug} from "./debug.js";
 
 
@@ -138,7 +138,6 @@ async function deleteWork(e) {
 
     } catch (error) {
         console.error(error);
-        console.log(message);
         message.textContent = error.message;
     }
 }
