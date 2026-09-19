@@ -81,7 +81,7 @@ if (!isset($_SESSION["currently_working_on"])) {
 
                         <input id="image-index" type="number">
 
-                        <span id="image-count">/</span>
+                        <span id="image-count">/ </span>
 
                         <button id="next-image" type="button">&rarr;</button>
 

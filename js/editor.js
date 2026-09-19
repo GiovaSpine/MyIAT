@@ -129,7 +129,11 @@ let editorState = {
     },
 
     getCurrentAnnotation() {
-        return this.annotationWindow[Math.floor(this.windowSize / 2)];
+        if (this.annotationWindow.length === 0) {
+            return null
+        } else {
+            return this.annotationWindow[Math.floor(this.windowSize / 2)];
+        }
     },
 
     getCurrentImageName() {
@@ -153,7 +157,7 @@ const renderer = {
         this.lowerCanvas = document.getElementById("lower-canvas");
         this.uctx = this.upperCanvas.getContext("2d");
         this.lctx = this.lowerCanvas.getContext("2d");
-
+        
         const observer = new ResizeObserver(() => this.resize());
         observer.observe(this.canvasContainer);
     },
@@ -176,12 +180,13 @@ const renderer = {
     
     draw() {
         const annotation = editorState.getCurrentAnnotation();
+        if (annotation === null) return;
 
         const newWidth = this.lowerCanvas.width;
         const newHeight = this.lowerCanvas.height;
 
         if (annotation.canvasDim === null) {
-            // The image was seen for the first time
+            // The image is being drawn for the first time
             annotation.image.resetPositionAndScale(newWidth, newHeight);
             annotation.canvasDim = [newWidth, newHeight];
 
@@ -189,8 +194,8 @@ const renderer = {
             annotation.canvasDim[0] !== newWidth ||
             annotation.canvasDim[1] !== newHeight
         ) {
-            // The canvas changed dimensions from the last time
-            annotation.image.resize(
+            // The canvas dimensions changed since the image was last drawn
+            annotation.image.realign(
                 annotation.canvasDim[0],
                 annotation.canvasDim[1],
                 newWidth,
@@ -202,13 +207,14 @@ const renderer = {
 
         annotation.draw(this.uctx, this.lctx);
         
-        
+        /*
         this.uctx.beginPath();
         this.uctx.moveTo(0, 0);
         this.uctx.lineTo(99, 99);
         this.uctx.lineWidth = 10;
         this.uctx.strokeStyle = "red";
         this.uctx.stroke();
+        */
         
     },
 
@@ -265,6 +271,15 @@ const editorElements = {
         document.getElementById("reset-view").addEventListener("click", (e) => {
             renderer.resetView();
         })
+
+        document.getElementById("add-keypoint").addEventListener("click", (e) => {
+            const annotation = editorState.getCurrentAnnotation();
+            console.log(annotation);
+            console.log(annotation.image.x, annotation.image.y);
+            annotation.image.x += 10;
+            annotation.image.y += 10;
+            renderer.draw();
+        });
     }
 
 }
@@ -309,7 +324,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
     console.log(editorState);
-
 
     renderer.resize();
     renderer.draw();

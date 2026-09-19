@@ -274,14 +274,11 @@ class CanvasImage {
         return true;
     }
 
-    resize(oldWidth, oldHeight, newWidth, newHeight) {
+    realign(oldWidth, oldHeight, newWidth, newHeight) {
         if (this.state !== ImageState.LOADED) return false;
-        if (oldWidth <= 0 || oldHeight <= 0 || newWidth <= 0 || newHeight <= 0) {
-            return false;   // niente da fare, aspettiamo un draw successivo con dimensioni valide
-        }
 
-        const drawnWidth = this.image.naturalWidth * this.scale;
-        const drawnHeight = this.image.naturalHeight * this.scale;
+        const drawnWidth = this.image.width * this.scale;
+        const drawnHeight = this.image.height * this.scale;
 
         const centerXFraction = (this.x + drawnWidth / 2) / oldWidth;
         const centerYFraction = (this.y + drawnHeight / 2) / oldHeight;
