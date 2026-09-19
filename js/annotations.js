@@ -275,18 +275,17 @@ class CanvasImage {
     }
 
     resize(oldWidth, oldHeight, newWidth, newHeight) {
-        if (this.state != ImageState.LOADED) return false;
+        if (this.state !== ImageState.LOADED) return false;
+        if (oldWidth <= 0 || oldHeight <= 0 || newWidth <= 0 || newHeight <= 0) {
+            return false;   // niente da fare, aspettiamo un draw successivo con dimensioni valide
+        }
 
-        const drawnWidth = this.image.width * this.scale;
-        const drawnHeight = this.image.height * this.scale;
+        const drawnWidth = this.image.naturalWidth * this.scale;
+        const drawnHeight = this.image.naturalHeight * this.scale;
 
-        // Centro dell'immagine, come frazione delle dimensioni del vecchio canvas
         const centerXFraction = (this.x + drawnWidth / 2) / oldWidth;
         const centerYFraction = (this.y + drawnHeight / 2) / oldHeight;
 
-        // Riposiziona mantenendo la stessa frazione nel nuovo canvas.
-        // this.scale NON cambia: l'immagine non viene ridimensionata,
-        // solo ricentrata proporzionalmente (niente distorsione, per costruzione).
         this.x = centerXFraction * newWidth - drawnWidth / 2;
         this.y = centerYFraction * newHeight - drawnHeight / 2;
 
@@ -336,9 +335,8 @@ export class Annotation {
         this.constructionPoints = [];
         this.constructionLines = [];
 
-        // Indicates whether the annotation has just been created and
-        // the image position and scale need to be reset to fit the canvas.
-        this.isNew = true;
+        // Indicates the last dimension of the canvas where the image was drawn
+        this.canvasDim = null;
     }
 
     addKeypoints(keypoints) {
@@ -352,6 +350,8 @@ export class Annotation {
     }
 
     draw(uctx, lctx) {
+        uctx.clearRect(0, 0, uctx.canvas.width, uctx.canvas.height);
+        lctx.clearRect(0, 0, lctx.canvas.width, lctx.canvas.height);
         this.image.draw(lctx);
         for (let boundingBox of this.boundingBoxes) {
             boundingBox.draw(uctx);
@@ -376,7 +376,7 @@ export class Annotation {
             keypoints: this.keypoints,
             constructionPoints: this.constructionPoints,
             constructionLines: this.constructionLines,
-            isNew: this.isNew
+            canvasDim: this.canvasDim
         }
     }
 
@@ -387,7 +387,7 @@ export class Annotation {
         annotation.keypoints = obj.keypoints.map(Keypoints.fromJSON);
         annotation.constructionPoints = obj.constructionPoints.map(Point.fromJSON);
         annotation.constructionLines = obj.constructionLines.map(Line.fromJSON);
-        annotation.isNew = obj.isNew;
+        annotation.canvasDim = obj.canvasDim;
         return annotation;
     }
 
@@ -414,10 +414,10 @@ export class Annotation {
             console.log("è nella sessione");
             annotation = Annotation.fromJSON(JSON.parse(storedAnnotation));
         } else {
-            console.log("è nel server ? (di sicuro non nella sessione)");
             const data = await getAnnotation(imageId);
             if (data !== null) {
                 // è nel server
+                console.log("è nel server");
                 annotation = Annotation.fromJSON(data);
             } else {
                 // la creiamo da 0

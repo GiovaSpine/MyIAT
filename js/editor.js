@@ -41,38 +41,30 @@ let editorState = {
         this.currentImageIndex = parseInt(this.work.last_worked_on_image_index);
         this.imagesMetadata = await getImagesMetadata(workId);
         await this.jumpToImage(this.currentImageIndex);
-        console.log(this.annotationWindow);
+    },
+
+    mod(n, m) {
+        // Modulo operation that handles correctly negative numbers.
+        // for instance:
+        //     -1 % 8 = -1
+        //     mod(-1, 8) = 7
+        return ((n % m) + m) % m;
     },
 
     getWindowIndices(imageIndex) {      
         const indices = [];
         const half = Math.floor(this.windowSize / 2);
 
-        function mod(n, m) {
-            // Modulo operation that handles correctly negative numbers.
-            // for instance:
-            //     -1 % 8 = -1
-            //     mod(-1, 8) = 7
-            return ((n % m) + m) % m;
-        }
-
         for (let offset = -half; offset <= half; offset++) {
-            indices.push(mod(imageIndex + offset, this.work.number_of_images));
+            indices.push(this.mod(imageIndex + offset, this.work.number_of_images));
         } 
 
         return indices;
     },
 
-    nextImage() {
-        this.jumpToImage(this.currentImageIndex + 1);
-    },
-
-    prevImage() {
-        this.jumpToImage(this.currentImageIndex - 1);
-    },
-
     async jumpToImage(imageIndex) {
-        console.log("Salto a index", imageIndex);
+        // The index can be outside from [0, number_of_images]
+        imageIndex = this.mod(imageIndex, this.work.number_of_images);
 
         // Old window
         const oldAnnotationsByImageId  = new Map(
@@ -96,20 +88,29 @@ let editorState = {
 
         // Build the new window
         const newAnnotationWindow = [];
-        for (const { index, imageId } of newWindowEntries) {
+        for (const { imageIndex, imageId } of newWindowEntries) {
             if (oldAnnotationsByImageId.has(imageId)) {
                 // There is an overlap between the two windows:
                 // the old annotation is kept in the new window
                 newAnnotationWindow.push(oldAnnotationsByImageId.get(imageId));
             } else {
                 // A new annotation from the session, server or from scratch has to be created
-                const annotation = await Annotation.loadAnnotation(imageId, index);
+                const annotation = await Annotation.loadAnnotation(imageId, imageIndex);
                 newAnnotationWindow.push(annotation);
             }
         }
         this.annotationWindow = newAnnotationWindow;
 
         this.currentImageIndex = imageIndex;
+        renderer.draw();
+    },
+
+    async nextImage() {
+        await this.jumpToImage(this.currentImageIndex + 1);
+    },
+
+    async prevImage() {
+        await this.jumpToImage(this.currentImageIndex - 1);
     },
 
     toJSON() {
@@ -139,31 +140,6 @@ let editorState = {
 
 // ============================================================================
 
-const editorElements = {
-    imageIndex: null,
-    imageName: null,
-
-    init() {
-        this.imageIndex = document.getElementById("image-index");
-        this.imageIndex.value = editorState.currentImageIndex + 1;
-        this.imageIndex.addEventListener("change", (e) => {
-            // editorState.jumpToImage(e.value);
-        });
-
-        this.imageName = document.getElementById("image-name");
-        this.imageName.textContent = editorState.getCurrentImageName();
-
-        document.getElementById("image-count").textContent += editorState.work.number_of_images;
-
-        document.getElementById("prev-image").addEventListener("click", editorState.nextImage);
-        document.getElementById("next-image").addEventListener("click", editorState.prevImage);
-    }
-
-
-}
-
-// ============================================================================
-
 const renderer = {
     canvasContainer: null,
     upperCanvas: null,
@@ -180,19 +156,13 @@ const renderer = {
 
         const observer = new ResizeObserver(() => this.resize());
         observer.observe(this.canvasContainer);
-        this.resize();
     },
     
     resize() {
-        // const oldWidth = this.upperCanvas.width;
-        // const oldHeight = this.upperCanvas.height;
-
         const rect = this.canvasContainer.getBoundingClientRect();
         const dpr = window.devicePixelRatio || 1;
         const w = Math.max(1, Math.round(rect.width * dpr));
         const h = Math.max(1, Math.round(rect.height * dpr));
-        // const newWidth = Math.max(1, Math.round(rect.width * dpr));
-        // const newHeight = Math.max(1, Math.round(rect.height * dpr))
 
         for (const c of [this.upperCanvas, this.lowerCanvas]) {
             if (c.width !== w || c.height !== h) {
@@ -201,24 +171,35 @@ const renderer = {
             }
         }
 
-        /*
-        for (const c of [this.upperCanvas, this.lowerCanvas]) {
-            if (c.width !== newWidth || c.height !== newHeight) {
-                c.width = newWidth;
-                c.height = newHeight;
-            }
-        }
-        */
-
         this.draw();
     },
     
     draw() {
         const annotation = editorState.getCurrentAnnotation();
-        if (annotation.isNew) {
-            annotation.image.resetPositionAndScale(this.lowerCanvas.width, this.lowerCanvas.height);
-            annotation.isNew = false;
+
+        const newWidth = this.lowerCanvas.width;
+        const newHeight = this.lowerCanvas.height;
+
+        if (annotation.canvasDim === null) {
+            // The image was seen for the first time
+            annotation.image.resetPositionAndScale(newWidth, newHeight);
+            annotation.canvasDim = [newWidth, newHeight];
+
+        } else if (
+            annotation.canvasDim[0] !== newWidth ||
+            annotation.canvasDim[1] !== newHeight
+        ) {
+            // The canvas changed dimensions from the last time
+            annotation.image.resize(
+                annotation.canvasDim[0],
+                annotation.canvasDim[1],
+                newWidth,
+                newHeight
+            );
+
+            annotation.canvasDim = [newWidth, newHeight];
         }
+
         annotation.draw(this.uctx, this.lctx);
         
         
@@ -229,9 +210,64 @@ const renderer = {
         this.uctx.strokeStyle = "red";
         this.uctx.stroke();
         
-        
-    }
+    },
+
+    resetView() {
+        const annotation = editorState.getCurrentAnnotation();
+
+        annotation.image.resetPositionAndScale(
+            this.lowerCanvas.width,
+            this.lowerCanvas.height
+        );
+
+        annotation.canvasDim = [
+            this.lowerCanvas.width,
+            this.lowerCanvas.height
+        ];
+
+        this.draw();
+    },
 };
+
+
+// ============================================================================
+
+const editorElements = {
+
+    init() {
+        const imageIndex = document.getElementById("image-index");
+        imageIndex.value = editorState.currentImageIndex + 1;
+
+        const imageName = document.getElementById("image-name");
+        imageName.textContent = editorState.getCurrentImageName();
+
+        imageIndex.addEventListener("change", async (e) => {
+            let i = Number(imageIndex.value) - 1;
+            i = Math.max(0, Math.min(i, editorState.work.number_of_images - 1));
+            await editorState.jumpToImage(i);
+            imageIndex.value = editorState.currentImageIndex + 1;
+            imageName.textContent = editorState.getCurrentImageName();
+        });
+
+        document.getElementById("image-count").textContent += editorState.work.number_of_images;
+
+        document.getElementById("prev-image").addEventListener("click", async (e) => {
+            await editorState.prevImage();
+            imageIndex.value = editorState.currentImageIndex + 1;
+            imageName.textContent = editorState.getCurrentImageName();
+        });
+        document.getElementById("next-image").addEventListener("click", async (e) => {
+            await editorState.nextImage();
+            imageIndex.value = editorState.currentImageIndex + 1;
+            imageName.textContent = editorState.getCurrentImageName();
+        });
+
+        document.getElementById("reset-view").addEventListener("click", (e) => {
+            renderer.resetView();
+        })
+    }
+
+}
 
 
 // ============================================================================
@@ -248,6 +284,8 @@ function disableEditor(message) {
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
+
+    renderer.init();
 
     sessionStorage.removeItem("editorState");  // debug
 
@@ -273,20 +311,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     console.log(editorState);
 
 
-    // Update the image navigation topbar
-    // document.getElementById("image-index").value = editorState.currentImageIndex;
-    // document.getElementById("image-count").textContent += editorState.work.number_of_images;
-
-    /*
-    document.getElementById("prev-image").addEventListener("click", (e) => {
-        changeImage(e, "prev");
-    });
-    document.getElementById("next-image").addEventListener("click", (e) => {
-        changeImage(e, "next");
-    });
-    */
-
-    renderer.init();
+    renderer.resize();
     renderer.draw();
 
     editorElements.init();
