@@ -1,4 +1,6 @@
-import { getImage, getAnnotation } from "./api.js";
+"use strict";
+
+import { getImage, getAnnotation } from "../api.js";
 
 function rgbToRgba(rgb, alpha = 0.2) {
     /*
@@ -410,6 +412,7 @@ export class Annotation {
             // è nella sessione
             console.log("è nella sessione");
             annotation = Annotation.fromJSON(JSON.parse(storedAnnotation));
+            sessionStorage.removeItem(key);
         } else {
             const data = await getAnnotation(imageId);
             if (data !== null) {

@@ -59,7 +59,7 @@ if (!isset($_SESSION["currently_working_on"])) {
         <title>Editor</title>
         <?php require "../includes/common-head.php" ?>
         <link rel="stylesheet" href="../css/editor.css">
-        <?php if (!$workConflict): ?><script type="module" src="../js/editor.js"></script><?php endif; ?>
+        <?php if (!$workConflict): ?><script type="module" src="../js/editor/editor.js"></script><?php endif; ?>
     </head>
 
     <body>
