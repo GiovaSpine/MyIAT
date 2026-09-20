@@ -61,9 +61,7 @@ function disableEditor(message) {
     /*
     Disables the Editor
     */
-    const canvasMessage = document.getElementById("canvas-message");
-    canvasMessage.textContent = message;
-    canvasMessage.classList.add("canvas-message-error");
+    
 
     // Disable buttons...
 }
@@ -90,6 +88,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             disableEditor(error.message || "An error occurred. Try later.");
         }
     }
+    console.log(editorState);
 
     renderer.init();
     renderer.resize();

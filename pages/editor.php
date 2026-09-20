@@ -120,7 +120,7 @@ if (!isset($_SESSION["currently_working_on"])) {
                     <div id="canvas-container">
                         <canvas id="upper-canvas"></canvas>
                         <canvas id="lower-canvas"></canvas>
-                        <p id="canvas-message"></p>
+                        <p id="canvas-message" class="hide"></p>
                     </div>
 
                     <div id="right-panel">

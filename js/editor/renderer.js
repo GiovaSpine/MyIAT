@@ -9,6 +9,7 @@ export const renderer = {
     lowerCanvas: null,
     uctx: null,
     lctx: null,
+    canvasMessage: null,
     oldCursurX: 0,
     oldCursurY: 0,
     isTracking: false,
@@ -20,6 +21,7 @@ export const renderer = {
         this.lowerCanvas = document.getElementById("lower-canvas");
         this.uctx = this.upperCanvas.getContext("2d");
         this.lctx = this.lowerCanvas.getContext("2d");
+        this.canvasMessage = document.getElementById("canvas-message");
 
         // POSITION CONTROL
         this.canvasContainer.addEventListener("mousedown", (e) => {

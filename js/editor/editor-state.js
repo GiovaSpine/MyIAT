@@ -2,6 +2,7 @@
 
 import { getWork, getImagesMetadata } from "../api.js";
 import { Annotation } from "./annotations.js";
+import { renderer } from "./renderer.js";
 
 export let editorState = {
     /*
@@ -107,6 +108,12 @@ export let editorState = {
             } else {
                 // A new annotation from the session, server or from scratch has to be created
                 const annotation = await Annotation.loadAnnotation(imageId, imageIndex);
+                annotation.image.loadImage().then(() => {
+                    // Draws if the image is loaded and the current one
+                    if (this.getCurrentAnnotation() === annotation) {
+                        renderer.draw();
+                    }
+                });
                 newAnnotationWindow.push(annotation);
             }
         }
@@ -139,11 +146,7 @@ export let editorState = {
     },
 
     getCurrentAnnotation() {
-        if (this.annotationWindow.length === 0) {
-            return null
-        } else {
-            return this.annotationWindow[this.half];
-        }
+        return this.annotationWindow[this.half];
     },
 
     getCurrentImageName() {

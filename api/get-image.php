@@ -1,6 +1,11 @@
 <?php
 require_once "../config.php";
 require_once "../includes/dbaccess.php";
+
+// By default, session_start() sends PHP's own cache-control headers,
+// which can prevent the browser from caching the response.
+// Disable the automatic session cache headers so we can set our own.
+session_cache_limiter('');
 session_start();
 
 

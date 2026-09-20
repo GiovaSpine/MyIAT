@@ -252,6 +252,7 @@ class CanvasImage {
             this.image.src = url;
 
             await this.image.decode();
+            console.log("caricata");
 
             URL.revokeObjectURL(url);
 
@@ -351,7 +352,23 @@ export class Annotation {
     draw(uctx, lctx) {
         uctx.clearRect(0, 0, uctx.canvas.width, uctx.canvas.height);
         lctx.clearRect(0, 0, lctx.canvas.width, lctx.canvas.height);
+
         this.image.draw(lctx);
+
+        /*
+        switch (this.image.state) {
+            case ImageState.LOADING:
+                break;
+
+            case ImageState.LOADED:
+                this.image.draw(lctx);
+                break;
+
+            default:
+                break;
+        }
+                */
+        
         for (let boundingBox of this.boundingBoxes) {
             boundingBox.draw(uctx);
         }
@@ -403,7 +420,7 @@ export class Annotation {
         // ...
     }
 
-    static async loadAnnotation(imageId, imageIndex) {
+    static async loadAnnotation(imageId, imageIndex, onImageLoaded) {
         const key = Annotation.storageKey(imageId, imageIndex);
         const storedAnnotation = sessionStorage.getItem(key);
 
@@ -426,7 +443,9 @@ export class Annotation {
             }
         }
 
-        await annotation.image.loadImage();
+        
+        // spostato... lo fa editorState
+        //annotation.image.loadImage();  // await ?
         return annotation;
     }
 
