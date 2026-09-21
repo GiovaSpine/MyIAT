@@ -84,7 +84,7 @@ export let editorState = {
 
         // Old window
         const oldAnnotationsByImageId  = new Map(
-            this.annotationWindow.map(annotation => [annotation.imageId, annotation])
+            this.annotationWindow.map(annotation => [annotation.canvasImageId, annotation])
         );
 
         // New window
@@ -97,7 +97,7 @@ export let editorState = {
 
         // Old annotations outside the new window need to be saved in the session
         for (const annotation of this.annotationWindow) {
-            if (!newWindowsIndicesSet.has(annotation.imageIndex)) {
+            if (!newWindowsIndicesSet.has(annotation.canvasImageIndex)) {
                 annotation.sessionSave();
             }
         }
@@ -115,7 +115,7 @@ export let editorState = {
                 newAnnotationWindow.push(annotation);
                 Promise.all([
                     annotation.loadAnnotation(),
-                    annotation.image.loadImage(),
+                    annotation.canvasImage.loadImage(),
                 ]).then(() => {
                     this.onDataLoadComplete(annotation);
                 });

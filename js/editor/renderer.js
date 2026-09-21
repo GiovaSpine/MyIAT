@@ -11,9 +11,11 @@ export const renderer = {
     uctx: null,
     lctx: null,
     canvasMessage: null,
-    oldCursurX: 0,
-    oldCursurY: 0,
+    oldPageX: 0,
+    oldPageY: 0,
     isTracking: false,
+    moveButtonActive: false,
+    cancelWaitForClick: null,
 
     init() {
         this.canvasContainer = document.getElementById("canvas-container");
@@ -26,24 +28,24 @@ export const renderer = {
 
         // POSITION CONTROL
         this.canvasContainer.addEventListener("mousedown", (e) => {
-            //console.log("mousedown");
-            this.trackMouse(e);
+            this.mouseDown(e);
         });
         this.canvasContainer.addEventListener("mousemove", (e) => {
-            //console.log("mousemove");
             this.move(e);
         });
         this.canvasContainer.addEventListener("mouseup", (e) => {
-            //console.log("mouseup");
-            this.stopMouseTracking(e);
+            this.mouseUp(e);
         });
 
+        /*
         this.canvasContainer.addEventListener("click", (e) => {
-            // debug
             const [canvasX, canvasY] = this.pagePosToCanvasPos(e.pageX, e.pageY);
-            console.log("page: ", e.pageX, e.pageY);
-            console.log("canvas: ", Math.round(canvasX), Math.round(canvasY));
+            console.log("canvas: ", canvasX, canvasY);
+            const [imageX, imageY] = this.canvasPosToImagePos(canvasX, canvasY);
+            console.log("immagine: ", imageX, imageY);
+            console.log("\n");
         });
+        */
 
         // ZOOM AND SCALE CONTROL
         this.canvasContainer.addEventListener("wheel", (e) => {
@@ -76,43 +78,71 @@ export const renderer = {
 
     pagePosToCanvasPos(pageX, pageY) { 
         const rect = this.canvasContainer.getBoundingClientRect();
-        return [
-            (pageX - rect.left - window.scrollX) * this.dpr,
-            (pageY - rect.top - window.scrollY) * this.dpr,
-        ];
+        let canvasX = (pageX - rect.left - window.scrollX) * this.dpr;
+        let canvasY = (pageY - rect.top - window.scrollY) * this.dpr
+        canvasX = Math.max(0, Math.min(canvasX, this.upperCanvas.width));
+        canvasY = Math.max(0, Math.min(canvasY, this.upperCanvas.height));
+        return [canvasX, canvasY];
     },
 
-    canvasPosToImagePos(canvasX, canvasY, image) {
-        return [
-            (canvasX - image.x) / image.scale,
-            (canvasY - image.y) / image.scale,
-        ];
+    canvasPosToImagePos(canvasX, canvasY) {
+        const annotation = editorState.getCurrentAnnotation();
+        const imageX = (canvasX - annotation.canvasImage.x) / annotation.canvasImage.scale;
+        const imageY = (canvasY - annotation.canvasImage.y) / annotation.canvasImage.scale;
+        if (
+            imageX < 0 || imageX >= annotation.canvasImage.image.width ||
+            imageY < 0 || imageY >= annotation.canvasImage.image.height
+        ) {
+            return null;
+        } else {
+            return [imageX, imageY];
+        }
     },
 
-    trackMouse(e) {
-        if (e.button === 1) {
+    mouseDown(e) {
+        // Tasto centrale: SEMPRE valido, indipendentemente dalla modalità
+        // Tasto sinistro: valido solo se la modalità "move" è attiva
+        const isMiddleClick = e.button === 1;
+        const isLeftClick = e.button === 0;
+
+        if (this.moveButtonActive) {
+            if (this.cancelWaitForClick !== null) {
+                this.cancelWaitForClick();
+            }
+            if (isLeftClick && this.isTracking) {
+                // Stop the tracking
+                this.isTracking = false;
+            } else if (isLeftClick) {
+                this.isTracking = true;
+                this.oldPageX = e.pageX;
+                this.oldPageY = e.pageY;
+                e.preventDefault();
+            }
+        } else if (isMiddleClick) {
             this.isTracking = true;
-            this.oldCursurX = e.pageX;
-            this.oldCursurY = e.pageY;
+            this.oldPageX = e.pageX;
+            this.oldPageY = e.pageY;
             e.preventDefault();
         }
+            
     },
 
     move(e) {
-        if (this.isTracking) {
-            const deltaX = e.pageX - this.oldCursurX;
-            const deltaY = e.pageY - this.oldCursurY;
+        if (this.isTracking && this.moveButtonActive) {
+            const deltaX = e.pageX - this.oldPageX;
+            const deltaY = e.pageY - this.oldPageY;
             const annotation = editorState.getCurrentAnnotation();
-            annotation.image.x += deltaX * this.dpr;
-            annotation.image.y += deltaY * this.dpr;
+            annotation.canvasImage.x += deltaX * this.dpr;
+            annotation.canvasImage.y += deltaY * this.dpr;
+            this.oldPageX = e.pageX;
+            this.oldPageY = e.pageY;
             this.draw();
-            this.oldCursurX = e.pageX;
-            this.oldCursurY = e.pageY;
         }
     },
 
-    stopMouseTracking(e) {
-        if (e.button === 1 && this.isTracking) {
+    mouseUp(e) {
+        const isMiddleClick = e.button === 1;
+        if (!this.moveButtonActive && isMiddleClick && this.isTracking) {
             this.isTracking = false;
         }
     },
@@ -126,20 +156,23 @@ export const renderer = {
         const annotation = editorState.getCurrentAnnotation();
 
         const [canvasX, canvasY] = this.pagePosToCanvasPos(e.pageX, e.pageY);
-        const [imageX, imageY] = this.canvasPosToImagePos(canvasX, canvasY, annotation.image);
+        const [imageX, imageY] = this.canvasPosToImagePos(canvasX, canvasY, annotation.canvasImage);
 
         if (e.deltaY < 0) {
             // Scroll up --> zoom IN
-            annotation.image.scale *= FACTOR;
+            annotation.canvasImage.scale *= FACTOR;
         } else {
             // Scroll down --> zoom OUT
-            annotation.image.scale /= FACTOR;
+            annotation.canvasImage.scale /= FACTOR;
         }
 
-        annotation.image.scale = Math.max(MINSCALE, Math.min(MAXSCALE, annotation.image.scale));
+        annotation.canvasImage.scale = Math.max(
+            MINSCALE,
+            Math.min(MAXSCALE, annotation.canvasImage.scale)
+        );
 
-        annotation.image.x = canvasX - (imageX * annotation.image.scale);
-        annotation.image.y = canvasY - (imageY * annotation.image.scale);
+        annotation.canvasImage.x = canvasX - (imageX * annotation.canvasImage.scale);
+        annotation.canvasImage.y = canvasY - (imageY * annotation.canvasImage.scale);
 
         this.draw();
     },
@@ -157,12 +190,28 @@ export const renderer = {
 
         if (
             annotation.state === LoadState.LOADED &&
-            annotation.image.state === LoadState.LOADED
+            annotation.canvasImage.state === LoadState.LOADED
         ) {
+            const newWidth = renderer.lowerCanvas.width;
+            const newHeight = renderer.lowerCanvas.height;
+            if (
+                annotation.canvasDim[0] !== newWidth ||
+                annotation.canvasDim[1] !== newHeight
+            ) {
+                // The canvas dimensions changed since the image was last drawn
+                annotation.canvasImage.realign(
+                    annotation.canvasDim[0],
+                    annotation.canvasDim[1],
+                    newWidth,
+                    newHeight
+                );
+
+                annotation.canvasDim = [newWidth, newHeight];
+            }
             annotation.draw(this.uctx, this.lctx);
         } else if (
             annotation.state === LoadState.ERROR ||
-            annotation.image.state === LoadState.ERROR
+            annotation.canvasImage.state === LoadState.ERROR
         ) {
             // messaggio errore
             this.canvasMessage.textContent = "Error image";
@@ -178,7 +227,7 @@ export const renderer = {
     resetView() {
         const annotation = editorState.getCurrentAnnotation();
 
-        annotation.image.resetPositionAndScale(
+        annotation.canvasImage.resetPositionAndScale(
             this.lowerCanvas.width,
             this.lowerCanvas.height
         );
@@ -190,4 +239,50 @@ export const renderer = {
 
         this.draw();
     },
+
+    waitForClick() {
+        /*
+        Waits for a click on the canvas or for the Escape key to be pressed.
+        A canvas click resolves the promise with the click coordinates in image space,
+        while pressing Escape resolves the promise with null.
+        If a previous waitForClick operation is still active, it is cancelled
+        by resolving its promise with null.
+        */
+        return new Promise((resolve) => {
+            this.moveButtonActive = false;
+
+            function handleClick(e) {
+                cleanup();
+                const [canvasX, canvasY] = renderer.pagePosToCanvasPos(e.pageX, e.pageY);
+                resolve([canvasX, canvasY]);
+            }
+
+            function handleEsc(e) {
+                if (e.key === "Escape") {
+                    cleanup();
+                    resolve(null);
+                }
+            }
+
+            function cleanup() {
+                renderer.canvasContainer.removeEventListener("click", handleClick);
+                document.removeEventListener("keydown", handleEsc);
+                renderer.cancelWaitForClick = null;
+            }
+
+            // Cancel any previous waitForClick operation
+            if (renderer.cancelWaitForClick !== null) {
+                renderer.cancelWaitForClick();
+            }
+
+            renderer.cancelWaitForClick = () => {
+                console.log("cancello operazione");
+                cleanup();
+                resolve(null);
+            };
+
+            renderer.canvasContainer.addEventListener("click", handleClick);
+            document.addEventListener("keydown", handleEsc);
+        });
+    }
 };

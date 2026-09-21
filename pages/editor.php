@@ -94,6 +94,15 @@ if (!isset($_SESSION["currently_working_on"])) {
 
                 <div id="editor-main">
                     <div id="left-toolbar">
+                        <button type="button" id="move">
+                            <img src="../images/move.png" alt="Move">
+                        </button>
+                        <button type="button" id="zoom-in">
+                            <img src="../images/zoom-in.png" alt="Zoom In">
+                        </button>
+                        <button type="button" id="zoom-out">
+                            <img src="../images/zoom-out.png" alt="Zoom Out">
+                        </button>
                         <button type="button" id="add-bounding-box">
                             <img src="../images/add-bounding-box.png" alt="Add Bounding Box">
                         </button>

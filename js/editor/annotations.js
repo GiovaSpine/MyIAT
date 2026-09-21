@@ -323,7 +323,7 @@ export class Annotation {
         this.imageIndex = imageIndex;
         this.state = LoadState.LOADING;
 
-        this.image = new CanvasImage(imageId)
+        this.canvasImage = new CanvasImage(imageId)
 
         this.boundingBoxes = [];
         this.keypoints = [];
@@ -347,7 +347,7 @@ export class Annotation {
     draw(uctx, lctx) {
         if (this.state !== LoadState.LOADED) return;
         
-        this.image.draw(lctx);
+        this.canvasImage.draw(lctx);
         
         for (let boundingBox of this.boundingBoxes) {
             boundingBox.draw(uctx);
@@ -367,7 +367,7 @@ export class Annotation {
         return {
             imageId: this.imageId,
             imageIndex: this.imageIndex,
-            image: this.image,
+            image: this.canvasImage,
             boundingBoxes: this.boundingBoxes,
             keypoints: this.keypoints,
             constructionPoints: this.constructionPoints,
@@ -391,7 +391,7 @@ export class Annotation {
     }
 
     fromJSON(obj) {
-        this.image = CanvasImage.fromJSON(obj.image);
+        this.canvasImage = CanvasImage.fromJSON(obj.image);
         this.boundingBoxes = obj.boundingBoxes.map(BoundingBox.fromJSON);
         this.keypoints = obj.keypoints.map(Keypoints.fromJSON);
         this.constructionPoints = obj.constructionPoints.map(Point.fromJSON);
