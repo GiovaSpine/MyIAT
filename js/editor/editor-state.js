@@ -1,8 +1,7 @@
 "use strict";
 
-import { getWork, getImagesMetadata } from "../api.js";
-import { Annotation } from "./annotations.js";
-import { renderer } from "./renderer.js";
+import { getWork, getImagesMetadata, getAnnotation } from "../api.js";
+import { Annotation, AnnotationState } from "./annotations.js";
 
 export let editorState = {
     /*
@@ -32,8 +31,12 @@ export let editorState = {
     half: 0,
     annotationWindow: [],
 
-    init() {
+    // Callback called when the annotation and its image have finished loading.
+    onDataLoaded: null,
+
+    init(onDataLoaded) {
         this.half = Math.floor(this.windowSize / 2);
+        this.onDataLoaded = onDataLoaded;
 
         window.addEventListener("pagehide", () => {
             /*
@@ -41,7 +44,9 @@ export let editorState = {
             */
             sessionStorage.setItem("editorState", JSON.stringify(this));
             for (const annotation of this.annotationWindow) {
-                annotation.sessionSave();
+                if (annotation.state === AnnotationState.LOADED) {
+                    annotation.sessionSave();
+                }
             }
         });
     },
@@ -86,35 +91,37 @@ export let editorState = {
         // New window
         const newWindowIndices = this.getWindowIndices(imageIndex);
         const newWindowEntries = newWindowIndices.map(i => ({
-            imageIndex: i,
-            imageId: this.imagesMetadata[i].id,
+            index: i,
+            id: this.imagesMetadata[i].id,
         }));
-        const newWindowsIndicesSet = new Set(newWindowIndices)
+        const newWindowsIndicesSet = new Set(newWindowIndices);
 
         // Old annotations outside the new window need to be saved in the session
         for (const annotation of this.annotationWindow) {
             if (!newWindowsIndicesSet.has(annotation.imageIndex)) {
-                if (annotation) annotation.sessionSave();
+                if (annotation.state === AnnotationState.LOADED) {
+                    annotation.sessionSave();
+                }
             }
         }
 
         // Build the new window
         const newAnnotationWindow = [];
-        for (const { imageIndex, imageId } of newWindowEntries) {
-            if (oldAnnotationsByImageId.has(imageId)) {
+        for (const { index, id } of newWindowEntries) {
+            if (oldAnnotationsByImageId.has(id)) {
                 // There is an overlap between the two windows:
                 // the old annotation is kept in the new window
-                newAnnotationWindow.push(oldAnnotationsByImageId.get(imageId));
+                newAnnotationWindow.push(oldAnnotationsByImageId.get(id));
             } else {
                 // A new annotation from the session, server or from scratch has to be created
-                const annotation = await Annotation.loadAnnotation(imageId, imageIndex);
-                annotation.image.loadImage().then(() => {
-                    // Draws if the image is loaded and the current one
-                    if (this.getCurrentAnnotation() === annotation) {
-                        renderer.draw();
-                    }
-                });
+                const annotation = new Annotation(id, index);
                 newAnnotationWindow.push(annotation);
+                Promise.all([
+                    annotation.loadAnnotation(),
+                    annotation.image.loadImage(),
+                ]).then(() => {
+                    this.onDataLoaded(annotation);
+                });
             }
         }
         this.annotationWindow = newAnnotationWindow;
@@ -126,7 +133,7 @@ export let editorState = {
         await this.jumpToImage(this.currentImageIndex + 1);
     },
 
-    async prevImage() {
+    async prevImage(onDataLoaded) {
         await this.jumpToImage(this.currentImageIndex - 1);
     },
 

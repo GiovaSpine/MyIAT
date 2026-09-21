@@ -227,7 +227,7 @@ export class Keypoints {
 }
 
 
-const ImageState = Object.freeze({
+export const ImageState = Object.freeze({
     LOADING: "loading",
     LOADED: "loaded",
     ERROR: "error",
@@ -252,7 +252,6 @@ class CanvasImage {
             this.image.src = url;
 
             await this.image.decode();
-            console.log("caricata");
 
             URL.revokeObjectURL(url);
 
@@ -322,11 +321,17 @@ class CanvasImage {
     }
 }
 
+export const AnnotationState = Object.freeze({
+    LOADING: "loading",
+    LOADED: "loaded",
+    ERROR: "error",
+});
 
 export class Annotation {
     constructor(imageId, imageIndex) {
         this.imageId = imageId;
         this.imageIndex = imageIndex;
+        this.state = AnnotationState.LOADING;
 
         this.image = new CanvasImage(imageId)
 
@@ -350,9 +355,8 @@ export class Annotation {
     }
 
     draw(uctx, lctx) {
-        uctx.clearRect(0, 0, uctx.canvas.width, uctx.canvas.height);
-        lctx.clearRect(0, 0, lctx.canvas.width, lctx.canvas.height);
-
+        if (this.state !== AnnotationState.LOADED) return;
+        
         this.image.draw(lctx);
 
         /*
@@ -396,6 +400,7 @@ export class Annotation {
         }
     }
 
+    /*
     static fromJSON(obj) {
         const annotation = new Annotation(obj.imageId, obj.imageIndex);
         annotation.image = CanvasImage.fromJSON(obj.image);
@@ -406,6 +411,7 @@ export class Annotation {
         annotation.canvasDim = obj.canvasDim;
         return annotation;
     }
+        */
 
     static storageKey(imageId, imageIndex) {
         return `annotation:${imageId}-${imageIndex}`
@@ -420,33 +426,41 @@ export class Annotation {
         // ...
     }
 
-    static async loadAnnotation(imageId, imageIndex, onImageLoaded) {
-        const key = Annotation.storageKey(imageId, imageIndex);
+    fromJSON(obj) {
+        this.image = CanvasImage.fromJSON(obj.image);
+        this.boundingBoxes = obj.boundingBoxes.map(BoundingBox.fromJSON);
+        this.keypoints = obj.keypoints.map(Keypoints.fromJSON);
+        this.constructionPoints = obj.constructionPoints.map(Point.fromJSON);
+        this.constructionLines = obj.constructionLines.map(Line.fromJSON);
+        this.canvasDim = obj.canvasDim;
+    }
+
+    async loadAnnotation() {
+        const key = Annotation.storageKey(this.imageId, this.imageIndex);
         const storedAnnotation = sessionStorage.getItem(key);
 
-        let annotation;
-        if (storedAnnotation !== null) {
-            // è nella sessione
+        // storedAnnotation !== null
+        if (false) {
             console.log("è nella sessione");
-            annotation = Annotation.fromJSON(JSON.parse(storedAnnotation));
+            this.fromJSON(JSON.parse(storedAnnotation));
             sessionStorage.removeItem(key);
+            this.state = AnnotationState.LOADED;
         } else {
-            const data = await getAnnotation(imageId);
-            if (data !== null) {
-                // è nel server
-                console.log("è nel server");
-                annotation = Annotation.fromJSON(data);
-            } else {
-                // la creiamo da 0
-                console.log("non è nel server, la creiamo da 0");
-                annotation = new Annotation(imageId, imageIndex);
+            try {
+                const data = await getAnnotation(this.imageId);
+                if (data !== null) {
+                    console.log("è nel server");
+                    this.fromJSON(data);
+                } else {
+                    console.log("creiamo da 0");
+                }
+                this.state = AnnotationState.LOADED;
+            } catch (error) {
+                this.state = AnnotationState.ERROR;
+                console.error(error);
             }
         }
 
-        
-        // spostato... lo fa editorState
-        //annotation.image.loadImage();  // await ?
-        return annotation;
     }
 
 }

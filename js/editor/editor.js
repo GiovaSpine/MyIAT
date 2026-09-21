@@ -3,7 +3,40 @@
 import { editorState } from "./editor-state.js";
 import { renderer } from "./renderer.js";
 
+function onDataLoaded(annotation) {
+    /*
+    Handles the annotation and its image when they have both finished loading
+    */
+    const newWidth = renderer.lowerCanvas.width;
+    const newHeight = renderer.lowerCanvas.height;
 
+    console.log(annotation.imageIndex, annotation.canvasDim);
+
+    if (annotation.canvasDim === null) {
+        // The image is being drawn for the first time
+        annotation.image.resetPositionAndScale(newWidth, newHeight);
+        annotation.canvasDim = [newWidth, newHeight];
+
+    } else if (
+        annotation.canvasDim[0] !== newWidth ||
+        annotation.canvasDim[1] !== newHeight
+    ) {
+        // The canvas dimensions changed since the image was last drawn
+        annotation.image.realign(
+            annotation.canvasDim[0],
+            annotation.canvasDim[1],
+            newWidth,
+            newHeight
+        );
+
+        annotation.canvasDim = [newWidth, newHeight];
+    }
+
+    if (editorState.getCurrentAnnotation() === annotation) {
+        console.log(annotation.state, annotation.image.state);
+        renderer.draw();
+    }
+}
 
 const editorElements = {
 
@@ -17,6 +50,7 @@ const editorElements = {
         imageIndex.addEventListener("change", async (e) => {
             let i = Number(imageIndex.value) - 1;
             i = Math.max(0, Math.min(i, editorState.work.number_of_images - 1));
+            renderer.clearCanvas();
             await editorState.jumpToImage(i);
             renderer.draw();
             imageIndex.value = editorState.currentImageIndex + 1;
@@ -26,12 +60,14 @@ const editorElements = {
         document.getElementById("image-count").textContent += editorState.work.number_of_images;
 
         document.getElementById("prev-image").addEventListener("click", async (e) => {
+            renderer.clearCanvas();
             await editorState.prevImage();
             renderer.draw();
             imageIndex.value = editorState.currentImageIndex + 1;
             imageName.textContent = editorState.getCurrentImageName();
         });
         document.getElementById("next-image").addEventListener("click", async (e) => {
+            renderer.clearCanvas();
             await editorState.nextImage();
             renderer.draw();
             imageIndex.value = editorState.currentImageIndex + 1;
@@ -68,7 +104,7 @@ function disableEditor(message) {
 
 document.addEventListener("DOMContentLoaded", async () => {
 
-    editorState.init();
+    editorState.init(onDataLoaded);
     
     const storedEditorState = sessionStorage.getItem("editorState");
     if (storedEditorState !== null) {

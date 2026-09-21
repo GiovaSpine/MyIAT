@@ -1,6 +1,7 @@
 "use strict";
 
 import { editorState } from "./editor-state.js";
+import { AnnotationState, ImageState } from "./annotations.js";
 
 export const renderer = {
     canvasContainer: null,
@@ -143,44 +144,34 @@ export const renderer = {
         this.draw();
     },
 
-    
+    clearCanvas() {
+        this.canvasMessage.textContent = "";
+        this.canvasMessage.classList.add("hide");
+        this.uctx.clearRect(0, 0, this.upperCanvas.width, this.upperCanvas.height);
+        this.lctx.clearRect(0, 0, this.lowerCanvas.width, this.lowerCanvas.height);
+    },    
     
     draw() {
+        this.clearCanvas();
         const annotation = editorState.getCurrentAnnotation();
 
-        const newWidth = this.lowerCanvas.width;
-        const newHeight = this.lowerCanvas.height;
-
-        if (annotation.canvasDim === null) {
-            // The image is being drawn for the first time
-            annotation.image.resetPositionAndScale(newWidth, newHeight);
-            annotation.canvasDim = [newWidth, newHeight];
-
-        } else if (
-            annotation.canvasDim[0] !== newWidth ||
-            annotation.canvasDim[1] !== newHeight
+        if (
+            annotation.state === AnnotationState.LOADED &&
+            annotation.image.state === ImageState.LOADED
         ) {
-            // The canvas dimensions changed since the image was last drawn
-            annotation.image.realign(
-                annotation.canvasDim[0],
-                annotation.canvasDim[1],
-                newWidth,
-                newHeight
-            );
-
-            annotation.canvasDim = [newWidth, newHeight];
+            annotation.draw(this.uctx, this.lctx);
+        } else if (
+            annotation.state === AnnotationState.ERROR ||
+            annotation.image.state === ImageState.ERROR
+        ) {
+            // messaggio errore
+            this.canvasMessage.textContent = "Error image";
+            this.canvasMessage.classList.remove("hide");
+        } else {
+            // messaggio caricamento
+            this.canvasMessage.textContent = "Loading...";
+            this.canvasMessage.classList.remove("hide");
         }
-
-        annotation.draw(this.uctx, this.lctx);
-        
-        /*
-        this.uctx.beginPath();
-        this.uctx.moveTo(0, 0);
-        this.uctx.lineTo(99, 99);
-        this.uctx.lineWidth = 10;
-        this.uctx.strokeStyle = "red";
-        this.uctx.stroke();
-        */
         
     },
 

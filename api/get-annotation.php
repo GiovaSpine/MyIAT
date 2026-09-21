@@ -36,7 +36,7 @@ try {
     $stmt->execute();
     $image = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    sleep(4);
+    usleep(rand(100000, 500000));
 
     if ($image["annotation"] === null) {
         echo json_encode(["success" => true, "annotation" => null]);
