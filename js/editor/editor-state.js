@@ -1,7 +1,7 @@
 "use strict";
 
-import { getWork, getImagesMetadata, getAnnotation } from "../api.js";
-import { Annotation, AnnotationState } from "./annotations.js";
+import { getWork, getImagesMetadata } from "../api.js";
+import { Annotation } from "./annotations.js";
 
 export let editorState = {
     /*
@@ -32,11 +32,12 @@ export let editorState = {
     annotationWindow: [],
 
     // Callback called when the annotation and its image have finished loading.
-    onDataLoaded: null,
+    onDataLoadComplete: null,
 
-    init(onDataLoaded) {
+    init(onDataLoadComplete) {
+        if (this.windowSize % 2 === 0) this.windowSize += 1;
         this.half = Math.floor(this.windowSize / 2);
-        this.onDataLoaded = onDataLoaded;
+        this.onDataLoadComplete = onDataLoadComplete;
 
         window.addEventListener("pagehide", () => {
             /*
@@ -44,9 +45,7 @@ export let editorState = {
             */
             sessionStorage.setItem("editorState", JSON.stringify(this));
             for (const annotation of this.annotationWindow) {
-                if (annotation.state === AnnotationState.LOADED) {
-                    annotation.sessionSave();
-                }
+                annotation.sessionSave();
             }
         });
     },
@@ -99,9 +98,7 @@ export let editorState = {
         // Old annotations outside the new window need to be saved in the session
         for (const annotation of this.annotationWindow) {
             if (!newWindowsIndicesSet.has(annotation.imageIndex)) {
-                if (annotation.state === AnnotationState.LOADED) {
-                    annotation.sessionSave();
-                }
+                annotation.sessionSave();
             }
         }
 
@@ -120,7 +117,7 @@ export let editorState = {
                     annotation.loadAnnotation(),
                     annotation.image.loadImage(),
                 ]).then(() => {
-                    this.onDataLoaded(annotation);
+                    this.onDataLoadComplete(annotation);
                 });
             }
         }
@@ -133,7 +130,7 @@ export let editorState = {
         await this.jumpToImage(this.currentImageIndex + 1);
     },
 
-    async prevImage(onDataLoaded) {
+    async prevImage() {
         await this.jumpToImage(this.currentImageIndex - 1);
     },
 

@@ -1,7 +1,7 @@
 "use strict";
 
 import { editorState } from "./editor-state.js";
-import { AnnotationState, ImageState } from "./annotations.js";
+import { LoadState } from "./annotations.js";
 
 export const renderer = {
     canvasContainer: null,
@@ -156,13 +156,13 @@ export const renderer = {
         const annotation = editorState.getCurrentAnnotation();
 
         if (
-            annotation.state === AnnotationState.LOADED &&
-            annotation.image.state === ImageState.LOADED
+            annotation.state === LoadState.LOADED &&
+            annotation.image.state === LoadState.LOADED
         ) {
             annotation.draw(this.uctx, this.lctx);
         } else if (
-            annotation.state === AnnotationState.ERROR ||
-            annotation.image.state === ImageState.ERROR
+            annotation.state === LoadState.ERROR ||
+            annotation.image.state === LoadState.ERROR
         ) {
             // messaggio errore
             this.canvasMessage.textContent = "Error image";

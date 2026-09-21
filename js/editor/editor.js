@@ -2,16 +2,16 @@
 
 import { editorState } from "./editor-state.js";
 import { renderer } from "./renderer.js";
+import { LoadState } from "./annotations.js";
 
-function onDataLoaded(annotation) {
+function onDataLoadComplete(annotation) {
     /*
-    Handles the annotation and its image when they have both finished loading
+    Handles the annotation and its image when they have both finished loading.
+    At this point annotation.state and annotation.image.state are either LOADED or ERROR.
     */
+
     const newWidth = renderer.lowerCanvas.width;
     const newHeight = renderer.lowerCanvas.height;
-
-    console.log(annotation.imageIndex, annotation.canvasDim);
-
     if (annotation.canvasDim === null) {
         // The image is being drawn for the first time
         annotation.image.resetPositionAndScale(newWidth, newHeight);
@@ -33,7 +33,6 @@ function onDataLoaded(annotation) {
     }
 
     if (editorState.getCurrentAnnotation() === annotation) {
-        console.log(annotation.state, annotation.image.state);
         renderer.draw();
     }
 }
@@ -47,6 +46,8 @@ const editorElements = {
         const imageName = document.getElementById("image-name");
         imageName.textContent = editorState.getCurrentImageName();
 
+        document.getElementById("image-count").textContent += editorState.work.number_of_images;
+
         imageIndex.addEventListener("change", async (e) => {
             let i = Number(imageIndex.value) - 1;
             i = Math.max(0, Math.min(i, editorState.work.number_of_images - 1));
@@ -56,9 +57,6 @@ const editorElements = {
             imageIndex.value = editorState.currentImageIndex + 1;
             imageName.textContent = editorState.getCurrentImageName();
         });
-
-        document.getElementById("image-count").textContent += editorState.work.number_of_images;
-
         document.getElementById("prev-image").addEventListener("click", async (e) => {
             renderer.clearCanvas();
             await editorState.prevImage();
@@ -93,18 +91,9 @@ const editorElements = {
 
 // ============================================================================
 
-function disableEditor(message) {
-    /*
-    Disables the Editor
-    */
-    
-
-    // Disable buttons...
-}
-
 document.addEventListener("DOMContentLoaded", async () => {
 
-    editorState.init(onDataLoaded);
+    editorState.init(onDataLoadComplete);
     
     const storedEditorState = sessionStorage.getItem("editorState");
     if (storedEditorState !== null) {

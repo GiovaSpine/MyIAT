@@ -227,7 +227,7 @@ export class Keypoints {
 }
 
 
-export const ImageState = Object.freeze({
+export const LoadState = Object.freeze({
     LOADING: "loading",
     LOADED: "loaded",
     ERROR: "error",
@@ -238,7 +238,7 @@ class CanvasImage {
     constructor(imageId) {
         this.imageId = imageId;
         this.image = new Image();
-        this.state = ImageState.LOADING;
+        this.state = LoadState.LOADING;
         this.x = 0;  // Position of the top-left corner of the image on the canvas 
         this.y = 0;  
         this.scale = 1.0;
@@ -255,17 +255,17 @@ class CanvasImage {
 
             URL.revokeObjectURL(url);
 
-            this.state = ImageState.LOADED;
+            this.state = LoadState.LOADED;
             return true;
         } catch (error) {
-            this.state = ImageState.ERROR;
+            this.state = LoadState.ERROR;
             console.error(error);
             return false;
         }
     }
 
     resetPositionAndScale(canvasWidth, canvasHeight) {
-        if (this.state != ImageState.LOADED) return false;
+        if (this.state != LoadState.LOADED) return;
         this.scale = Math.min(
             1.0,
             canvasWidth / this.image.width,
@@ -273,11 +273,10 @@ class CanvasImage {
         );
         this.x = (canvasWidth - this.image.width * this.scale) / 2;
         this.y = (canvasHeight - this.image.height * this.scale) / 2;
-        return true;
     }
 
     realign(oldWidth, oldHeight, newWidth, newHeight) {
-        if (this.state !== ImageState.LOADED) return false;
+        if (this.state !== LoadState.LOADED) return;
 
         const drawnWidth = this.image.width * this.scale;
         const drawnHeight = this.image.height * this.scale;
@@ -287,12 +286,10 @@ class CanvasImage {
 
         this.x = centerXFraction * newWidth - drawnWidth / 2;
         this.y = centerYFraction * newHeight - drawnHeight / 2;
-
-        return true;
     }
 
     draw(ctx) {
-        if (this.state != ImageState.LOADED) return false;
+        if (this.state != LoadState.LOADED) return;
         ctx.drawImage(
             this.image,
             this.x,
@@ -300,7 +297,6 @@ class CanvasImage {
             this.image.width * this.scale,
             this.image.height * this.scale
         );
-        return true;
     }
 
     toJSON() {
@@ -321,17 +317,11 @@ class CanvasImage {
     }
 }
 
-export const AnnotationState = Object.freeze({
-    LOADING: "loading",
-    LOADED: "loaded",
-    ERROR: "error",
-});
-
 export class Annotation {
     constructor(imageId, imageIndex) {
         this.imageId = imageId;
         this.imageIndex = imageIndex;
-        this.state = AnnotationState.LOADING;
+        this.state = LoadState.LOADING;
 
         this.image = new CanvasImage(imageId)
 
@@ -355,23 +345,9 @@ export class Annotation {
     }
 
     draw(uctx, lctx) {
-        if (this.state !== AnnotationState.LOADED) return;
+        if (this.state !== LoadState.LOADED) return;
         
         this.image.draw(lctx);
-
-        /*
-        switch (this.image.state) {
-            case ImageState.LOADING:
-                break;
-
-            case ImageState.LOADED:
-                this.image.draw(lctx);
-                break;
-
-            default:
-                break;
-        }
-                */
         
         for (let boundingBox of this.boundingBoxes) {
             boundingBox.draw(uctx);
@@ -400,24 +376,12 @@ export class Annotation {
         }
     }
 
-    /*
-    static fromJSON(obj) {
-        const annotation = new Annotation(obj.imageId, obj.imageIndex);
-        annotation.image = CanvasImage.fromJSON(obj.image);
-        annotation.boundingBoxes = obj.boundingBoxes.map(BoundingBox.fromJSON);
-        annotation.keypoints = obj.keypoints.map(Keypoints.fromJSON);
-        annotation.constructionPoints = obj.constructionPoints.map(Point.fromJSON);
-        annotation.constructionLines = obj.constructionLines.map(Line.fromJSON);
-        annotation.canvasDim = obj.canvasDim;
-        return annotation;
-    }
-        */
-
     static storageKey(imageId, imageIndex) {
         return `annotation:${imageId}-${imageIndex}`
     }
 
     sessionSave() {
+        if (this.state !== LoadState.LOADED) return;
         const key = Annotation.storageKey(this.imageId, this.imageIndex);
         sessionStorage.setItem(key, JSON.stringify(this));
     }
@@ -439,12 +403,11 @@ export class Annotation {
         const key = Annotation.storageKey(this.imageId, this.imageIndex);
         const storedAnnotation = sessionStorage.getItem(key);
 
-        // storedAnnotation !== null
-        if (false) {
+        if (storedAnnotation !== null) {
             console.log("è nella sessione");
             this.fromJSON(JSON.parse(storedAnnotation));
             sessionStorage.removeItem(key);
-            this.state = AnnotationState.LOADED;
+            this.state = LoadState.LOADED;
         } else {
             try {
                 const data = await getAnnotation(this.imageId);
@@ -454,9 +417,9 @@ export class Annotation {
                 } else {
                     console.log("creiamo da 0");
                 }
-                this.state = AnnotationState.LOADED;
+                this.state = LoadState.LOADED;
             } catch (error) {
-                this.state = AnnotationState.ERROR;
+                this.state = LoadState.ERROR;
                 console.error(error);
             }
         }
