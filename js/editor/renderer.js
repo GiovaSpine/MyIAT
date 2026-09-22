@@ -3,6 +3,17 @@
 import { editorState } from "./editor-state.js";
 import { LoadState } from "./annotations.js";
 
+
+/**
+ * Identifies the mode used to move the image.
+ * Used to ensure mutual exclusion between the different ways of moving the image.
+ */
+export const ImageMoveMode  = Object.freeze({
+    NONE: "none",
+    MIDDLE_MOUSE: "middleMouse",
+    MOVE_BUTTON: "moveButton",
+});
+
 export const renderer = {
     canvasContainer: null,
     dpr: 1,
@@ -11,10 +22,15 @@ export const renderer = {
     uctx: null,
     lctx: null,
     canvasMessage: null,
+
+    // Page coordinates of the previous mouse position during image movement.
     oldPageX: 0,
     oldPageY: 0,
-    isTracking: false,
-    moveButtonActive: false,
+
+    // Currently active image movement mode.
+    imageMoveMode: ImageMoveMode.NONE,
+
+    // ...
     cancelWaitForClick: null,
 
     init() {
@@ -28,13 +44,14 @@ export const renderer = {
 
         // POSITION CONTROL
         this.canvasContainer.addEventListener("mousedown", (e) => {
-            this.mouseDown(e);
+            if (e.button === 1) {  // middle click
+                this.startMoveImage(ImageMoveMode.MIDDLE_MOUSE, e.pageX, e.pageY);
+            }
         });
-        this.canvasContainer.addEventListener("mousemove", (e) => {
-            this.move(e);
-        });
-        this.canvasContainer.addEventListener("mouseup", (e) => {
-            this.mouseUp(e);
+        document.addEventListener("mouseup", (e) => {
+            if (e.button === 1) {  // middle click
+                this.stopMoveImage(ImageMoveMode.MIDDLE_MOUSE);
+            }
         });
 
         /*
@@ -98,52 +115,43 @@ export const renderer = {
             return [imageX, imageY];
         }
     },
-
-    mouseDown(e) {
-        // Tasto centrale: SEMPRE valido, indipendentemente dalla modalità
-        // Tasto sinistro: valido solo se la modalità "move" è attiva
-        const isMiddleClick = e.button === 1;
-        const isLeftClick = e.button === 0;
-
-        if (this.moveButtonActive) {
-            if (this.cancelWaitForClick !== null) {
-                this.cancelWaitForClick();
-            }
-            if (isLeftClick && this.isTracking) {
-                // Stop the tracking
-                this.isTracking = false;
-            } else if (isLeftClick) {
-                this.isTracking = true;
-                this.oldPageX = e.pageX;
-                this.oldPageY = e.pageY;
-                e.preventDefault();
-            }
-        } else if (isMiddleClick) {
-            this.isTracking = true;
-            this.oldPageX = e.pageX;
-            this.oldPageY = e.pageY;
-            e.preventDefault();
-        }
-            
+    
+    startMoveImage(imageMoveMode, pageX, pageY) {
+        /**
+         * Starts moving the image using the specified movement mode.
+         */
+        if (
+            this.imageMoveMode === ImageMoveMode.NONE ||
+            this.imageMoveMode === imageMoveMode
+        ) {
+            this.oldPageX = pageX;
+            this.oldPageY = pageY;
+            this.imageMoveMode = imageMoveMode;
+            this.canvasContainer.addEventListener("mousemove", this.moveImage); 
+        }      
     },
 
-    move(e) {
-        if (this.isTracking && this.moveButtonActive) {
-            const deltaX = e.pageX - this.oldPageX;
-            const deltaY = e.pageY - this.oldPageY;
-            const annotation = editorState.getCurrentAnnotation();
-            annotation.canvasImage.x += deltaX * this.dpr;
-            annotation.canvasImage.y += deltaY * this.dpr;
-            this.oldPageX = e.pageX;
-            this.oldPageY = e.pageY;
-            this.draw();
-        }
+    moveImage(e) {
+        /**
+         * Moves the image according to the mouse movement.
+         */
+        const deltaX = e.pageX - renderer.oldPageX;
+        const deltaY = e.pageY - renderer.oldPageY;
+        const annotation = editorState.getCurrentAnnotation();
+        annotation.canvasImage.x += deltaX * renderer.dpr;
+        annotation.canvasImage.y += deltaY * renderer.dpr;
+        renderer.oldPageX = e.pageX;
+        renderer.oldPageY = e.pageY;
+        renderer.draw();
     },
 
-    mouseUp(e) {
-        const isMiddleClick = e.button === 1;
-        if (!this.moveButtonActive && isMiddleClick && this.isTracking) {
-            this.isTracking = false;
+    stopMoveImage(imageMoveMode) {
+        /**
+         * Stops moving the image only if it was requested by the current movement mode.
+         */
+        if (this.imageMoveMode === imageMoveMode) {
+            this.imageMoveMode = ImageMoveMode.NONE;
+            this.canvasContainer.removeEventListener("mousemove", this.moveImage);
         }
     },
 
@@ -243,18 +251,17 @@ export const renderer = {
     waitForClick() {
         /*
         Waits for a click on the canvas or for the Escape key to be pressed.
-        A canvas click resolves the promise with the click coordinates in image space,
+        A canvas click resolves the promise with the click coordinates
+        in page space as [pageX, pageY],
         while pressing Escape resolves the promise with null.
         If a previous waitForClick operation is still active, it is cancelled
         by resolving its promise with null.
         */
         return new Promise((resolve) => {
-            this.moveButtonActive = false;
 
             function handleClick(e) {
                 cleanup();
-                const [canvasX, canvasY] = renderer.pagePosToCanvasPos(e.pageX, e.pageY);
-                resolve([canvasX, canvasY]);
+                resolve([e.pageX, e.pageY]);
             }
 
             function handleEsc(e) {

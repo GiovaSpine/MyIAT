@@ -1,8 +1,8 @@
 "use strict";
 
 import { editorState } from "./editor-state.js";
-import { renderer } from "./renderer.js";
-import { LoadState } from "./annotations.js";
+import { renderer, ImageMoveMode } from "./renderer.js";
+
 
 function onDataLoadComplete(annotation) {
     /*
@@ -88,9 +88,17 @@ const editorElements = {
             renderer.resetView();
         })
 
-        document.getElementById("move").addEventListener("click", async (e) => {
-            renderer.moveButtonActive = !renderer.moveButtonActive;
-            console.log(renderer.moveButtonActive);
+        document.getElementById("move").addEventListener("click", async (e) => {            
+            while(1) {
+                const p1 = await renderer.waitForClick();
+                if (p1 === null) break;
+                renderer.startMoveImage(ImageMoveMode.MOVE_BUTTON, p1[0], p1[1]);
+
+                const p2 = await renderer.waitForClick();
+                renderer.stopMoveImage(ImageMoveMode.MOVE_BUTTON);
+                
+                if (p2 === null) break;
+            }
         });
 
         document.getElementById("zoom-in").addEventListener("click", (e) => {
