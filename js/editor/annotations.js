@@ -2,7 +2,7 @@
 
 import { getImage, getAnnotation } from "../api.js";
 
-function rgbToRgba(rgb, alpha = 0.2) {
+function rgbToRgba(rgb, alpha = 0.3) {
     /*
     Converts a rgb color to a rgba one, with a given alpha value
     */
@@ -68,21 +68,26 @@ export class BoundingBox {
         this.hide = false;
     }
 
-    draw(ctx) {
+    draw(ctx, imageScale, dpr) {
+        this.highlight = true;
         if (this.hide) return;
         ctx.save();
         ctx.translate(this.x, this.y);
-        ctx.scale(this.width, this.height);
 
         ctx.beginPath();
-        ctx.rect(0, 0, 1, 1);
+        ctx.rect(
+            -this.width / 2,
+            -this.height / 2,
+            this.width,
+            this.height
+        );
 
         ctx.strokeStyle = "red";  // ?
-        ctx.lineWidth = 1 / Math.max(this.width, this.height);
+        ctx.lineWidth = 2 * dpr / imageScale;
 
         ctx.stroke();
         if (this.highlight) {
-            ctx.fillStyle = rgbToRgba("red"); // ?
+            ctx.fillStyle = rgbToRgba("rgb(255, 0, 0)"); // ?
             ctx.fill();
         }
 
@@ -290,13 +295,7 @@ class CanvasImage {
 
     draw(ctx) {
         if (this.state != LoadState.LOADED) return;
-        ctx.drawImage(
-            this.image,
-            this.x,
-            this.y,
-            this.image.width * this.scale,
-            this.image.height * this.scale
-        );
+        ctx.drawImage(this.image, 0, 0, this.image.width, this.image.height);
     }
 
     toJSON() {

@@ -11,8 +11,19 @@ import { LoadState } from "./annotations.js";
 export const ImageMoveMode  = Object.freeze({
     NONE: "none",
     MIDDLE_MOUSE: "middleMouse",
-    MOVE_BUTTON: "moveButton",
+    MOVE_BUTTON: "moveButton"
 });
+
+export const ZoomDirection = Object.freeze({
+    IN: "in",
+    OUT: "out"
+});
+
+export const ZoomFactor = Object.freeze({
+    WHEEL: 1.1,
+    BUTTON: 1.4,
+});
+
 
 export const renderer = {
     canvasContainer: null,
@@ -23,12 +34,19 @@ export const renderer = {
     lctx: null,
     canvasMessage: null,
 
-    // Page coordinates of the previous mouse position during image movement.
+    // Page coordinates of the previous mouse position during image movement
     oldPageX: 0,
     oldPageY: 0,
 
-    // Currently active image movement mode.
+    // Currently active image movement mode
     imageMoveMode: ImageMoveMode.NONE,
+
+    // ...
+    MIN_IMAGE_SCALE: 0.1,
+    MAX_IMAGE_SCALE: 10,
+
+    // ...
+    temporaryDraw: null,
 
     // ...
     cancelWaitForClick: null,
@@ -54,20 +72,18 @@ export const renderer = {
             }
         });
 
-        /*
-        this.canvasContainer.addEventListener("click", (e) => {
-            const [canvasX, canvasY] = this.pagePosToCanvasPos(e.pageX, e.pageY);
-            console.log("canvas: ", canvasX, canvasY);
-            const [imageX, imageY] = this.canvasPosToImagePos(canvasX, canvasY);
-            console.log("immagine: ", imageX, imageY);
-            console.log("\n");
-        });
-        */
-
         // ZOOM AND SCALE CONTROL
         this.canvasContainer.addEventListener("wheel", (e) => {
-            this.zoom(e);
+            e.preventDefault();
+            if (e.deltaY < 0) {
+                // Scroll up --> zoom IN
+                this.zoomImage(ZoomDirection.IN, ZoomFactor.WHEEL, e.pageX, e.pageY);
+            } else {
+                // Scroll down --> zoom OUT
+                this.zoomImage(ZoomDirection.OUT, ZoomFactor.WHEEL, e.pageX, e.pageY);
+            }
         }, { passive: false });  // To avoid the warning
+
         
         const observer = new ResizeObserver(() => this.resize());
         observer.observe(this.canvasContainer);
@@ -102,13 +118,13 @@ export const renderer = {
         return [canvasX, canvasY];
     },
 
-    canvasPosToImagePos(canvasX, canvasY) {
-        const annotation = editorState.getCurrentAnnotation();
-        const imageX = (canvasX - annotation.canvasImage.x) / annotation.canvasImage.scale;
-        const imageY = (canvasY - annotation.canvasImage.y) / annotation.canvasImage.scale;
+    canvasPosToImagePos(canvasX, canvasY, canvasImage, allowOutside=false) {
+        const imageX = (canvasX - canvasImage.x) / canvasImage.scale;
+        const imageY = (canvasY - canvasImage.y) / canvasImage.scale;
+        if (allowOutside) return [imageX, imageY];
         if (
-            imageX < 0 || imageX >= annotation.canvasImage.image.width ||
-            imageY < 0 || imageY >= annotation.canvasImage.image.height
+            imageX < 0 || imageX >= canvasImage.image.width ||
+            imageY < 0 || imageY >= canvasImage.image.height
         ) {
             return null;
         } else {
@@ -155,34 +171,29 @@ export const renderer = {
         }
     },
 
-    zoom(e) {
-        e.preventDefault();
-
-        const FACTOR = 1.1;
-        const MINSCALE = 0.1, MAXSCALE = 10;
+    zoomImage(direction, zoomFactor, pageX, pageY) {
 
         const annotation = editorState.getCurrentAnnotation();
+        const canvasImage = annotation.canvasImage;
 
-        const [canvasX, canvasY] = this.pagePosToCanvasPos(e.pageX, e.pageY);
-        const [imageX, imageY] = this.canvasPosToImagePos(canvasX, canvasY, annotation.canvasImage);
+        const [canvasX, canvasY] = renderer.pagePosToCanvasPos(pageX, pageY);
+        const [imageX, imageY]  = renderer.canvasPosToImagePos(canvasX, canvasY, canvasImage, true);
 
-        if (e.deltaY < 0) {
-            // Scroll up --> zoom IN
-            annotation.canvasImage.scale *= FACTOR;
+        if (direction === ZoomDirection.IN) {
+           canvasImage.scale *= zoomFactor;
         } else {
-            // Scroll down --> zoom OUT
-            annotation.canvasImage.scale /= FACTOR;
+            canvasImage.scale /= zoomFactor;
         }
 
-        annotation.canvasImage.scale = Math.max(
-            MINSCALE,
-            Math.min(MAXSCALE, annotation.canvasImage.scale)
+        canvasImage.scale = Math.max(
+            this.MIN_IMAGE_SCALE,
+            Math.min(this.MAX_IMAGE_SCALE, canvasImage.scale)
         );
 
-        annotation.canvasImage.x = canvasX - (imageX * annotation.canvasImage.scale);
-        annotation.canvasImage.y = canvasY - (imageY * annotation.canvasImage.scale);
+        canvasImage.x = canvasX - (imageX * canvasImage.scale);
+        canvasImage.y = canvasY - (imageY * canvasImage.scale);
 
-        this.draw();
+        renderer.draw();
     },
 
     clearCanvas() {
@@ -216,7 +227,23 @@ export const renderer = {
 
                 annotation.canvasDim = [newWidth, newHeight];
             }
+
+            this.uctx.save();
+            this.lctx.save();
+            this.uctx.translate(annotation.canvasImage.x, annotation.canvasImage.y);
+            this.lctx.translate(annotation.canvasImage.x, annotation.canvasImage.y);
+            this.uctx.scale(annotation.canvasImage.scale, annotation.canvasImage.scale);
+            this.lctx.scale(annotation.canvasImage.scale, annotation.canvasImage.scale);
+            
             annotation.draw(this.uctx, this.lctx);
+
+            if (this.temporaryDraw) {
+                this.temporaryDraw.draw(this.uctx, annotation.canvasImage.scale, this.dpr);
+            }
+
+            this.uctx.restore();
+            this.lctx.restore();
+
         } else if (
             annotation.state === LoadState.ERROR ||
             annotation.canvasImage.state === LoadState.ERROR

@@ -1,7 +1,8 @@
 "use strict";
 
+import { BoundingBox } from "./annotations.js";
 import { editorState } from "./editor-state.js";
-import { renderer, ImageMoveMode } from "./renderer.js";
+import { renderer, ImageMoveMode, ZoomDirection, ZoomFactor } from "./renderer.js";
 
 
 function onDataLoadComplete(annotation) {
@@ -37,17 +38,6 @@ function onDataLoadComplete(annotation) {
     }
 }
 
-const EditorMode = Object.freeze({
-    NONE: "none",
-    MOVE: "move",
-    ADD_BOUNDING_BOX: "add-bounding-box",
-    ADD_KEYPOINT: "add-keypoint",
-    ADD_CONSTRUCTION_POINT: "add-construction-point",
-    ADD_CONSTRUCTION_LINE: "add-construction-line",
-    ADD_VANISHING_POINT_X: "add-vanishing-point-x",
-    ADD_VANISHING_POINT_Y: "add-vanishing-point-y",
-    ADD_VANISHING_POINT_Z: "add-vanishing-point-z",
-});
 
 const editorElements = {
 
@@ -88,40 +78,31 @@ const editorElements = {
             renderer.resetView();
         })
 
-        document.getElementById("move").addEventListener("click", async (e) => {            
-            while(1) {
-                const p1 = await renderer.waitForClick();
-                if (p1 === null) break;
-                renderer.startMoveImage(ImageMoveMode.MOVE_BUTTON, p1[0], p1[1]);
+        document.getElementById("move").addEventListener("click", this.move);
 
-                const p2 = await renderer.waitForClick();
-                renderer.stopMoveImage(ImageMoveMode.MOVE_BUTTON);
-                
-                if (p2 === null) break;
+        document.getElementById("zoom-in").addEventListener("click", this.zoomIn);
+
+        document.getElementById("zoom-out").addEventListener("click", this.zoomOut);
+        
+        document.addEventListener("keydown", (e) => {
+            switch (e.key) {
+                case "m":
+                    this.move();
+                    break;
+
+                case "+":
+                    this.zoomIn();
+                    break;
+
+                case "-":
+                    this.zoomOut();
+                    break;
             }
         });
 
-        document.getElementById("zoom-in").addEventListener("click", (e) => {
+        document.getElementById("add-bounding-box").addEventListener("click", this.addBoundingBox);
 
-        });
-
-        document.getElementById("zoom-out").addEventListener("click", (e) => {
-
-        });
-
-        document.getElementById("add-bounding-box").addEventListener("click", async (e) => {
-            const p1 = await renderer.waitForClick();
-            console.log("bb p1:", p1);
-            if (p1 === null) return;
-            const p2 = await renderer.waitForClick();
-            console.log("bb p2:", p2);
-            if (p2 === null) return;
-        });
-
-        document.getElementById("add-keypoint").addEventListener("click", async (e) => {
-            const p = await renderer.waitForClick();
-            console.log("kp: ", p);
-        });
+        document.getElementById("add-keypoint").addEventListener("click", this.addKeypoint);
 
         document.getElementById("add-construction-point").addEventListener("click", async (e) => {
             const p = await renderer.waitForClick();
@@ -143,6 +124,71 @@ const editorElements = {
         document.getElementById("add-vanishing-point-z").addEventListener("click", (e) => {
 
         });
+    },
+
+    async move() {
+        while(1) {
+            const p1 = await renderer.waitForClick();
+            if (p1 === null) break;
+            renderer.startMoveImage(ImageMoveMode.MOVE_BUTTON, p1[0], p1[1]);
+
+            const p2 = await renderer.waitForClick();
+            renderer.stopMoveImage(ImageMoveMode.MOVE_BUTTON);
+            if (p2 === null) break;
+        }
+    },
+
+    async zoomIn() {
+        while(1) {
+            const p = await renderer.waitForClick();
+            if (p === null) break;
+            renderer.zoomImage(ZoomDirection.IN, ZoomFactor.BUTTON, p[0], p[1]);
+        }
+    },
+
+    async zoomOut() {
+        while(1) {
+            const p = await renderer.waitForClick();
+            if (p === null) break;
+            renderer.zoomImage(ZoomDirection.OUT, ZoomFactor.BUTTON, p[0], p[1]);
+        }
+    },
+
+    async addBoundingBox() {
+        const p1 = await renderer.waitForClick();
+        console.log("bb p1:", p1);
+        if (p1 === null) return;
+
+        const annotation = editorState.getCurrentAnnotation();
+        const canvasImage = annotation.canvasImage;
+
+        const [canvasX0, canvasY0] = renderer.pagePosToCanvasPos(p1[0], p1[1]);
+        const [imageX0, imageY0] = renderer.canvasPosToImagePos(canvasX0, canvasY0, canvasImage);
+
+        function mousemoveHandler(e) {
+            const [canvasX, canvasY] = renderer.pagePosToCanvasPos(e.pageX, e.pageY);
+            const imageCoordinates = renderer.canvasPosToImagePos(canvasX, canvasY, canvasImage);
+
+            if (imageCoordinates === null) return;
+
+            const boundingBox = new BoundingBox(imageX0, imageY0, imageCoordinates[0], imageCoordinates[1]);
+            renderer.temporaryDraw = boundingBox;
+            renderer.draw();
+        }
+
+        renderer.canvasContainer.addEventListener("mousemove", mousemoveHandler);
+
+        const p2 = await renderer.waitForClick();
+
+        renderer.canvasContainer.removeEventListener("mousemove", mousemoveHandler);
+
+        console.log("bb p2:", p2);
+        if (p2 === null) return;
+    },
+
+    async addKeypoint() {
+        const p = await renderer.waitForClick();
+        console.log("kp: ", p);
     }
 
 }
