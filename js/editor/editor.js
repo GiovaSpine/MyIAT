@@ -8,7 +8,7 @@ import { renderer, ImageMoveMode, ZoomDirection, ZoomFactor } from "./renderer.j
 function onDataLoadComplete(annotation) {
     /*
     Handles the annotation and its image when they have both finished loading.
-    At this point annotation.state and annotation.canvasImage.state are either LOADED or ERROR.
+    At this point annotation.state and annotation.canvasImage.state are LOADED.
     */
 
     const newWidth = renderer.lowerCanvas.width;
@@ -215,7 +215,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         } catch (error) {
             console.error(error);
-            disableEditor(error.message || "An error occurred. Try later.");
+            //disableEditor(error.message || "An error occurred. Try later.");
         }
     }
     console.log(editorState);

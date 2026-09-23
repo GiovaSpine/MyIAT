@@ -7,14 +7,13 @@ export async function getWorkIds() {
     if (!response.ok || !data.success) {
         throw new Error(data.error || "Unable to load works. Try later.");
     }
-
+    
     return data.work_ids;
 }
 
 
 export async function getWork(workId) {
     const response = await fetch(`../api/get-work.php?id=${workId}`);
-
     const data = await response.json();
 
     if (!response.ok || !data.success) {
@@ -27,7 +26,6 @@ export async function getWork(workId) {
 
 export async function getImagesMetadata(workId) {
     const response = await fetch(`../api/get-images-metadata.php?id=${workId}`);
-
     const data = await response.json();
 
     if (!response.ok || !data.success) {
@@ -52,11 +50,10 @@ export async function getImage(imageId) {
 export async function getAnnotation(imageId) {
     const response = await fetch(`../api/get-annotation.php?id=${imageId}`);
 
-    const data = await response.json();
-
     if (!response.ok) {
         throw new Error("Unable to load the annotation. Try later.");
     }
 
+    const data = await response.json();
     return data.annotation;
 }

@@ -250,10 +250,12 @@ class CanvasImage {
     }
 
     async loadImage() {
+        let url;
+
         try {
             const blob = await getImage(this.imageId);
 
-            const url = URL.createObjectURL(blob);
+            url = URL.createObjectURL(blob);
             this.image.src = url;
 
             await this.image.decode();
@@ -261,11 +263,13 @@ class CanvasImage {
             URL.revokeObjectURL(url);
 
             this.state = LoadState.LOADED;
-            return true;
         } catch (error) {
             this.state = LoadState.ERROR;
-            console.error(error);
-            return false;
+            throw new error;
+        } finally {
+            if (url) {
+                URL.revokeObjectURL(url);
+            }
         }
     }
 
@@ -419,7 +423,7 @@ export class Annotation {
                 this.state = LoadState.LOADED;
             } catch (error) {
                 this.state = LoadState.ERROR;
-                console.error(error);
+                throw error;
             }
         }
 

@@ -1,7 +1,7 @@
 "use strict";
 
 import { getWork, getImagesMetadata } from "../api.js";
-import { Annotation } from "./annotations.js";
+import { Annotation, LoadState } from "./annotations.js";
 
 export let editorState = {
     /*
@@ -33,6 +33,9 @@ export let editorState = {
 
     // Callback called when the annotation and its image have finished loading.
     onDataLoadComplete: null,
+    
+    // ...
+    annotationsLoading: new Map(),
 
     init(onDataLoadComplete) {
         if (this.windowSize % 2 === 0) this.windowSize += 1;
@@ -84,7 +87,7 @@ export let editorState = {
 
         // Old window
         const oldAnnotationsByImageId  = new Map(
-            this.annotationWindow.map(annotation => [annotation.canvasImageId, annotation])
+            this.annotationWindow.map(annotation => [annotation.imageId, annotation])
         );
 
         // New window
@@ -109,15 +112,26 @@ export let editorState = {
                 // There is an overlap between the two windows:
                 // the old annotation is kept in the new window
                 newAnnotationWindow.push(oldAnnotationsByImageId.get(id));
+                continue;
+            }
+            console.log("len:", this.annotationsLoading.size);
+            // A new annotation from the session, server or from scratch has to be created
+            if (this.annotationsLoading.has(id)) {
+                const annotation = this.annotationsLoading.get(id);
+                newAnnotationWindow.push(annotation);
             } else {
-                // A new annotation from the session, server or from scratch has to be created
                 const annotation = new Annotation(id, index);
                 newAnnotationWindow.push(annotation);
+
+                this.annotationsLoading.set(id, annotation);
+
                 Promise.all([
                     annotation.loadAnnotation(),
                     annotation.canvasImage.loadImage(),
                 ]).then(() => {
                     this.onDataLoadComplete(annotation);
+                }).finally(() => {
+                    this.annotationsLoading.delete(id);
                 });
             }
         }
