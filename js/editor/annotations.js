@@ -265,7 +265,7 @@ class CanvasImage {
             this.state = LoadState.LOADED;
         } catch (error) {
             this.state = LoadState.ERROR;
-            throw new error;
+            throw error;
         } finally {
             if (url) {
                 URL.revokeObjectURL(url);

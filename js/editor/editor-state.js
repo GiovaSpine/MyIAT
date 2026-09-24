@@ -128,9 +128,8 @@ export let editorState = {
                 Promise.all([
                     annotation.loadAnnotation(),
                     annotation.canvasImage.loadImage(),
-                ]).then(() => {
+                ]).finally(() => {
                     this.onDataLoadComplete(annotation);
-                }).finally(() => {
                     this.annotationsLoading.delete(id);
                 });
             }

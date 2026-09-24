@@ -14,11 +14,17 @@ export const ImageMoveMode  = Object.freeze({
     MOVE_BUTTON: "moveButton"
 });
 
+/**
+ * ...
+ */
 export const ZoomDirection = Object.freeze({
     IN: "in",
     OUT: "out"
 });
 
+/**
+ * ...
+ */
 export const ZoomFactor = Object.freeze({
     WHEEL: 1.1,
     BUTTON: 1.4,
@@ -48,8 +54,6 @@ export const renderer = {
     // ...
     temporaryDraw: null,
 
-    // ...
-    cancelWaitForClick: null,
 
     init() {
         this.canvasContainer = document.getElementById("canvas-container");
@@ -213,7 +217,11 @@ export const renderer = {
         ) {
             const newWidth = renderer.lowerCanvas.width;
             const newHeight = renderer.lowerCanvas.height;
-            if (
+            if (annotation.canvasDim === null) {
+                // The image is being drawn for the first time
+                annotation.canvasImage.resetPositionAndScale(newWidth, newHeight);
+                annotation.canvasDim = [newWidth, newHeight];
+            } else if (
                 annotation.canvasDim[0] !== newWidth ||
                 annotation.canvasDim[1] !== newHeight
             ) {
@@ -224,7 +232,6 @@ export const renderer = {
                     newWidth,
                     newHeight
                 );
-
                 annotation.canvasDim = [newWidth, newHeight];
             }
 
@@ -275,48 +282,4 @@ export const renderer = {
         this.draw();
     },
 
-    waitForClick() {
-        /*
-        Waits for a click on the canvas or for the Escape key to be pressed.
-        A canvas click resolves the promise with the click coordinates
-        in page space as [pageX, pageY],
-        while pressing Escape resolves the promise with null.
-        If a previous waitForClick operation is still active, it is cancelled
-        by resolving its promise with null.
-        */
-        return new Promise((resolve) => {
-
-            function handleClick(e) {
-                cleanup();
-                resolve([e.pageX, e.pageY]);
-            }
-
-            function handleEsc(e) {
-                if (e.key === "Escape") {
-                    cleanup();
-                    resolve(null);
-                }
-            }
-
-            function cleanup() {
-                renderer.canvasContainer.removeEventListener("click", handleClick);
-                document.removeEventListener("keydown", handleEsc);
-                renderer.cancelWaitForClick = null;
-            }
-
-            // Cancel any previous waitForClick operation
-            if (renderer.cancelWaitForClick !== null) {
-                renderer.cancelWaitForClick();
-            }
-
-            renderer.cancelWaitForClick = () => {
-                console.log("cancello operazione");
-                cleanup();
-                resolve(null);
-            };
-
-            renderer.canvasContainer.addEventListener("click", handleClick);
-            document.addEventListener("keydown", handleEsc);
-        });
-    }
 };
