@@ -26,9 +26,6 @@ export const CLASS_NAME_PATTERN = /^[\w\-]{1,20}$/;
 
 export const COLORS = {
     highlight: "rgb(255, 255, 0)",
-    construction_point: "rgb(100, 100, 100)",
+    construction_point: "rgb(150, 150, 150)",
     line: "rgb(240, 140, 0)",
-    x_axis: "rgb(255, 0, 0)",
-    y_axis: "rgb(0, 220, 0)",
-    z_axis: "rgb(0, 0, 255)"
 }

@@ -120,15 +120,6 @@ if (!isset($_SESSION["currently_working_on"])) {
                         <button type="button" id="add-line">
                             <img src="../images/add-line.png" alt="Add Line">
                         </button>
-                        <button type="button" id="add-vanishing-point-x">
-                            <img src="../images/add-vanishing-point-x.png" alt="Add Vanishing Point X">
-                        </button>
-                        <button type="button" id="add-vanishing-point-y">
-                            <img src="../images/add-vanishing-point-y.png" alt="Add Vanishing Point Y">
-                        </button>
-                        <button type="button" id="add-vanishing-point-z">
-                            <img src="../images/add-vanishing-point-z.png" alt="Add Vanishing Point Z">
-                        </button>
                     </div>
 
                     <div id="canvas-container">

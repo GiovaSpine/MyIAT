@@ -50,9 +50,45 @@ export class Line {
     }
 
     static fromJSON(obj) {
-        const line = new Line(obj.x1, obj.x2, obj.x2, obj.y2, obj.color);
+        const line = new Line(obj.x1, obj.y1, obj.x2, obj.y2, obj.color);
         line.hide = obj.hide;
         return line;
+    }
+
+    isClose(x, y, imageScale, dpr) {
+        const SNAP_DISTANCE = 50 * dpr / imageScale;
+
+        const candidates = [
+            [this.x1, this.y1],
+            [this.x2, this.y2]
+        ];
+        
+        const deltaX = this.x2 - this.x1;
+        const deltaY = this.y2 - this.y1;
+
+        const lengthSquared = deltaX * deltaX + deltaY * deltaY;
+        if (lengthSquared !== 0) {
+            const t = ((x - this.x1) * deltaX + (y - this.y1) * deltaY) / lengthSquared;
+            if (t >= 0 && t <= 1) {
+                candidates.push([this.x1 + t * deltaX, this.y1 + t * deltaY]);
+            }
+        }
+        let closestPoint = null;
+        let closestDistance = Infinity;
+        for (const point of candidates) {
+            const distance = Math.hypot(x - point[0], y - point[1]);
+            if (distance < closestDistance) {
+                closestDistance = distance;
+                closestPoint = point;
+            }
+        }
+        if (closestDistance <= SNAP_DISTANCE) {
+            this.highlight = true;
+            return [closestDistance, closestPoint];
+        }
+
+        this.highlight = false;
+        return null;
     }
     
 }
@@ -124,17 +160,17 @@ export class Point {
         if (this.hide) return;
         ctx.save();
         ctx.translate(this.x, this.y)
-        ctx.scale(POINT_RADIUS, POINT_RADIUS)
+        ctx.scale(2, 2)
 
         // circle
         ctx.fillStyle = this.highlight ? COLORS.highlight : this.color;
         ctx.beginPath();
-        ctx.arc(0, 0, 1, 0, 2*Math.PI);
+        ctx.arc(0, 0, 3.5 * dpr / imageScale, 0, 2*Math.PI);
         ctx.fill();
 
         // border
         ctx.strokeStyle = "black";
-        ctx.lineWidth = 0.2;
+        ctx.lineWidth = 0.5 * dpr / imageScale;
         ctx.stroke();
 
         ctx.restore();
@@ -153,6 +189,23 @@ export class Point {
         const point = new Point(obj.x, obj.y, obj.color);
         point.hide = obj.hide;
         return point;
+    }
+
+    isClose(x, y, imageScale, dpr) {
+        const SNAP_DISTANCE = 50 * dpr / imageScale;
+
+        const distance = Math.hypot(
+            x - this.x,
+            y - this.y
+        );
+
+        if (distance <= SNAP_DISTANCE) {
+            this.highlight = true;
+            return [distance, [this.x, this.y]];
+        }
+
+        this.highlight = false;
+        return null;
     }
 
 }
@@ -327,6 +380,11 @@ export class Annotation {
     addBoundingBox(boundingBox) {
         // limite...
         this.boundingBoxes.push(boundingBox);
+    }
+
+    addConstructionPoint(constructionPoint) {
+        // limit...
+        this.constructionPoints.push(constructionPoint);
     }
 
     addLine(line) {
