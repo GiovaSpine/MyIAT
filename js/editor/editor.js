@@ -20,20 +20,30 @@ function onDataLoadComplete(annotation) {
  */
 let cancelWaitForClick = null;
 
-function waitForClick() {
+function waitForClick(canvasImage, getPageCoordinates=false) {
     /**
-     * Waits for a click on the canvas or for the Escape key to be pressed.
-     * A canvas click resolves the promise with the click coordinates
-     * in page space as [pageX, pageY],
-     * while pressing Escape resolves the promise with null.
+     * Waits for a click on the {image, canvas} or for the Escape key to be pressed.
+     * By default, an image click resolves the promise with image coordinates.
+     * If getPageCoordinates is true, the promise is resolved by a click on the canvas
+     * in page space as [pageX, pageY].
+     * Pressing Escape resolves the promise with null.
      * If a previous waitForClick operation is still active, it is cancelled
      * by resolving its promise with null.
      */
     return new Promise((resolve) => {
 
         function handleClick(e) {
-            cleanup();
-            resolve([e.pageX, e.pageY]);
+            if (getPageCoordinates) {
+                cleanup();
+                resolve([e.pageX, e.pageY]);
+            } else {
+                const [canvasX, canvasY] = renderer.pagePosToCanvasPos(e.pageX, e.pageY);
+                const imageCoordinates = renderer.canvasPosToImagePos(canvasX, canvasY, canvasImage);
+                if (imageCoordinates !== null) {
+                    cleanup();
+                    resolve(imageCoordinates);
+                }
+            }
         }
 
         function handleEsc(e) {
@@ -152,63 +162,68 @@ const editorElements = {
     },
 
     async move() {
-        while(1) {
-            const p1 = await waitForClick();
-            if (p1 === null) break;
-            renderer.startMoveImage(ImageMoveMode.MOVE_BUTTON, p1[0], p1[1]);
+        while(true) {
+            const p0 = await waitForClick(null, true);
+            if (p0 === null) break;
+            renderer.startMoveImage(ImageMoveMode.MOVE_BUTTON, p0[0], p0[1]);
 
-            const p2 = await waitForClick();
+            const p1 = await waitForClick(null, true);
             renderer.stopMoveImage(ImageMoveMode.MOVE_BUTTON);
-            if (p2 === null) break;
+            if (p1 === null) break;
         }
     },
 
     async zoomIn() {
-        while(1) {
-            const p = await waitForClick();
+        while (true) {
+            const p = await waitForClick(null, true);
             if (p === null) break;
             renderer.zoomImage(ZoomDirection.IN, ZoomFactor.BUTTON, p[0], p[1]);
         }
     },
 
     async zoomOut() {
-        while(1) {
-            const p = await waitForClick();
+        while (true) {
+            const p = await waitForClick(null, true);
             if (p === null) break;
             renderer.zoomImage(ZoomDirection.OUT, ZoomFactor.BUTTON, p[0], p[1]);
         }
     },
 
     async addBoundingBox() {
-        const p1 = await waitForClick();
-        console.log("bb p1:", p1);
-        if (p1 === null) return;
 
         const annotation = editorState.getCurrentAnnotation();
         const canvasImage = annotation.canvasImage;
 
-        const [canvasX0, canvasY0] = renderer.pagePosToCanvasPos(p1[0], p1[1]);
-        const [imageX0, imageY0] = renderer.canvasPosToImagePos(canvasX0, canvasY0, canvasImage);
+        const p0 = await waitForClick(canvasImage);
+        if (p0 === null) return;
+        const [imageX0, imageY0] = p0;
 
         function mousemoveHandler(e) {
             const [canvasX, canvasY] = renderer.pagePosToCanvasPos(e.pageX, e.pageY);
             const imageCoordinates = renderer.canvasPosToImagePos(canvasX, canvasY, canvasImage);
-
             if (imageCoordinates === null) return;
 
-            const boundingBox = new BoundingBox(imageX0, imageY0, imageCoordinates[0], imageCoordinates[1]);
+            const boundingBox = new BoundingBox(
+                imageX0, imageY0,
+                imageCoordinates[0], imageCoordinates[1]
+            );
             renderer.temporaryDraw = boundingBox;
             renderer.draw();
         }
 
         renderer.canvasContainer.addEventListener("mousemove", mousemoveHandler);
-
-        const p2 = await waitForClick();
-
+        const p1 = await waitForClick(canvasImage);
         renderer.canvasContainer.removeEventListener("mousemove", mousemoveHandler);
 
-        console.log("bb p2:", p2);
-        if (p2 === null) return;
+        if (p1 === null) return;
+        const [imageX1, imageY1] = p1;
+
+        const boundingBox = new BoundingBox(
+            imageX0, imageY0,
+            imageX1, imageY1
+        );
+
+        annotation.addBoundingBox(boundingBox);
     },
 
     async addKeypoint() {

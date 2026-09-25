@@ -7,28 +7,7 @@ session_start();
 header("Content-Type: application/json");
 
 // colors to assign to each class
-$colors = [
-    'rgb(255, 99, 71)',
-    'rgb(255, 165, 0)',
-    'rgb(255, 215, 0)',
-    'rgb(173, 255, 47)',
-    'rgb(50, 205, 50)',
-    'rgb(0, 255, 127)',
-    'rgb(0, 255, 255)',
-    'rgb(70, 130, 180)',
-    'rgb(100, 149, 237)',
-    'rgb(138, 43, 226)',
-    'rgb(255, 20, 147)',
-    'rgb(255, 105, 180)',
-    'rgb(255, 69, 0)',
-    'rgb(255, 140, 0)',
-    'rgb(0, 206, 209)',
-    'rgb(0, 191, 255)',
-    'rgb(147, 112, 219)',
-    'rgb(123, 104, 238)',
-    'rgb(255, 182, 193)',
-    'rgb(255, 228, 181)',
-];
+$colors = CLASS_COLORS;
 shuffle($colors);
 
 function validateClasses($input) {
@@ -166,42 +145,30 @@ function validateImages($files) {
 // ------------------------------------------------------------------
 
 if (!isset($_SESSION["user"])) {
-    http_response_code(401);
-    exit;
+    errorResponse(401);
 }
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    http_response_code(405);
-    exit;
+    errorResponse(405);
 }
 
-if (isset($_POST["work_name"]) && is_string($_POST["work_name"])) {
-    $workName = $_POST["work_name"];
-} else {
-    $workName = "";
-}
-if (!preg_match(WORK_NAME_PATTERN, $workName)) {
-    http_response_code(400);
-    echo json_encode(["error" => "Invalid work name."]);
-    exit;
+$workName = $_POST["work_name"] ?? "";
+if (!is_string($workName) || !preg_match(WORK_NAME_PATTERN, $workName)) {
+    errorResponse(400, "Invalid work name.");
 }
 
-// classes is an array formed by array elements in the form: [id, name]
+// "classes" is an array formed by array elements in the form: [id, name]
 [$valid, $result] = validateClasses($_POST["classes"] ?? null);
 if (!$valid) {
-    http_response_code(400);
-    echo json_encode(["error" => $result]);
-    exit;
+    errorResponse(400, $result);;
 }
 $classes = $result;
 
 
-// images is an array of images
+// "images" is an array of images
 [$valid, $result] = validateImages($_FILES["work_images"] ?? null);
 if (!$valid) {
-    http_response_code(400);
-    echo json_encode(["error" => $result]);
-    exit;
+    errorResponse(400, $result);
 }
 $images = $result;
 
@@ -217,11 +184,7 @@ try {
     $stmt->execute();
     $workCount = $stmt->fetchColumn();
     if ($workCount >= MAX_WORKS) {
-        http_response_code(403);
-        echo json_encode(
-            ["error" => "You have reached the maximum number of works (" . MAX_WORKS . ")."]
-        );
-        exit;
+        errorResponse(403, "You have reached the maximum number of works (" . MAX_WORKS . ").");
     }
 
     // Check if the name is already used
@@ -231,9 +194,7 @@ try {
     $stmt->execute();
     $existingWork = $stmt->fetch(PDO::FETCH_ASSOC);
     if ($existingWork) {
-        http_response_code(403);
-        echo json_encode(["error" => "The work name \"$workName\" was already used."]);
-        exit;
+        errorResponse(403, "The work name \"$workName\" was already used.");
     }
 
     $pdo->beginTransaction();
@@ -283,7 +244,7 @@ try {
 
     $pdo->commit();
 
-    echo json_encode(["success" => true, "work_id" => $workId]);
+    echo json_encode(["work_id" => $workId]);
     exit;
     
 } catch (Throwable $e) {
@@ -308,8 +269,6 @@ try {
         my_error_log("Unexpected error in create-work.php: " . $e->getMessage());
     }
 
-    http_response_code(500);
-    echo json_encode(["error" => "An error occurred while creating the work. Try again later."]);
-    exit;
+    errorResponse(500, "An error occurred while creating the work. Try again later.");
 }
     

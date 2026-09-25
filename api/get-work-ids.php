@@ -7,13 +7,11 @@ session_start();
 header("Content-Type: application/json");
 
 if (!isset($_SESSION["user"])) {
-    http_response_code(401);
-    exit;
+    errorResponse(401);
 }
 
 if ($_SERVER["REQUEST_METHOD"] !== "GET") {
-    http_response_code(405);
-    exit;
+    errorResponse(405);
 }
 
 try {
@@ -33,7 +31,7 @@ try {
 
     $workIds = array_map("intval", $stmt->fetchAll(PDO::FETCH_COLUMN));
 
-    echo json_encode(["success" => true, "work_ids" => $workIds]);
+    echo json_encode(["work_ids" => $workIds]);
     exit;
 
 } catch (Throwable $e) {
@@ -44,7 +42,5 @@ try {
         my_error_log("Unexpected error in get-work-ids.php: " . $e->getMessage());
     }
 
-    http_response_code(500);
-    echo json_encode(["error" => "An error occurred while loading the works. Try again later..."]);
-    exit;
+    errorResponse(500, "An error occurred while loading the works. Try again later...");
 }

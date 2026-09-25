@@ -1,6 +1,6 @@
 "use strict";
 
-import { getImage, getAnnotation } from "../api.js";
+import { loadImage, getAnnotation } from "../api.js";
 
 function rgbToRgba(rgb, alpha = 0.3) {
     /*
@@ -250,26 +250,12 @@ class CanvasImage {
     }
 
     async loadImage() {
-        let url;
-
         try {
-            const blob = await getImage(this.imageId);
-
-            url = URL.createObjectURL(blob);
-            this.image.src = url;
-
-            await this.image.decode();
-
-            URL.revokeObjectURL(url);
-
+            await loadImage(this.image, this.imageId);
             this.state = LoadState.LOADED;
         } catch (error) {
             this.state = LoadState.ERROR;
             throw error;
-        } finally {
-            if (url) {
-                URL.revokeObjectURL(url);
-            }
         }
     }
 

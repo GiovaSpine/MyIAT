@@ -1,8 +1,33 @@
 <?php
 
 
-function my_error_log($msg) {
-    error_log($msg . "\n", 3, __DIR__ . '/../logs/errors.log');
+function my_error_log($message) {
+    $timestamp = date('Y-m-d H:i:s');
+    error_log("[$timestamp] $message\n", 3, __DIR__ . '/../logs/errors.log');
+}
+
+function isValidIdFormat($id) {
+    return !empty($id) && is_string($id) && ctype_digit($id) && (int)$id >= 1;
+}
+
+function errorResponse($statusCode, $message=null) {
+    if ($message === null) {
+        $message = match ($statusCode) {
+            400 => "Bad request.",
+            401 => "Unauthorized.",
+            403 => "Forbidden.",
+            404 => "Not found.",
+            405 => "Method not allowed.",
+            500 => "Internal server error.",
+            default => "Unknown error."
+        };
+    }
+
+    header('Content-Type: application/json; charset=utf-8');
+    http_response_code($statusCode);
+
+    echo json_encode(["error" => $message]);
+    exit;
 }
 
 

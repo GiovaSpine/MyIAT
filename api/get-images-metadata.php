@@ -7,20 +7,16 @@ session_start();
 header("Content-Type: application/json");
 
 if (!isset($_SESSION["user"])) {
-    http_response_code(401);
-    exit;
+    errorResponse(401);
 }
 
 if ($_SERVER["REQUEST_METHOD"] !== "GET") {
-    http_response_code(405);
-    exit;
+    errorResponse(405);
 }
 
 $workId = $_GET["id"] ?? null;
-if (empty($workId) || !is_string($workId) || !ctype_digit($workId) || (int)$workId < 1) {
-    http_response_code(400);
-    echo json_encode(["error" => "Invalid work id."]);
-    exit;
+if (!isValidIdFormat($workId)) {
+    errorResponse(400);
 }
 
 try {
@@ -45,10 +41,7 @@ try {
         $image["id"] = (int)$image["id"];
     }
 
-    echo json_encode([
-        "success" => true,
-        "images_metadata" => $images
-    ]);
+    echo json_encode(["images_metadata" => $images]);
     exit;
 
 } catch (Throwable $e) {
@@ -59,7 +52,5 @@ try {
         my_error_log("Unexpected error in get-image-ids.php: " . $e->getMessage());
     }
 
-    http_response_code(500);
-    echo json_encode(["error" => "An error occurred while loading the images. Try again later..."]);
-    exit;
+    errorResponse(500, "An error occurred while loading the images. Try again later...");
 }

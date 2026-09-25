@@ -1,8 +1,7 @@
 "use strict";
 
 import * as config from "./config.js";
-import { getWorkIds, getWork, getImage } from "./api.js"
-import {enableFetchDebug} from "./debug.js";
+import { createWork, deleteWork, getWorkIds, getWork, loadImage } from "./api.js"
 
 
 function addNewClass() {
@@ -66,76 +65,35 @@ async function workCreationSubmit(e) {
     e.preventDefault();
 
     const formData = new FormData(e.target);
-    const messageBox = document.querySelector("#work-form-message");
+    const message = document.getElementById("work-form-message");
     const workList = document.getElementById("work-list");
 
     try {
-        const response = await fetch("../api/create-work.php", {
-            method: "POST",
-            body: formData
-        });
-
-        const data = await response.json();
-
-        if (!response.ok || !data.success) {
-            throw new Error(
-                data.error || "Unable to create work. Try again later."
-            );
-        }
-
-        const workId = data.work_id;
-
-        // Retrieve the newly created work
-        const workResponse = await fetch(
-            `../api/get-work.php?id=${workId}`
-        );
-
-        const workData = await workResponse.json();
-
-        if (!workResponse.ok || !workData.success) {
-            throw new Error(
-                workData.error || "Unable to load the created work. Try again later."
-            );
-        }
+        const workId = await createWork(formData);
+        const work = await getWork(workId);
 
         // Create and display as the first child the new work item
-        const workItem = await createWorkItem(workData.work);
+        const workItem = await createWorkItem(work);
         workList.prepend(workItem);
 
-        messageBox.textContent = "Work created successfully.";
+        message.textContent = "Work created successfully.";
 
     } catch (error) {
         console.error(error);
-        messageBox.textContent = error.message;
+        message.textContent = error.message;
     }
 }
 
-// ============================================================================
+// --------------------------------------------------------
 
-async function deleteWork(e) {
+async function handleDeleteWork(e) {
     const message = document.getElementById("work-list-message");
     const workItem = e.currentTarget.closest(".work-item");
     const workId = workItem.dataset.workId;
 
     try {
-        const formData = new FormData();
-        formData.append("id", workId);
-
-        const response = await fetch("../api/delete-work.php", {
-            method: "POST",
-            body: formData
-        });
-
-        const data = await response.json();
-
-        if (!response.ok || !data.success) {
-            throw new Error(
-                data.error || "Unable to delete work. Try again later."
-            );
-        }
-
+        await deleteWork(workId);
         workItem.remove();
-
     } catch (error) {
         console.error(error);
         message.textContent = error.message;
@@ -154,12 +112,10 @@ async function createWorkItem(work) {
     // Specify the id of the work on the element
     workItem.dataset.workId = work.id;
 
-    // Thumbnail
+    // Thumbnail image
     const image = document.createElement("img");
     image.alt = work.name;
-
-    const imageBlob = await getImage(work.last_worked_on_image_id);
-    image.src = URL.createObjectURL(imageBlob);
+    loadImage(image, work.last_worked_on_image_id);
 
     // Name
     const name = document.createElement("p");
@@ -172,22 +128,19 @@ async function createWorkItem(work) {
     // Classes
     const classes = document.createElement("p");
     let classText = "";
-
     for (let i = 0; i < work.classes.length; i++) {
         classText += `(${work.classes[i].id}: ${work.classes[i].name})`;
-
         if (i < work.classes.length - 1) {
             classText += ", ";
         }
     }
-
     classes.textContent = `Classes: ${classText}`;
 
     // Number of images
     const numberOfImages = document.createElement("p");
     numberOfImages.textContent = `Images: ${work.number_of_images}`;
 
-    // Button to start the work
+    // Button to start editing the work
     const startButton = document.createElement("button");
     startButton.textContent = "Edit";
     startButton.addEventListener("click", () => {
@@ -197,9 +150,8 @@ async function createWorkItem(work) {
     // Button to delete the work
     const deleteButton = document.createElement("button");
     deleteButton.textContent = "Delete";
-    deleteButton.addEventListener("click", deleteWork);
+    deleteButton.addEventListener("click", handleDeleteWork);
 
-    // Add everything to the work
     workItem.appendChild(image);
     workItem.appendChild(name);
     workItem.appendChild(creationDate);
@@ -260,13 +212,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     const workCreationForm = document.getElementById("work-creation-form");
     workCreationForm.addEventListener("submit", workCreationSubmit);
 
-    const message = document.getElementById("work-list-message");
-
     try {
         const workIds = await getWorkIds();
         await createWorkList(workIds);
     } catch (error) {
         console.error(error);
+        const message = document.getElementById("work-list-message");
         message.textContent = error.message || "An error occurred. Try later.";
     }
 

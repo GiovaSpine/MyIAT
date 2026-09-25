@@ -1,6 +1,7 @@
 <?php
 require_once "../config.php";
 require_once "../includes/dbaccess.php";
+require_once "../includes/utils.php";
 
 // By default, session_start() sends PHP's own cache-control headers,
 // which can prevent the browser from caching the response.
@@ -10,19 +11,16 @@ session_start();
 
 
 if (!isset($_SESSION['user'])) {
-    http_response_code(401);
-    exit;
+    errorResponse(401);
 }
 
 if ($_SERVER["REQUEST_METHOD"] !== "GET") {
-    http_response_code(405);
-    exit;
+    errorResponse(401);
 }
 
 $imageId = $_GET["id"] ?? null;
-if (empty($imageId) || !is_string($imageId) || !ctype_digit($imageId) || (int)$imageId < 1) {
-    http_response_code(400);
-    exit;
+if (!isValidIdFormat($imageId)) {
+    errorResponse(400);
 }
 
 
@@ -43,8 +41,7 @@ try {
 
     if (!$image) {
         // Image does not exist or does not belong to the user.
-        http_response_code(404);
-        exit;
+        errorResponse(404);
     }
 
     // Leggiamo il file vero
@@ -54,8 +51,7 @@ try {
         my_error_log(
             "Image file missing or unreadable: " . $absolutePath . " (image id: $imageId)"
         );
-        http_response_code(404);
-        exit;
+        errorResponse(404);
     }
 
     $mimeType = mime_content_type($absolutePath);
@@ -64,8 +60,7 @@ try {
         my_error_log(
             "Failed to determine MIME type for: " . $absolutePath . " (image id: $imageId)"
         );
-        http_response_code(500);
-        exit;
+        errorResponse(500);
     }
 
     // Send the actual image contents, not the path.
@@ -87,8 +82,7 @@ try {
     } else {
         my_error_log("Unexpected error in get-image.php: " . $e->getMessage());
     }
-    http_response_code(500);
-    exit;
+    errorResponse(500);
 }
 
 

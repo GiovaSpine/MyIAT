@@ -1,23 +1,21 @@
 <?php
 require_once "../config.php";
 require_once "../includes/dbaccess.php";
+require_once "../includes/utils.php";
 session_start();
 
 
 if (!isset($_SESSION['user'])) {
-    http_response_code(401);
-    exit;
+    errorResponse(401);
 }
 
 if ($_SERVER["REQUEST_METHOD"] !== "GET") {
-    http_response_code(405);
-    exit;
+    errorResponse(405);
 }
 
 $imageId = $_GET["id"] ?? null;
-if (empty($imageId) || !is_string($imageId) || !ctype_digit($imageId) || (int)$imageId < 1) {
-    http_response_code(400);
-    exit;
+if (!isValidIdFormat($imageId)) {
+    errorResponse(400);
 }
 
 
@@ -37,11 +35,11 @@ try {
     $image = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if ($image["annotation"] === null) {
-        echo json_encode(["success" => true, "annotation" => null]);
+        echo json_encode(["annotation" => null]);
         exit;
     }
 
-    echo json_encode(["success" => true, "annotation" => json_decode($image["annotation"], true)]);
+    echo json_encode(["annotation" => json_decode($image["annotation"], true)]);
     exit;
 
 } catch (Throwable $e) {
@@ -50,8 +48,7 @@ try {
     } else {
         my_error_log("Unexpected error in get-annotation.php: " . $e->getMessage());
     }
-    http_response_code(500);
-    exit;
+    errorResponse(500, "An error occurred while loading the images. Try again later...");
 }
 
 

@@ -10,7 +10,7 @@ if (!isset($_SESSION["user"])) {
 }
 
 $workId = $_GET["work_id"] ?? null;
-if (empty($workId) || !is_string($workId) || !ctype_digit($workId) || (int)$workId < 1) {
+if (!isValidIdFormat($workId)) {
     http_response_code(400);
     exit("Invalid work id.");
 }

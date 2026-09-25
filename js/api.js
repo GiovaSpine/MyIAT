@@ -1,10 +1,40 @@
 "use strict";
 
+export async function createWork(formData) {
+    const response = await fetch("../api/create-work.php", {
+        method: "POST",
+        body: formData
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.error || "Unable to create work. Try again later.");
+    }
+
+    return data.work_id
+}
+
+export async function deleteWork(workId) {
+    const formData = new FormData();
+    formData.append("id", workId);
+
+    const response = await fetch("../api/delete-work.php", {
+        method: "POST",
+        body: formData
+    });
+
+    if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || "Unable to delete the work.");
+    }
+}
+
 export async function getWorkIds() {
     const response = await fetch("../api/get-work-ids.php");
     const data = await response.json();
 
-    if (!response.ok || !data.success) {
+    if (!response.ok) {
         throw new Error(data.error || "Unable to load works. Try later.");
     }
     
@@ -16,7 +46,7 @@ export async function getWork(workId) {
     const response = await fetch(`../api/get-work.php?id=${workId}`);
     const data = await response.json();
 
-    if (!response.ok || !data.success) {
+    if (!response.ok) {
         throw new Error(data.error || "Unable to load the work. Try later.");
     }
 
@@ -28,7 +58,7 @@ export async function getImagesMetadata(workId) {
     const response = await fetch(`../api/get-images-metadata.php?id=${workId}`);
     const data = await response.json();
 
-    if (!response.ok || !data.success) {
+    if (!response.ok) {
         throw new Error(data.error || "Unable to load images. Try later.");
     }
 
@@ -44,6 +74,25 @@ export async function getImage(imageId) {
     }
 
     return await response.blob();
+}
+
+export async function loadImage(image, imageId) {
+    let url;
+    try {
+        const blob = await getImage(imageId);
+
+        url = URL.createObjectURL(blob);
+        image.src = url;
+
+        await image.decode();
+
+    } catch (error) {
+        throw error;
+    } finally {
+        if (url) {
+            URL.revokeObjectURL(url);
+        }
+    }
 }
 
 

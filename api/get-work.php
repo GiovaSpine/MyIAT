@@ -10,20 +10,16 @@ session_start();
 header("Content-Type: application/json");
 
 if (!isset($_SESSION["user"])) {
-    http_response_code(401);
-    exit;
+    errorResponse(401);
 }
 
 if ($_SERVER["REQUEST_METHOD"] !== "GET") {
-    http_response_code(405);
-    exit;
+    errorResponse(405);
 }
 
 $workId = $_GET["id"] ?? null;
-if (empty($workId) || !is_string($workId) || !ctype_digit($workId) || (int)$workId < 1) {
-    http_response_code(400);
-    echo json_encode(["error" => "Invalid work id."]);
-    exit;
+if (!isValidIdFormat($workId)) {
+    errorResponse(400);
 }
 
 
@@ -43,9 +39,7 @@ try {
 
     if (!$work) {
         // Work does not exist or does not belong to the user.
-        http_response_code(404);
-        echo json_encode(["error" => "Work not found."]);
-        exit;
+        errorResponse(404, "Work not found");
     }
 
     // Grab the id and upload-order/index of the last image worked on,
@@ -79,7 +73,7 @@ try {
         throw new LogicException("Thumbnail image not found for work id: " . $work["id"]);
     }
 
-    echo json_encode(["success" => true, "work" => [
+    echo json_encode(["work" => [
         "id" => (int)$work["id"],
         "name" => $work["name"],
         "creation_date" => $work["creation_date"],
@@ -98,11 +92,10 @@ try {
     } else {
         my_error_log("Unexpected error in get-work.php: " . $e->getMessage());
     }
-    http_response_code(500);
-    echo json_encode([
-        "error" => "An error occurred while loading the work:" . $work["id"] . " Try again later..."
-    ]);
-    exit;
+    errorResponse(
+        500,
+        "An error occurred while loading the work:" . $work["id"] . " Try again later..."
+    );
 }
 
 ?>

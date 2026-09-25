@@ -4,23 +4,18 @@ require_once "../includes/dbaccess.php";
 require_once "../includes/utils.php";
 session_start();
 
-header("Content-Type: application/json");
 
 if (!isset($_SESSION["user"])) {
-    http_response_code(401);
-    exit;
+    errorResponse(401);
 }
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    http_response_code(405);
-    exit;
+    errorResponse(405);
 }
 
 $workId = $_POST["id"] ?? null;
-if (empty($workId) || !is_string($workId) || !ctype_digit($workId) || (int)$workId < 1) {
-    http_response_code(400);
-    echo json_encode(["error" => "Invalid work id."]);
-    exit;
+if (!isValidIdFormat($workId)) {
+    errorResponse(400);
 }
 
 $userId = $_SESSION["user"]["id"];
@@ -46,9 +41,7 @@ try {
 
     if (!$work) {
         // Work doesn't exists or does not belong to the user
-        http_response_code(404);
-        echo json_encode(["error" => "Work not found."]);
-        exit;
+        errorResponse(404, "Work not found.");
     }
 
     if (!is_dir($workAbsolutePath)) {
@@ -88,7 +81,7 @@ try {
         my_error_log("Failed to delete leftover backup: $workCopyAbsolutePath");
     }
 
-    echo json_encode(["success" => true]);
+    http_response_code(204);
     exit;
 
 } catch (Throwable $e) {
@@ -134,9 +127,5 @@ try {
         my_error_log("Unexpected error in delete-work.php: " . $e->getMessage());
     }
 
-    http_response_code(500);
-    echo json_encode(
-        ["error" => "An error occurred while trying to delete the work. Try again later..."]
-    );
-    exit;
+    errorResponse(500, "An error occurred while trying to delete the work. Try again later...");
 }
