@@ -103,6 +103,11 @@ if (!isset($_SESSION["currently_working_on"])) {
                         <button type="button" id="zoom-out">
                             <img src="../images/zoom-out.png" alt="Zoom Out">
                         </button>
+                        <div id="class-menu">
+                            <label for="class-select">Class</label>
+                            <select id="class-select">
+                            </select>
+                        </div>
                         <button type="button" id="add-bounding-box">
                             <img src="../images/add-bounding-box.png" alt="Add Bounding Box">
                         </button>
@@ -112,8 +117,8 @@ if (!isset($_SESSION["currently_working_on"])) {
                         <button type="button" id="add-construction-point">
                             <img src="../images/add-construction-point.png" alt="Add Construction Point">
                         </button>
-                        <button type="button" id="add-construction-line">
-                            <img src="../images/add-construction-line.png" alt="Add Construction Line">
+                        <button type="button" id="add-line">
+                            <img src="../images/add-line.png" alt="Add Line">
                         </button>
                         <button type="button" id="add-vanishing-point-x">
                             <img src="../images/add-vanishing-point-x.png" alt="Add Vanishing Point X">

@@ -210,23 +210,24 @@ export const renderer = {
     draw() {
         this.clearCanvas();
         const annotation = editorState.getCurrentAnnotation();
+        const canvasImage = annotation.canvasImage;
 
         if (
             annotation.state === LoadState.LOADED &&
-            annotation.canvasImage.state === LoadState.LOADED
+            canvasImage.state === LoadState.LOADED
         ) {
             const newWidth = renderer.lowerCanvas.width;
             const newHeight = renderer.lowerCanvas.height;
             if (annotation.canvasDim === null) {
                 // The image is being drawn for the first time
-                annotation.canvasImage.resetPositionAndScale(newWidth, newHeight);
+                canvasImage.resetPositionAndScale(newWidth, newHeight);
                 annotation.canvasDim = [newWidth, newHeight];
             } else if (
                 annotation.canvasDim[0] !== newWidth ||
                 annotation.canvasDim[1] !== newHeight
             ) {
                 // The canvas dimensions changed since the image was last drawn
-                annotation.canvasImage.realign(
+                canvasImage.realign(
                     annotation.canvasDim[0],
                     annotation.canvasDim[1],
                     newWidth,
@@ -237,15 +238,20 @@ export const renderer = {
 
             this.uctx.save();
             this.lctx.save();
-            this.uctx.translate(annotation.canvasImage.x, annotation.canvasImage.y);
-            this.lctx.translate(annotation.canvasImage.x, annotation.canvasImage.y);
-            this.uctx.scale(annotation.canvasImage.scale, annotation.canvasImage.scale);
-            this.lctx.scale(annotation.canvasImage.scale, annotation.canvasImage.scale);
+            this.uctx.translate(canvasImage.x, canvasImage.y);
+            this.lctx.translate(canvasImage.x, canvasImage.y);
+            this.uctx.scale(canvasImage.scale, canvasImage.scale);
+            this.lctx.scale(canvasImage.scale, canvasImage.scale);
             
-            annotation.draw(this.uctx, this.lctx);
+            annotation.draw(
+                this.uctx,
+                this.lctx,
+                canvasImage.scale,
+                this.dpr
+            );
 
             if (this.temporaryDraw) {
-                this.temporaryDraw.draw(this.uctx, annotation.canvasImage.scale, this.dpr);
+                this.temporaryDraw.draw(this.uctx, canvasImage.scale, this.dpr);
             }
 
             this.uctx.restore();
@@ -253,7 +259,7 @@ export const renderer = {
 
         } else if (
             annotation.state === LoadState.ERROR ||
-            annotation.canvasImage.state === LoadState.ERROR
+            canvasImage.state === LoadState.ERROR
         ) {
             // messaggio errore
             this.canvasMessage.textContent = "Error image";

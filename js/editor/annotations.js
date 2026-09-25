@@ -1,5 +1,6 @@
 "use strict";
 
+import { COLORS } from "../config.js";
 import { loadImage, getAnnotation } from "../api.js";
 
 function rgbToRgba(rgb, alpha = 0.3) {
@@ -25,13 +26,13 @@ export class Line {
         this.hide = false;
     }
 
-    draw(ctx) {
+    draw(ctx, imageScale, dpr) {
         if (this.hide) return;
         ctx.save();
         ctx.beginPath();
         ctx.moveTo(this.x1, this.y1);
         ctx.lineTo(this.x2, this.y2);
-        ctx.lineWidth = LINE_WIDTH;
+        ctx.lineWidth = 2 * dpr / imageScale;
         ctx.strokeStyle = this.highlight ? COLORS.highlight : this.color;
         ctx.stroke();
         ctx.restore();
@@ -58,36 +59,35 @@ export class Line {
 
 
 export class BoundingBox {
-    constructor(x1, y1, x2, y2, classId) {
-        this.x = (x1 + x2) / 2;
-        this.y = (y1 + y2) / 2;
-        this.width = Math.abs(x2 - x1);
-        this.height = Math.abs(y2 - y1); 
-        this.classId = classId;
+    constructor(x1, y1, x2, y2, classObj) {
+        this.x1 = x1;
+        this.y1 = y1;
+        this.x2 = x2;
+        this.y2 = y2 ;
+        this.classObj = classObj;
         this.highlight = false;
         this.hide = false;
     }
 
     draw(ctx, imageScale, dpr) {
-        this.highlight = true;
         if (this.hide) return;
         ctx.save();
-        ctx.translate(this.x, this.y);
+        ctx.translate(this.x1, this.y1);
 
         ctx.beginPath();
         ctx.rect(
-            -this.width / 2,
-            -this.height / 2,
-            this.width,
-            this.height
+            0,
+            0,
+            this.x2 - this.x1,
+            this.y2 - this.y1
         );
 
-        ctx.strokeStyle = "red";  // ?
+        ctx.strokeStyle = this.classObj.color;
         ctx.lineWidth = 2 * dpr / imageScale;
 
         ctx.stroke();
         if (this.highlight) {
-            ctx.fillStyle = rgbToRgba("rgb(255, 0, 0)"); // ?
+            ctx.fillStyle = rgbToRgba(this.classObj.color);
             ctx.fill();
         }
 
@@ -96,19 +96,15 @@ export class BoundingBox {
 
     toJSON() {
         return {
-            x: this.x, y: this.y,
-            width: this.width, height: this.height,
-            classId: this.classId,
+            x1: this.x1, y1: this.y1,
+            x2: this.x2, y2: this.y2,
+            classObj: this.classObj,
             hide: this.hide,
         };
     }
 
     static fromJSON(obj) {
-        const box = new BoundingBox(0, 0, 0, 0, obj.classId);
-        box.x = obj.x;
-        box.y = obj.y;
-        box.width = obj.width;
-        box.height = obj.height;
+        const box = new BoundingBox(obj.x1, obj.y1, obj.x2, obj.y2, obj.classObj);
         box.hide = obj.hide;
         return box;
     }
@@ -124,7 +120,7 @@ export class Point {
         this.hide = false;
     }
 
-    draw(ctx) {
+    draw(ctx, imageScale, dpr) {
         if (this.hide) return;
         ctx.save();
         ctx.translate(this.x, this.y)
@@ -188,8 +184,8 @@ export class Keypoint extends Point{
 
 
 export class Keypoints {
-    constructor(classId) {
-        this.classId = classId
+    constructor(classObj) {
+        this.classObj = classObj;
         this.ind = 0;
         this.keypoints = [];
         this.boundingBox;
@@ -197,25 +193,25 @@ export class Keypoints {
 
     addKeypoint(x, y, v) {
         // limite...
-        const keypoint = new Keypoint(x, y, v, this.ind, "red");  // ?
+        const keypoint = new Keypoint(x, y, v, this.ind, this.classObj.color);
         this.keypoints.push(keypoint);
         this.ind++;
     }
 
     addBoundingBox(x1, y1, x2, y2) {
-        this.boundingBox = new BoundingBox(x1, y1, x2, y2, this.classId);
+        this.boundingBox = new BoundingBox(x1, y1, x2, y2, this.classObj);
     }
 
-    draw(ctx) {
+    draw(ctx, imageScale, dpr) {
         for (let keypoint of this.keypoints) {
-            keypoint.draw(ctx);
+            keypoint.draw(ctx, imageScale, dpr);
         }
-        this.boundingBox.draw(ctx);
+        this.boundingBox.draw(ctx, imageScale, dpr);
     }
 
     toJSON() {
         return {
-            classId: this.classId,
+            classObj: this.classObj,
             ind: this.ind,
             keypoints: this.keypoints,
             boundingBox: this.boundingBox,
@@ -223,7 +219,7 @@ export class Keypoints {
     }
 
     static fromJSON(obj) {
-        const keypoints = new Keypoints(obj.classId);
+        const keypoints = new Keypoints(obj.classObj);
         keypoints.ind = obj.ind;
         keypoints.keypoints = obj.keypoints.map(Keypoint.fromJSON);
         keypoints.boundingBox = BoundingBox.fromJSON(obj.boundingBox)
@@ -317,7 +313,7 @@ export class Annotation {
         this.boundingBoxes = [];
         this.keypoints = [];
         this.constructionPoints = [];
-        this.constructionLines = [];
+        this.lines = [];
 
         // Indicates the last dimension of the canvas where the image was drawn
         this.canvasDim = null;
@@ -333,22 +329,27 @@ export class Annotation {
         this.boundingBoxes.push(boundingBox);
     }
 
-    draw(uctx, lctx) {
+    addLine(line) {
+        // limit...
+        this.lines.push(line);
+    }
+
+    draw(uctx, lctx, imageScale, dpr) {
         if (this.state !== LoadState.LOADED) return;
         
         this.canvasImage.draw(lctx);
-        
+
         for (let boundingBox of this.boundingBoxes) {
-            boundingBox.draw(uctx);
+            boundingBox.draw(uctx, imageScale, dpr);
         }
         for (let kps of this.keypoints) {
-            kps.draw(uctx);
+            kps.draw(uctx, imageScale, dpr);
         }
-        for (let constructionLine of this.constructionLines) {
-            constructionLine.draw(lctx);
+        for (let line of this.lines) {
+            line.draw(lctx, imageScale, dpr);
         }
         for (let constructionPoint of this.constructionPoints) {
-            constructionPoint.draw(lctx);
+            constructionPoint.draw(lctx, imageScale, dpr);
         }
     }
 
@@ -360,7 +361,7 @@ export class Annotation {
             boundingBoxes: this.boundingBoxes,
             keypoints: this.keypoints,
             constructionPoints: this.constructionPoints,
-            constructionLines: this.constructionLines,
+            lines: this.lines,
             canvasDim: this.canvasDim
         }
     }
@@ -384,7 +385,7 @@ export class Annotation {
         this.boundingBoxes = obj.boundingBoxes.map(BoundingBox.fromJSON);
         this.keypoints = obj.keypoints.map(Keypoints.fromJSON);
         this.constructionPoints = obj.constructionPoints.map(Point.fromJSON);
-        this.constructionLines = obj.constructionLines.map(Line.fromJSON);
+        this.lines = obj.lines.map(Line.fromJSON);
         this.canvasDim = obj.canvasDim;
     }
 

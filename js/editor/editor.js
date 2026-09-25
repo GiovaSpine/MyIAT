@@ -1,6 +1,7 @@
 "use strict";
 
-import { BoundingBox } from "./annotations.js";
+import { COLORS } from "../config.js";
+import { BoundingBox, Line } from "./annotations.js";
 import { editorState } from "./editor-state.js";
 import { renderer, ImageMoveMode, ZoomDirection, ZoomFactor } from "./renderer.js";
 
@@ -79,6 +80,7 @@ function waitForClick(canvasImage, getPageCoordinates=false) {
 const editorElements = {
     imageIndex: null,
     imageName: null,
+    chosenClass: null,
 
     init() {
         this.imageIndex = document.getElementById("image-index");
@@ -86,6 +88,21 @@ const editorElements = {
 
         this.imageName = document.getElementById("image-name");
         this.imageName.textContent = editorState.getCurrentImageName();
+
+        this.chosenClass = editorState.work.classes[0];
+        const classSelect = document.getElementById("class-select");
+        for (const classObject of editorState.work.classes) {
+            const option = document.createElement("option");
+            option.value = classObject.id;
+            option.textContent = classObject.name;
+            classSelect.appendChild(option);
+        }
+        classSelect.addEventListener("change", () => {
+            const classId = Number(classSelect.value);
+            this.chosenClass = editorState.work.classes.find(
+                classInfo => classInfo.id === classId
+            )
+        });
 
         document.getElementById("image-count").textContent += editorState.work.number_of_images;
 
@@ -133,9 +150,7 @@ const editorElements = {
 
         document.getElementById("add-construction-point").addEventListener("click", this.addConstructionPoint);
 
-        document.getElementById("add-construction-line").addEventListener("click", (e) => {
-
-        });
+        document.getElementById("add-line").addEventListener("click", this.addLine);
 
         document.getElementById("add-vanishing-point-x").addEventListener("click", (e) => {
 
@@ -190,7 +205,6 @@ const editorElements = {
     },
 
     async addBoundingBox() {
-
         const annotation = editorState.getCurrentAnnotation();
         const canvasImage = annotation.canvasImage;
 
@@ -205,8 +219,10 @@ const editorElements = {
 
             const boundingBox = new BoundingBox(
                 imageX0, imageY0,
-                imageCoordinates[0], imageCoordinates[1]
+                imageCoordinates[0], imageCoordinates[1],
+                editorElements.chosenClass
             );
+            boundingBox.highlight = true;
             renderer.temporaryDraw = boundingBox;
             renderer.draw();
         }
@@ -215,20 +231,67 @@ const editorElements = {
         const p1 = await waitForClick(canvasImage);
         renderer.canvasContainer.removeEventListener("mousemove", mousemoveHandler);
 
+        renderer.temporaryDraw = null;
+        renderer.draw();
+
         if (p1 === null) return;
         const [imageX1, imageY1] = p1;
 
         const boundingBox = new BoundingBox(
             imageX0, imageY0,
-            imageX1, imageY1
+            imageX1, imageY1,
+            editorElements.chosenClass
         );
 
         annotation.addBoundingBox(boundingBox);
+        renderer.draw();
     },
 
     async addKeypoint() {
         const p = await waitForClick();
         console.log("kp: ", p);
+    },
+
+    async addLine() {
+        const annotation = editorState.getCurrentAnnotation();
+        const canvasImage = annotation.canvasImage;
+
+        const p0 = await waitForClick(canvasImage);
+        if (p0 === null) return;
+        const [imageX0, imageY0] = p0;
+
+        function mousemoveHandler(e) {
+            const [canvasX, canvasY] = renderer.pagePosToCanvasPos(e.pageX, e.pageY);
+            const imageCoordinates = renderer.canvasPosToImagePos(canvasX, canvasY, canvasImage);
+            if (imageCoordinates === null) return;
+
+            const line = new Line(
+                imageX0, imageY0,
+                imageCoordinates[0], imageCoordinates[1],
+                COLORS.line
+            );
+            renderer.temporaryDraw = line;
+            renderer.draw();
+        }
+
+        renderer.canvasContainer.addEventListener("mousemove", mousemoveHandler);
+        const p1 = await waitForClick(canvasImage);
+        renderer.canvasContainer.removeEventListener("mousemove", mousemoveHandler);
+
+        renderer.temporaryDraw = null;
+        renderer.draw();
+
+        if (p1 === null) return;
+        const [imageX1, imageY1] = p1;
+
+        const line = new Line(
+            imageX0, imageY0,
+            imageX1, imageY1,
+            COLORS.line
+        );
+
+        annotation.addLine(line);
+        renderer.draw();
     }
 
 }
