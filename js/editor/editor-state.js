@@ -1,7 +1,7 @@
 "use strict";
 
 import { getWork, getImagesMetadata } from "../api.js";
-import { Annotation, LoadState } from "./annotations.js";
+import { Annotation } from "./annotations.js";
 
 export let editorState = {
     /*

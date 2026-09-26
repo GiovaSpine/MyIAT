@@ -88,6 +88,10 @@ export const renderer = {
             }
         }, { passive: false });  // To avoid the warning
 
+        // PREVENT RIGHT MOUSE CLICK
+        this.canvasContainer.addEventListener("contextmenu", (e) => {
+            e.preventDefault();
+        });
         
         const observer = new ResizeObserver(() => this.resize());
         observer.observe(this.canvasContainer);
@@ -113,13 +117,23 @@ export const renderer = {
         this.draw();
     },
 
-    pagePosToCanvasPos(pageX, pageY) { 
+    pagePosToCanvasPos(pageX, pageY, clamp=true) { 
         const rect = this.canvasContainer.getBoundingClientRect();
         let canvasX = (pageX - rect.left - window.scrollX) * this.dpr;
-        let canvasY = (pageY - rect.top - window.scrollY) * this.dpr
-        canvasX = Math.max(0, Math.min(canvasX, this.upperCanvas.width));
-        canvasY = Math.max(0, Math.min(canvasY, this.upperCanvas.height));
-        return [canvasX, canvasY];
+        let canvasY = (pageY - rect.top - window.scrollY) * this.dpr;
+        if (clamp) {
+            canvasX = Math.max(0, Math.min(canvasX, this.upperCanvas.width - 1));
+            canvasY = Math.max(0, Math.min(canvasY, this.upperCanvas.height - 1));
+            return [canvasX, canvasY];
+        }
+        if (
+            canvasX < 0 || canvasX >= this.upperCanvas.width ||
+            canvasY < 0 || canvasY >= this.upperCanvas.height
+        ) {
+            return null;
+        } else {
+            return [canvasX, canvasY];
+        }
     },
 
     canvasPosToImagePos(canvasX, canvasY, canvasImage, allowOutside=false) {

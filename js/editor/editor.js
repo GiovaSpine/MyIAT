@@ -4,6 +4,7 @@ import { COLORS } from "../config.js";
 import { BoundingBox, Line, Point } from "./annotations.js";
 import { editorState } from "./editor-state.js";
 import { renderer, ImageMoveMode, ZoomDirection, ZoomFactor } from "./renderer.js";
+import { waitForClick, cancelWaitForClick, waitForImageClick, waitForImageSnapClick, SnapMode } from "./editor-input.js";
 
 
 function onDataLoadComplete(annotation) {
@@ -11,144 +12,16 @@ function onDataLoadComplete(annotation) {
     Handles the annotation and its image when they have both finished loading.
     At this point annotation.state and annotation.canvasImage.state are either LOADED or ERROR.
     */
+
+    // disable buttons if ERROR
+    // ...
+
     if (editorState.getCurrentAnnotation() === annotation) {
         renderer.draw();
+
+        // update the right column
+        // ...
     }
-}
-
-
-const SnapMode = Object.freeze({
-    NONE: "none",
-    POINT_TO_LINE: "point_to_line",
-    LINE_TO_POINT: "line_to_point",
-});
-
-
-/**
- * ...
- */
-let cancelWaitForClick = null;
-
-function waitForClick() {
-    /**
-     * Waits for a click on the {image, canvas} or for the Escape key to be pressed.
-     * By default, an image click resolves the promise with image coordinates.
-     * If getPageCoordinates is true, the promise is resolved by a click on the canvas
-     * in page space as [pageX, pageY].
-     * Pressing Escape resolves the promise with null.
-     * If a previous waitForClick operation is still active, it is cancelled
-     * by resolving its promise with null.
-     */
-    return new Promise((resolve) => {
-
-        function handleClick(e) {
-            cleanup();
-            resolve([e.pageX, e.pageY]);
-        }
-
-        function handleKeydown(e) {
-            if (e.key === "Escape") {
-                cleanup();
-                resolve(null);
-            }
-        }
-
-        function cleanup() {
-            renderer.canvasContainer.removeEventListener("click", handleClick);
-            document.removeEventListener("keydown", handleKeydown);
-            cancelWaitForClick = null;
-        }
-
-        // Cancel any previous waitForClick operation
-        if (cancelWaitForClick !== null) {
-            cancelWaitForClick();
-        }
-
-        cancelWaitForClick = () => {
-            console.log("cancello operazione");
-            cleanup();
-            resolve(null);
-        };
-
-        renderer.canvasContainer.addEventListener("click", handleClick);
-        document.addEventListener("keydown", handleKeydown);
-    });
-}
-
-async function waitForImageClick(canvasImage, snapMode=SnapMode.NONE, annotation=null) {
-    // Array of (distance, point) pairs,
-    // - distance: distance between the mouse and the target
-    // - point: closest point of the target
-    let snapResults = [];
-
-    // Array of targets to snap to
-    let snapTargets = [];
-    if (snapMode === SnapMode.POINT_TO_LINE) {
-        snapTargets = annotation.lines;
-    } else if (snapMode === SnapMode.LINE_TO_POINT) {
-        snapTargets = annotation.constructionPoints;
-    }
-
-    function updateSnapCandidates(e) {
-        /**
-         * ...
-         */
-        snapResults = [];
-        const [canvasX, canvasY] = renderer.pagePosToCanvasPos(e.pageX, e.pageY);
-        const imageCoordinates = renderer.canvasPosToImagePos(canvasX, canvasY, canvasImage);
-        if (imageCoordinates === null) return;
-        const [x, y] = imageCoordinates;
-
-        for (const target of snapTargets) {
-            const p = target.isClose(x, y, annotation.canvasImage.scale, renderer.dpr);
-            if (p !== null) snapResults.push(p);
-        }
-        renderer.draw();
-    }
-    if (snapMode !== SnapMode.NONE) {
-        document.addEventListener("mousemove", updateSnapCandidates);
-        renderer.canvasContainer.addEventListener("wheel", updateSnapCandidates, { passive: false });
-    }
-
-    let result;
-    while (true) {
-        const p = await waitForClick();
-        if (p === null) {
-            result = p;
-            break;
-        }
-        const [canvasX, canvasY] = renderer.pagePosToCanvasPos(p[0], p[1]);
-        const imageCoordinates = renderer.canvasPosToImagePos(canvasX, canvasY, canvasImage);
-        if (imageCoordinates !== null) {
-            result = imageCoordinates;
-            break;
-        }
-    }
-
-    if (snapMode !== SnapMode.NONE) {
-        document.removeEventListener("mousemove", updateSnapCandidates);
-        renderer.canvasContainer.removeEventListener("wheel", updateSnapCandidates);
-        for (const target of snapTargets) {
-            target.highlight = false;
-        }
-        renderer.draw();
-
-        if (result !== null) {
-            // Classification for the closest point
-            let closestPoint = null;
-            let closestDistance = Infinity;
-            for (const [distance, point] of snapResults) {
-                if (distance < closestDistance) {
-                    closestDistance = distance;
-                    closestPoint = point;
-                }
-            }
-            if (closestPoint !== null) {
-                result = closestPoint;
-            }
-        }
-    }
-    return result;
 }
 
 
@@ -156,6 +29,7 @@ const editorElements = {
     imageIndex: null,
     imageName: null,
     chosenClass: null,
+    ctrlKeydown: false,
 
     init() {
         this.imageIndex = document.getElementById("image-index");
@@ -163,6 +37,8 @@ const editorElements = {
 
         this.imageName = document.getElementById("image-name");
         this.imageName.textContent = editorState.getCurrentImageName();
+
+        document.getElementById("image-count").textContent += editorState.work.number_of_images;
 
         this.chosenClass = editorState.work.classes[0];
         const classSelect = document.getElementById("class-select");
@@ -179,7 +55,8 @@ const editorElements = {
             )
         });
 
-        document.getElementById("image-count").textContent += editorState.work.number_of_images;
+        document.addEventListener("keydown", (e) => { this.ctrlKeydown = e.ctrlKey });
+        document.addEventListener("keyup", (e) => { this.ctrlKeydown = e.ctrlKey; });
 
         this.imageIndex.addEventListener("change", async () => {
             let i = Number(this.imageIndex.value) - 1;
@@ -267,6 +144,10 @@ const editorElements = {
         }
     },
 
+    getCtrlKeydown() {
+        return this.ctrlKeydown;
+    },
+
     async addBoundingBox() {
         const annotation = editorState.getCurrentAnnotation();
         const canvasImage = annotation.canvasImage;
@@ -316,8 +197,11 @@ const editorElements = {
 
     async addConstructionPoint() {
         const annotation = editorState.getCurrentAnnotation();
-        const canvasImage = annotation.canvasImage;
-        const p = await waitForImageClick(canvasImage, SnapMode.POINT_TO_LINE, annotation);
+        const p = await waitForImageSnapClick(
+            annotation,
+            SnapMode.POINT_TO_LINE,
+            () => editorElements.ctrlKeydown
+        );
         if (p === null) return;
 
         const constructionPoint = new Point(p[0], p[1], COLORS.construction_point);
@@ -328,8 +212,11 @@ const editorElements = {
     async addLine() {
         const annotation = editorState.getCurrentAnnotation();
         const canvasImage = annotation.canvasImage;
-
-        const p0 = await waitForImageClick(canvasImage, SnapMode.LINE_TO_POINT, annotation);
+        const p0 =await waitForImageSnapClick(
+            annotation,
+            SnapMode.LINE_TO_POINT,
+            () => editorElements.ctrlKeydown
+        );
         if (p0 === null) return;
         const [imageX0, imageY0] = p0;
 
@@ -348,7 +235,11 @@ const editorElements = {
         }
 
         renderer.canvasContainer.addEventListener("mousemove", mousemoveHandler);
-        const p1 = await waitForImageClick(canvasImage, SnapMode.LINE_TO_POINT, annotation);
+        const p1 = await waitForImageSnapClick(
+            annotation,
+            SnapMode.LINE_TO_POINT,
+            () => editorElements.ctrlKeydown
+        );
         renderer.canvasContainer.removeEventListener("mousemove", mousemoveHandler);
 
         renderer.temporaryDraw = null;

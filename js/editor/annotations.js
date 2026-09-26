@@ -83,11 +83,8 @@ export class Line {
             }
         }
         if (closestDistance <= SNAP_DISTANCE) {
-            this.highlight = true;
             return [closestDistance, closestPoint];
         }
-
-        this.highlight = false;
         return null;
     }
     
@@ -193,18 +190,13 @@ export class Point {
 
     isClose(x, y, imageScale, dpr) {
         const SNAP_DISTANCE = 50 * dpr / imageScale;
-
         const distance = Math.hypot(
             x - this.x,
             y - this.y
         );
-
         if (distance <= SNAP_DISTANCE) {
-            this.highlight = true;
             return [distance, [this.x, this.y]];
         }
-
-        this.highlight = false;
         return null;
     }
 
