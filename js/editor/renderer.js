@@ -41,7 +41,10 @@ export const renderer = {
     canvasMessage: null,
 
     // ...
+    boundStartMoveImage: null,
+    boundStopMoveImage: null,
     boundMoveImage: null,
+    boundZoomImage: null,
 
     // Page coordinates of the previous mouse position during image movement
     oldPageX: 0,
@@ -68,20 +71,20 @@ export const renderer = {
         this.canvasMessage = document.getElementById("canvas-message");
 
         // POSITION CONTROL
-        this.boundMoveImage = (e) => this.moveImage(e);
-        this.canvasContainer.addEventListener("mousedown", (e) => {
+        this.boundStartMoveImage = (e) => {
             if (e.button === 1) {  // middle click
                 this.startMoveImage(ImageMoveMode.MIDDLE_MOUSE, e.pageX, e.pageY);
             }
-        });
-        document.addEventListener("mouseup", (e) => {
+        }
+        this.boundStopMoveImage = (e) => {
             if (e.button === 1) {  // middle click
                 this.stopMoveImage(ImageMoveMode.MIDDLE_MOUSE);
             }
-        });
+        }
+        this.boundMoveImage = (e) => this.moveImage(e);
 
         // ZOOM AND SCALE CONTROL
-        this.canvasContainer.addEventListener("wheel", (e) => {
+        this.boundZoomImage =  (e) => {
             e.preventDefault();
             if (e.deltaY < 0) {
                 // Scroll up --> zoom IN
@@ -90,15 +93,15 @@ export const renderer = {
                 // Scroll down --> zoom OUT
                 this.zoomImage(ZoomDirection.OUT, ZoomFactor.WHEEL, e.pageX, e.pageY);
             }
-        }, { passive: false });  // To avoid the warning
+        }
 
         // PREVENT RIGHT MOUSE CLICK
         this.canvasContainer.addEventListener("contextmenu", (e) => {
             e.preventDefault();
         });
         
-        const observer = new ResizeObserver(() => this.resize());
-        observer.observe(this.canvasContainer);
+        // RESIZE
+        window.addEventListener("resize", () => this.resize());
     },
 
 
@@ -119,6 +122,19 @@ export const renderer = {
         }
         
         this.draw();
+    },
+
+    setInputEnabled(enabled) {
+        if (enabled) {
+            this.canvasContainer.addEventListener("mousedown", this.boundStartMoveImage);
+            document.addEventListener("mouseup", this.boundStopMoveImage)
+            this.canvasContainer.addEventListener("wheel", this.boundZoomImage, {passive: false});
+        } else {
+            this.canvasContainer.removeEventListener("mousedown", this.boundStartMoveImage);
+            document.removeEventListener("mouseup", this.boundStopMoveImage)
+            this.canvasContainer.removeEventListener("mousemove", this.boundMoveImage);
+            this.canvasContainer.removeEventListener("wheel", this.boundZoomImage);
+        }
     },
 
     pagePosToCanvasPos(pageX, pageY, clamp=true) { 
@@ -194,7 +210,6 @@ export const renderer = {
     },
 
     zoomImage(direction, zoomFactor, pageX, pageY) {
-
         const annotation = editorState.getCurrentAnnotation();
         const canvasImage = annotation.canvasImage;
 

@@ -1,7 +1,7 @@
 "use strict";
 
 import { COLORS } from "../config.js";
-import { BoundingBox, Keypoint, KeypointDetection, Line, Point, Visibility } from "./annotations.js";
+import { BoundingBox, KeypointDetection, Line, LoadState, Point } from "./annotations.js";
 import { editorState } from "./editor-state.js";
 import { renderer, ImageMoveMode, ZoomDirection, ZoomFactor } from "./renderer.js";
 import { waitForClick, cancelWaitForClick, waitForImageClick, waitForImageSnapClick, SnapMode } from "./editor-input.js";
@@ -13,14 +13,23 @@ function onDataLoadComplete(annotation) {
     At this point annotation.state and annotation.canvasImage.state are either LOADED or ERROR.
     */
 
-    // disable buttons if ERROR
-    // ...
-
     if (editorState.getCurrentAnnotation() === annotation) {
+        if (
+            annotation.state === LoadState.ERROR ||
+            annotation.canvasImage.state === LoadState.ERROR
+        ) {
+            editorElements.setButtonsEnabled(false);
+            renderer.setInputEnabled(false);
+        } else {
+            editorElements.setButtonsEnabled(true);
+            renderer.setInputEnabled(true);
+        }
+
         renderer.draw();
 
         // update the right column
         // ...
+        
     }
 }
 
@@ -85,29 +94,14 @@ const editorElements = {
 
         this.boundKeydown = (e) => this.keydownHandler(e);
         this.boundKeyup = (e) => this.keyupHandler(e);
-        document.addEventListener("keydown", this.boundKeydown);
-        document.addEventListener("keyup", this.boundKeyup)
 
         this.boundMove = () => this.move();
         this.boundZoomIn = () => this.zoomIn();
         this.boundZoomOut = () => this.zoomOut();
-        document.getElementById("move").addEventListener("click", this.boundMove);
-        document.getElementById("zoom-in").addEventListener("click", this.boundZoomIn);
-        document.getElementById("zoom-out").addEventListener("click", this.boundZoomOut);
-        document.addEventListener("keydown", (e) => {
-            
-        });
-
-        // bound to use this ...
         this.boundAddBoundingBox = () => this.addBoundingBox();
         this.boundAddKeypointDetection = () => this.addKeypointDetection();
         this.boundAddConstructionPoint = () => this.addConstructionPoint();
         this.boundAddLine = () => this.addLine();
-
-        document.getElementById("add-bounding-box").addEventListener("click", this.boundAddBoundingBox);
-        document.getElementById("add-keypoint-detection").addEventListener("click", this.boundAddKeypointDetection);
-        document.getElementById("add-construction-point").addEventListener("click", this.boundAddConstructionPoint);
-        document.getElementById("add-line").addEventListener("click", this.boundAddLine);
     },
 
     keydownHandler(e) {
@@ -129,16 +123,60 @@ const editorElements = {
         this.ctrlKeydown = e.ctrlKey;
     },
 
-    async changeImage(change) {
+    setButtonsEnabled(enabled) {
+        if (enabled) {
+            document.addEventListener("keydown", this.boundKeydown);
+            document.addEventListener("keyup", this.boundKeyup)
+            document.getElementById("move").addEventListener("click", this.boundMove);
+            document.getElementById("zoom-in").addEventListener("click", this.boundZoomIn);
+            document.getElementById("zoom-out").addEventListener("click", this.boundZoomOut);
+            document.getElementById("add-bounding-box").addEventListener("click", this.boundAddBoundingBox);
+            document.getElementById("add-keypoint-detection").addEventListener("click", this.boundAddKeypointDetection);
+            document.getElementById("add-construction-point").addEventListener("click", this.boundAddConstructionPoint);
+            document.getElementById("add-line").addEventListener("click", this.boundAddLine);
+        } else {
+            document.removeEventListener("keydown", this.boundKeydown);
+            document.removeEventListener("keyup", this.boundKeyup)
+            document.getElementById("move").removeEventListener("click", this.boundMove);
+            document.getElementById("zoom-in").removeEventListener("click", this.boundZoomIn);
+            document.getElementById("zoom-out").removeEventListener("click", this.boundZoomOut);
+            document.getElementById("add-bounding-box").removeEventListener("click", this.boundAddBoundingBox);
+            document.getElementById("add-keypoint-detection").removeEventListener("click", this.boundAddKeypointDetection);
+            document.getElementById("add-construction-point").removeEventListener("click", this.boundAddConstructionPoint);
+            document.getElementById("add-line").removeEventListener("click", this.boundAddLine);
+        }
+    },
+
+    async changeImage(changeMethod) {
         /**
          * 
          */
-        await change();
+        // Deactivate the inputs in case of an upcoming loading
+        this.setButtonsEnabled(false);
+        renderer.setInputEnabled(false);
+
         if (cancelWaitForClick) {
+            // Cancel previous ongoing operations referred to the previous image
             cancelWaitForClick();
         }
+
+        // Delete temporary drawings reffered to the previous image
         renderer.temporaryDraw = null;
+
+        await changeMethod();
+        
+        const annotation = editorState.getCurrentAnnotation();
+        if (
+            annotation.state === LoadState.LOADED &&
+            annotation.canvasImage.state === LoadState.LOADED
+        ) {
+            // In this case there is no loading, we can already enable the inputs
+            this.setButtonsEnabled(true);
+            renderer.setInputEnabled(true);
+        }
+        
         renderer.draw();
+
         this.imageIndex.value = editorState.currentImageIndex + 1;
         this.imageName.textContent = editorState.getCurrentImageName();
     },
@@ -218,7 +256,7 @@ const editorElements = {
          * Object Detection
          */
         const annotation = editorState.getCurrentAnnotation();
-        if (annotation.isBuondingBoxesFull()) {
+        if (annotation.isBoundingBoxesFull()) {
             // display message
             return;
         }
@@ -381,5 +419,4 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     editorElements.init();
    
-
 });
