@@ -111,8 +111,8 @@ if (!isset($_SESSION["currently_working_on"])) {
                         <button type="button" id="add-bounding-box">
                             <img src="../images/add-bounding-box.png" alt="Add Bounding Box">
                         </button>
-                        <button type="button" id="add-keypoint">
-                            <img src="../images/add-keypoint.png" alt="Add Keypoint">
+                        <button type="button" id="add-keypoint-detection">
+                            <img src="../images/add-keypoint-detection.png" alt="Add Keypoint Detection">
                         </button>
                         <button type="button" id="add-construction-point">
                             <img src="../images/add-construction-point.png" alt="Add Construction Point">

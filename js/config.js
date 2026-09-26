@@ -26,6 +26,14 @@ export const CLASS_NAME_PATTERN = /^[\w\-]{1,20}$/;
 
 export const COLORS = {
     highlight: "rgb(255, 255, 0)",
-    construction_point: "rgb(150, 150, 150)",
+    constructionPoint: "rgb(150, 150, 150)",
     line: "rgb(240, 140, 0)",
+}
+
+export const ANNOTATION_LIMITS = {
+    boundingBoxes: 5,
+    keypointDetections: 5,
+    keypoints: 5,
+    constructionPoints: 5,
+    lines: 5
 }

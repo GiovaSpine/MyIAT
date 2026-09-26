@@ -95,20 +95,22 @@ export async function waitForImageSnapClick(annotation, snapMode, getCtrlKeydown
     // Array of targets to snap to
     let snapTargets = [];
     if (snapMode === SnapMode.POINT_TO_LINE) {
-        snapTargets = annotation.lines;
+        snapTargets = [...annotation.lines];
     } else if (snapMode === SnapMode.LINE_TO_POINT) {
-        snapTargets = annotation.constructionPoints;
+        snapTargets = [...annotation.constructionPoints];
+        for (const keypointDetection of annotation.keypointDetections) {
+            snapTargets.push(...keypointDetection.keypoints);
+        }
     }
 
-    const canvasImage = annotation.canvasImage;
     let lastMouseEvent = null;
-
     function keyHandler(e) {
         if (e.key === "Control" && lastMouseEvent !== null) {
             updateSnapResults(lastMouseEvent);
         }
     }
 
+    const canvasImage = annotation.canvasImage;
     function updateSnapResults(e) {
         /**
          * ...

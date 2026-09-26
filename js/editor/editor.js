@@ -1,7 +1,7 @@
 "use strict";
 
 import { COLORS } from "../config.js";
-import { BoundingBox, Line, Point } from "./annotations.js";
+import { BoundingBox, Keypoint, KeypointDetection, Line, Point, Visibility } from "./annotations.js";
 import { editorState } from "./editor-state.js";
 import { renderer, ImageMoveMode, ZoomDirection, ZoomFactor } from "./renderer.js";
 import { waitForClick, cancelWaitForClick, waitForImageClick, waitForImageSnapClick, SnapMode } from "./editor-input.js";
@@ -28,8 +28,20 @@ function onDataLoadComplete(annotation) {
 const editorElements = {
     imageIndex: null,
     imageName: null,
+
     chosenClass: null,
+
+    boundKeydown: null,
+    boundKeyup: null,
     ctrlKeydown: false,
+
+    boundMove: null,
+    boundZoomIn: null,
+    boundZoomOut: null,
+    boundAddBoundingBox: null,
+    boundAddKeypointDetection: null,
+    boundAddConstructionPoint: null,
+    boundAddLine: null,
 
     init() {
         this.imageIndex = document.getElementById("image-index");
@@ -55,9 +67,6 @@ const editorElements = {
             )
         });
 
-        document.addEventListener("keydown", (e) => { this.ctrlKeydown = e.ctrlKey });
-        document.addEventListener("keyup", (e) => { this.ctrlKeydown = e.ctrlKey; });
-
         this.imageIndex.addEventListener("change", async () => {
             let i = Number(this.imageIndex.value) - 1;
             i = Math.max(0, Math.min(i, editorState.work.number_of_images - 1));
@@ -72,40 +81,58 @@ const editorElements = {
             await this.changeImage(() => editorState.nextImage());
         });
 
-        document.getElementById("reset-view").addEventListener("click", (e) => {
-            renderer.resetView();
-        })
+        document.getElementById("reset-view").addEventListener("click", () => renderer.resetView());
 
-        document.getElementById("move").addEventListener("click", this.move);
+        this.boundKeydown = (e) => this.keydownHandler(e);
+        this.boundKeyup = (e) => this.keyupHandler(e);
+        document.addEventListener("keydown", this.boundKeydown);
+        document.addEventListener("keyup", this.boundKeyup)
 
-        document.getElementById("zoom-in").addEventListener("click", this.zoomIn);
-
-        document.getElementById("zoom-out").addEventListener("click", this.zoomOut);
-        
+        this.boundMove = () => this.move();
+        this.boundZoomIn = () => this.zoomIn();
+        this.boundZoomOut = () => this.zoomOut();
+        document.getElementById("move").addEventListener("click", this.boundMove);
+        document.getElementById("zoom-in").addEventListener("click", this.boundZoomIn);
+        document.getElementById("zoom-out").addEventListener("click", this.boundZoomOut);
         document.addEventListener("keydown", (e) => {
-            switch (e.key) {
-                case "m":
-                    this.move();
-                    break;
-                case "+":
-                    this.zoomIn();
-                    break;
-                case "-":
-                    this.zoomOut();
-                    break;
-            }
+            
         });
 
-        document.getElementById("add-bounding-box").addEventListener("click", this.addBoundingBox);
+        // bound to use this ...
+        this.boundAddBoundingBox = () => this.addBoundingBox();
+        this.boundAddKeypointDetection = () => this.addKeypointDetection();
+        this.boundAddConstructionPoint = () => this.addConstructionPoint();
+        this.boundAddLine = () => this.addLine();
 
-        document.getElementById("add-keypoint").addEventListener("click", this.addKeypoint);
+        document.getElementById("add-bounding-box").addEventListener("click", this.boundAddBoundingBox);
+        document.getElementById("add-keypoint-detection").addEventListener("click", this.boundAddKeypointDetection);
+        document.getElementById("add-construction-point").addEventListener("click", this.boundAddConstructionPoint);
+        document.getElementById("add-line").addEventListener("click", this.boundAddLine);
+    },
 
-        document.getElementById("add-construction-point").addEventListener("click", this.addConstructionPoint);
+    keydownHandler(e) {
+        this.ctrlKeydown = e.ctrlKey
+        switch (e.key) {
+            case "m":
+                this.move();
+                break;
+            case "+":
+                this.zoomIn();
+                break;
+            case "-":
+                this.zoomOut();
+                break;
+        }
+    },
 
-        document.getElementById("add-line").addEventListener("click", this.addLine);
+    keyupHandler(e) {
+        this.ctrlKeydown = e.ctrlKey;
     },
 
     async changeImage(change) {
+        /**
+         * 
+         */
         await change();
         if (cancelWaitForClick) {
             cancelWaitForClick();
@@ -144,22 +171,18 @@ const editorElements = {
         }
     },
 
-    getCtrlKeydown() {
-        return this.ctrlKeydown;
-    },
-
-    async addBoundingBox() {
-        const annotation = editorState.getCurrentAnnotation();
-        const canvasImage = annotation.canvasImage;
-
+    async createBoundingBox(canvasImage) {
+        /**
+         * 
+         */
         const p0 = await waitForImageClick(canvasImage);
-        if (p0 === null) return;
+        if (p0 === null) return null;
         const [imageX0, imageY0] = p0;
 
         function mousemoveHandler(e) {
             const [canvasX, canvasY] = renderer.pagePosToCanvasPos(e.pageX, e.pageY);
             const imageCoordinates = renderer.canvasPosToImagePos(canvasX, canvasY, canvasImage);
-            if (imageCoordinates === null) return;
+            if (imageCoordinates === null) return null;
 
             const boundingBox = new BoundingBox(
                 imageX0, imageY0,
@@ -178,7 +201,7 @@ const editorElements = {
         renderer.temporaryDraw = null;
         renderer.draw();
 
-        if (p1 === null) return;
+        if (p1 === null) return null;
         const [imageX1, imageY1] = p1;
 
         const boundingBox = new BoundingBox(
@@ -187,35 +210,101 @@ const editorElements = {
             editorElements.chosenClass
         );
 
-        annotation.addBoundingBox(boundingBox);
-        renderer.draw();
+        return boundingBox;
     },
 
-    async addKeypoint() {
-        
+    async addBoundingBox() {
+        /**
+         * Object Detection
+         */
+        const annotation = editorState.getCurrentAnnotation();
+        if (annotation.isBuondingBoxesFull()) {
+            // display message
+            return;
+        }
+        const boundingBox = await this.createBoundingBox(annotation.canvasImage);
+        if (boundingBox !== null) {
+            annotation.addBoundingBox(boundingBox);
+            renderer.draw();
+        }
+    },
+
+    async addKeypointDetection() {
+        /**
+         * Keypoint Detection
+         * Reminder that for keypoint detection there are keypoints and a bounding box
+         */
+        const annotation = editorState.getCurrentAnnotation();
+        if (annotation.isKeypointDetectionsFull()) {
+            // display message
+            return;
+        }
+        const keypointDetection = new KeypointDetection(this.chosenClass);
+        while (true) {
+            if (keypointDetection.isKeypointsFull()) {
+                // display message
+                break;
+            }
+            const p = await waitForImageSnapClick(
+                annotation,
+                SnapMode.POINT_TO_LINE,
+                () => this.ctrlKeydown
+            );
+            if (p === null) break;
+
+            keypointDetection.addKeypoint(p[0], p[1]);
+            if (keypointDetection.keypoints.length === 1) {
+                // At least a keypoint was inserted: register the new KeypointDetection
+                annotation.addKeypointDetection(keypointDetection);
+            }
+            renderer.draw();
+        }
+        if (keypointDetection.keypoints.length === 0) return;
+
+        const boundingBox = await this.createBoundingBox(annotation.canvasImage);
+        if (boundingBox !== null) {
+            keypointDetection.boundingBox = boundingBox;
+            renderer.draw();
+        }
+
+        console.log(annotation);
     },
 
     async addConstructionPoint() {
+        /**
+         * 
+         */
         const annotation = editorState.getCurrentAnnotation();
+        if (annotation.isConstructionPointsFull()) {
+            // display message
+            return;
+        }
         const p = await waitForImageSnapClick(
             annotation,
             SnapMode.POINT_TO_LINE,
-            () => editorElements.ctrlKeydown
+            () => this.ctrlKeydown
         );
         if (p === null) return;
 
-        const constructionPoint = new Point(p[0], p[1], COLORS.construction_point);
+        const constructionPoint = new Point(p[0], p[1], COLORS.constructionPoint);
         annotation.addConstructionPoint(constructionPoint);
         renderer.draw();
     },
 
     async addLine() {
+        /**
+         * 
+         */
         const annotation = editorState.getCurrentAnnotation();
+        if (annotation.isLinesFull()) {
+            // display message
+            return;
+        }
         const canvasImage = annotation.canvasImage;
         const p0 =await waitForImageSnapClick(
             annotation,
             SnapMode.LINE_TO_POINT,
-            () => editorElements.ctrlKeydown
+            () => this.ctrlKeydown
         );
         if (p0 === null) return;
         const [imageX0, imageY0] = p0;
@@ -238,7 +327,7 @@ const editorElements = {
         const p1 = await waitForImageSnapClick(
             annotation,
             SnapMode.LINE_TO_POINT,
-            () => editorElements.ctrlKeydown
+            () => this.ctrlKeydown
         );
         renderer.canvasContainer.removeEventListener("mousemove", mousemoveHandler);
 

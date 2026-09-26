@@ -1,6 +1,6 @@
 "use strict";
 
-import { COLORS } from "../config.js";
+import { COLORS, ANNOTATION_LIMITS } from "../config.js";
 import { loadImage, getAnnotation } from "../api.js";
 
 function rgbToRgba(rgb, alpha = 0.3) {
@@ -202,6 +202,11 @@ export class Point {
 
 }
 
+export const Visibility = Object.freeze({
+    VISIBLE: 2,
+    OCCLUDED: 1,
+    ABSENT: 0,
+});
 
 export class Keypoint extends Point{
     constructor(x, y, v, id, color) {
@@ -221,37 +226,37 @@ export class Keypoint extends Point{
     static fromJSON(obj) {
         const keypoint = new Keypoint(obj.x, obj.y, obj.v, obj.id, obj.color);
         keypoint.hide = obj.hide;
-        keypoint.v = obj.v;
-        keypoint.id = obj.id;
         return keypoint;
     }
 }
 
 
-export class Keypoints {
+export class KeypointDetection {
     constructor(classObj) {
         this.classObj = classObj;
         this.ind = 0;
         this.keypoints = [];
-        this.boundingBox;
+        this.boundingBox = null;
     }
 
-    addKeypoint(x, y, v) {
-        // limite...
-        const keypoint = new Keypoint(x, y, v, this.ind, this.classObj.color);
+    isKeypointsFull() {
+        return this.keypoints.length >= ANNOTATION_LIMITS.keypoints;
+    }
+
+    addKeypoint(x, y) {
+        if (this.isKeypointsFull()) return;
+        const keypoint = new Keypoint(x, y, Visibility.VISIBLE, this.ind, this.classObj.color);
         this.keypoints.push(keypoint);
         this.ind++;
-    }
-
-    addBoundingBox(x1, y1, x2, y2) {
-        this.boundingBox = new BoundingBox(x1, y1, x2, y2, this.classObj);
     }
 
     draw(ctx, imageScale, dpr) {
         for (let keypoint of this.keypoints) {
             keypoint.draw(ctx, imageScale, dpr);
         }
-        this.boundingBox.draw(ctx, imageScale, dpr);
+        if (this.boundingBox !== null) {
+            this.boundingBox.draw(ctx, imageScale, dpr);
+        }
     }
 
     toJSON() {
@@ -264,11 +269,15 @@ export class Keypoints {
     }
 
     static fromJSON(obj) {
-        const keypoints = new Keypoints(obj.classObj);
-        keypoints.ind = obj.ind;
-        keypoints.keypoints = obj.keypoints.map(Keypoint.fromJSON);
-        keypoints.boundingBox = BoundingBox.fromJSON(obj.boundingBox)
-        return keypoints;
+        const keypointDetection = new KeypointDetection(obj.classObj);
+        keypointDetection.ind = obj.ind;
+        keypointDetection.keypoints = obj.keypoints.map(Keypoint.fromJSON);
+        if (obj.boundingBox !== null) {
+            keypointDetection.boundingBox = BoundingBox.fromJSON(obj.boundingBox);
+        } else {
+            keypointDetection.boundingBox = null;
+        }
+        return keypointDetection;
     }
 }
 
@@ -356,7 +365,7 @@ export class Annotation {
         this.canvasImage = new CanvasImage(imageId)
 
         this.boundingBoxes = [];
-        this.keypoints = [];
+        this.keypointDetections = [];
         this.constructionPoints = [];
         this.lines = [];
 
@@ -364,23 +373,33 @@ export class Annotation {
         this.canvasDim = null;
     }
 
-    addKeypoints(keypoints) {
-        // limite...
-        this.keypoints.push(keypoints);
+    isBoundingBoxesFull() {
+        return this.boundingBoxes.length >= ANNOTATION_LIMITS.boundingBoxes;
+    }
+    isKeypointDetectionsFull() {
+        return this.keypointDetections.length >= ANNOTATION_LIMITS.keypointDetections;
+    }
+    isConstructionPointsFull() {
+        return this.constructionPoints.length >= ANNOTATION_LIMITS.constructionPoints;
+    }
+    isLinesFull() {
+        return this.lines.length >= ANNOTATION_LIMITS.lines;
     }
 
     addBoundingBox(boundingBox) {
-        // limite...
+        if (this.isBoundingBoxesFull()) return;
         this.boundingBoxes.push(boundingBox);
     }
-
+    addKeypointDetection(keypointDetection) {
+        if (this.isKeypointDetectionsFull()) return;
+        this.keypointDetections.push(keypointDetection);
+    }
     addConstructionPoint(constructionPoint) {
-        // limit...
+        if (this.isConstructionPointsFull()) return;
         this.constructionPoints.push(constructionPoint);
     }
-
     addLine(line) {
-        // limit...
+        if (this.isLinesFull()) return;
         this.lines.push(line);
     }
 
@@ -392,8 +411,8 @@ export class Annotation {
         for (let boundingBox of this.boundingBoxes) {
             boundingBox.draw(uctx, imageScale, dpr);
         }
-        for (let kps of this.keypoints) {
-            kps.draw(uctx, imageScale, dpr);
+        for (let keypointDetection of this.keypointDetections) {
+            keypointDetection.draw(uctx, imageScale, dpr);
         }
         for (let line of this.lines) {
             line.draw(lctx, imageScale, dpr);
@@ -409,7 +428,7 @@ export class Annotation {
             imageIndex: this.imageIndex,
             image: this.canvasImage,
             boundingBoxes: this.boundingBoxes,
-            keypoints: this.keypoints,
+            keypointDetections: this.keypointDetections,
             constructionPoints: this.constructionPoints,
             lines: this.lines,
             canvasDim: this.canvasDim
@@ -433,7 +452,7 @@ export class Annotation {
     fromJSON(obj) {
         this.canvasImage = CanvasImage.fromJSON(obj.image);
         this.boundingBoxes = obj.boundingBoxes.map(BoundingBox.fromJSON);
-        this.keypoints = obj.keypoints.map(Keypoints.fromJSON);
+        this.keypointDetections = obj.keypointDetections.map(KeypointDetection.fromJSON);
         this.constructionPoints = obj.constructionPoints.map(Point.fromJSON);
         this.lines = obj.lines.map(Line.fromJSON);
         this.canvasDim = obj.canvasDim;

@@ -40,6 +40,9 @@ export const renderer = {
     lctx: null,
     canvasMessage: null,
 
+    // ...
+    boundMoveImage: null,
+
     // Page coordinates of the previous mouse position during image movement
     oldPageX: 0,
     oldPageY: 0,
@@ -65,6 +68,7 @@ export const renderer = {
         this.canvasMessage = document.getElementById("canvas-message");
 
         // POSITION CONTROL
+        this.boundMoveImage = (e) => this.moveImage(e);
         this.canvasContainer.addEventListener("mousedown", (e) => {
             if (e.button === 1) {  // middle click
                 this.startMoveImage(ImageMoveMode.MIDDLE_MOUSE, e.pageX, e.pageY);
@@ -161,7 +165,7 @@ export const renderer = {
             this.oldPageX = pageX;
             this.oldPageY = pageY;
             this.imageMoveMode = imageMoveMode;
-            this.canvasContainer.addEventListener("mousemove", this.moveImage); 
+            this.canvasContainer.addEventListener("mousemove", this.boundMoveImage);
         }      
     },
 
@@ -169,14 +173,14 @@ export const renderer = {
         /**
          * Moves the image according to the mouse movement.
          */
-        const deltaX = e.pageX - renderer.oldPageX;
-        const deltaY = e.pageY - renderer.oldPageY;
+        const deltaX = e.pageX - this.oldPageX;
+        const deltaY = e.pageY - this.oldPageY;
         const annotation = editorState.getCurrentAnnotation();
-        annotation.canvasImage.x += deltaX * renderer.dpr;
-        annotation.canvasImage.y += deltaY * renderer.dpr;
-        renderer.oldPageX = e.pageX;
-        renderer.oldPageY = e.pageY;
-        renderer.draw();
+        annotation.canvasImage.x += deltaX * this.dpr;
+        annotation.canvasImage.y += deltaY * this.dpr;
+        this.oldPageX = e.pageX;
+        this.oldPageY = e.pageY;
+        this.draw();
     },
 
     stopMoveImage(imageMoveMode) {
@@ -185,7 +189,7 @@ export const renderer = {
          */
         if (this.imageMoveMode === imageMoveMode) {
             this.imageMoveMode = ImageMoveMode.NONE;
-            this.canvasContainer.removeEventListener("mousemove", this.moveImage);
+            this.canvasContainer.removeEventListener("mousemove", this.boundMoveImage);
         }
     },
 
@@ -194,8 +198,8 @@ export const renderer = {
         const annotation = editorState.getCurrentAnnotation();
         const canvasImage = annotation.canvasImage;
 
-        const [canvasX, canvasY] = renderer.pagePosToCanvasPos(pageX, pageY);
-        const [imageX, imageY]  = renderer.canvasPosToImagePos(canvasX, canvasY, canvasImage, true);
+        const [canvasX, canvasY] = this.pagePosToCanvasPos(pageX, pageY);
+        const [imageX, imageY]  = this.canvasPosToImagePos(canvasX, canvasY, canvasImage, true);
 
         if (direction === ZoomDirection.IN) {
            canvasImage.scale *= zoomFactor;
@@ -211,7 +215,7 @@ export const renderer = {
         canvasImage.x = canvasX - (imageX * canvasImage.scale);
         canvasImage.y = canvasY - (imageY * canvasImage.scale);
 
-        renderer.draw();
+        this.draw();
     },
 
     clearCanvas() {
@@ -230,8 +234,8 @@ export const renderer = {
             annotation.state === LoadState.LOADED &&
             canvasImage.state === LoadState.LOADED
         ) {
-            const newWidth = renderer.lowerCanvas.width;
-            const newHeight = renderer.lowerCanvas.height;
+            const newWidth = this.lowerCanvas.width;
+            const newHeight = this.lowerCanvas.height;
             if (annotation.canvasDim === null) {
                 // The image is being drawn for the first time
                 canvasImage.resetPositionAndScale(newWidth, newHeight);
