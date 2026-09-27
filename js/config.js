@@ -28,6 +28,7 @@ export const COLORS = {
     highlight: "#ffff00",
     constructionPoint: "#969696",
     line: "#f08c00",
+    textBorderColor: "#000000"
 };
 
 export const ANNOTATION_LIMITS = {

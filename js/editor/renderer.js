@@ -45,6 +45,7 @@ export const renderer = {
     boundStopMoveImage: null,
     boundMoveImage: null,
     boundZoomImage: null,
+    boundShowAnnotationNames: null,
 
     // Page coordinates of the previous mouse position during image movement
     oldPageX: 0,
@@ -102,6 +103,9 @@ export const renderer = {
         
         // RESIZE
         window.addEventListener("resize", () => this.resize());
+
+        // SHOW ANNOTATION NAMES
+        this.boundShowAnnotationNames = (e) => this.showAnnotationNames(e);
     },
 
 
@@ -129,11 +133,13 @@ export const renderer = {
             this.canvasContainer.addEventListener("mousedown", this.boundStartMoveImage);
             document.addEventListener("mouseup", this.boundStopMoveImage)
             this.canvasContainer.addEventListener("wheel", this.boundZoomImage, {passive: false});
+            this.canvasContainer.addEventListener("mousemove", this.boundShowAnnotationNames);
         } else {
             this.canvasContainer.removeEventListener("mousedown", this.boundStartMoveImage);
             document.removeEventListener("mouseup", this.boundStopMoveImage)
             this.canvasContainer.removeEventListener("mousemove", this.boundMoveImage);
             this.canvasContainer.removeEventListener("wheel", this.boundZoomImage);
+            this.canvasContainer.removeEventListener("mousemove", this.boundShowAnnotationNames);
         }
     },
 
@@ -321,4 +327,45 @@ export const renderer = {
         this.draw();
     },
 
+    showAnnotationNames(e) {
+        const annotation = editorState.getCurrentAnnotation();
+        const canvasImage = annotation.canvasImage;
+        const [canvasX, canvasY] = this.pagePosToCanvasPos(e.pageX, e.pageY);
+        const imageCoordinates = this.canvasPosToImagePos(canvasX, canvasY, canvasImage);
+        if (imageCoordinates === null) return;
+
+        const [imageX, imageY] = imageCoordinates;
+        
+        for (const boundingBox of annotation.boundingBoxes) {
+            const result = boundingBox.isClose(imageX, imageY, canvasImage.scale, this.dpr);
+            if (result !== null) {
+                boundingBox.showName = true;
+            } else {
+                boundingBox.showName = false;
+            }
+            renderer.draw();
+        }
+
+        for (const keypointDetection of annotation.keypointDetections) {
+            const boundingBox = keypointDetection.boundingBox;
+            if (boundingBox !== null) {
+                const result = boundingBox.isClose(imageX, imageY, canvasImage.scale, this.dpr);
+                if (result !== null) {
+                    boundingBox.showName = true;
+                } else {
+                    boundingBox.showName = false;
+                }
+                renderer.draw();
+            }
+            for (const keypoint of keypointDetection.keypoints) {
+                const result = keypoint.isClose(imageX, imageY, canvasImage.scale, this.dpr);
+                if (result !== null) {
+                    keypoint.showName = true;
+                } else {
+                    keypoint.showName = false;
+                }
+                renderer.draw();
+            }
+        }
+    }
 };

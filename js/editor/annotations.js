@@ -13,6 +13,10 @@ function rgbToRgba(rgb, alpha = 0.3) {
 }
 */
 
+function normalize(value, imageScale, dpr) {
+    return value * dpr / imageScale;
+}
+
 export function hexToRgba(hex, alpha = 0.3) {
     /*
     Converts a hex color to an rgba one, with a given alpha value
@@ -26,7 +30,15 @@ export function hexToRgba(hex, alpha = 0.3) {
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+const LINE_THICKNESS = 3;
+const BOUNDING_BOX_THICKNESS = 3;
+const POINT_RADIUS = 3.5
+const BORDER_POINT_THICKNESS = 0.6;
 
+const INTERACTION_DISTANCE = 50;
+const CLASS_NAME_FONT_SIZE = 18;
+const CLASS_NAME_PADDING = 3;
+const CLASS_NAME_BORDER_WIDTH = 3;
 
 export class Line {
     constructor(x1, y1, x2, y2, color) {
@@ -45,7 +57,7 @@ export class Line {
         ctx.beginPath();
         ctx.moveTo(this.x1, this.y1);
         ctx.lineTo(this.x2, this.y2);
-        ctx.lineWidth = 2 * dpr / imageScale;
+        ctx.lineWidth = normalize(LINE_THICKNESS, imageScale, dpr);
         ctx.strokeStyle = this.highlight ? COLORS.highlight : this.color;
         ctx.stroke();
         ctx.restore();
@@ -69,7 +81,7 @@ export class Line {
     }
 
     isClose(x, y, imageScale, dpr) {
-        const SNAP_DISTANCE = 50 * dpr / imageScale;
+        const scaledInteractionDistance  = normalize(INTERACTION_DISTANCE, imageScale, dpr);
 
         const candidates = [
             [this.x1, this.y1],
@@ -95,7 +107,7 @@ export class Line {
                 closestPoint = point;
             }
         }
-        if (closestDistance <= SNAP_DISTANCE) {
+        if (closestDistance <= scaledInteractionDistance ) {
             return [closestDistance, closestPoint];
         }
         return null;
@@ -113,6 +125,7 @@ export class BoundingBox {
         this.classObj = classObj;
         this.highlight = false;
         this.hide = false;
+        this.showName = false;
     }
 
     draw(ctx, imageScale, dpr) {
@@ -129,12 +142,28 @@ export class BoundingBox {
         );
 
         ctx.strokeStyle = this.classObj.color;
-        ctx.lineWidth = 2 * dpr / imageScale;
+        ctx.lineWidth = normalize(BOUNDING_BOX_THICKNESS, imageScale, dpr);
 
         ctx.stroke();
         if (this.highlight) {
             ctx.fillStyle = hexToRgba(this.classObj.color);
             ctx.fill();
+        }
+
+        if (this.showName) {
+            const fontSize = normalize(CLASS_NAME_FONT_SIZE, imageScale, dpr);
+            const radius = normalize(BOUNDING_BOX_THICKNESS, imageScale, dpr);
+            const padding = normalize(CLASS_NAME_PADDING, imageScale, dpr);
+            const x = -radius;
+            const y = -radius - padding;
+
+            ctx.font = `${fontSize}px sans-serif`;
+            ctx.textBaseline = "bottom";
+            ctx.strokeStyle = COLORS.textBorderColor;
+            ctx.lineWidth = normalize(CLASS_NAME_BORDER_WIDTH, imageScale, dpr);
+            ctx.strokeText(this.classObj.name, x, y);
+            ctx.fillStyle = this.classObj.color;
+            ctx.fillText(this.classObj.name, x, y);
         }
 
         ctx.restore();
@@ -153,6 +182,33 @@ export class BoundingBox {
         const box = new BoundingBox(obj.x1, obj.y1, obj.x2, obj.y2, obj.classObj);
         box.hide = obj.hide;
         return box;
+    }
+
+    isClose(x, y, imageScale, dpr) {
+        const lines = [
+            new Line(this.x1, this.y1, this.x2, this.y1),
+            new Line(this.x2, this.y1, this.x2, this.y2),
+            new Line(this.x2, this.y2, this.x1, this.y2),
+            new Line(this.x1, this.y2, this.x1, this.y1)
+        ]
+
+        let closestPoint = null;
+        let closestDistance = Infinity;
+
+        for (const line of lines) {
+            const result = line.isClose(x, y, imageScale, dpr);
+
+            if (result !== null && result[0] < closestDistance) {
+                closestDistance = result[0];
+                closestPoint = result[1];
+            }
+        }
+
+        if (closestPoint !== null) {
+            return [closestDistance, closestPoint];
+        }
+
+        return null;
     }
 }
 
@@ -175,12 +231,12 @@ export class Point {
         // circle
         ctx.fillStyle = this.highlight ? COLORS.highlight : this.color;
         ctx.beginPath();
-        ctx.arc(0, 0, 3.5 * dpr / imageScale, 0, 2*Math.PI);
+        ctx.arc(0, 0, normalize(POINT_RADIUS, imageScale, dpr), 0, 2*Math.PI);
         ctx.fill();
 
         // border
         ctx.strokeStyle = "black";
-        ctx.lineWidth = 0.5 * dpr / imageScale;
+        ctx.lineWidth = normalize(BORDER_POINT_THICKNESS, imageScale, dpr);
         ctx.stroke();
 
         ctx.restore();
@@ -202,12 +258,12 @@ export class Point {
     }
 
     isClose(x, y, imageScale, dpr) {
-        const SNAP_DISTANCE = 50 * dpr / imageScale;
+        const scaledInteractionDistance = normalize(INTERACTION_DISTANCE, imageScale, dpr);
         const distance = Math.hypot(
             x - this.x,
             y - this.y
         );
-        if (distance <= SNAP_DISTANCE) {
+        if (distance <= scaledInteractionDistance) {
             return [distance, [this.x, this.y]];
         }
         return null;
@@ -222,24 +278,55 @@ export const Visibility = Object.freeze({
 });
 
 export class Keypoint extends Point{
-    constructor(x, y, v, id, color) {
-        super(x, y, color);
+    constructor(x, y, v, id, classObj) {
+        super(x, y, classObj.color);
         this.v = v;
         this.id = id;
+        this.classObj = classObj;
+        this.showName = false;
     }
 
     toJSON() {
         return {
             ...super.toJSON(),
             v: this.v,
-            id: this.id
+            id: this.id,
+            classObj: this.classObj
         };
     }
 
     static fromJSON(obj) {
-        const keypoint = new Keypoint(obj.x, obj.y, obj.v, obj.id, obj.color);
+        const keypoint = new Keypoint(obj.x, obj.y, obj.v, obj.id, obj.classObj);
         keypoint.hide = obj.hide;
         return keypoint;
+    }
+
+    changeClass(classObj) {
+        this.classObj = classObj;
+        this.color = classObj.color;
+    }
+
+    draw(ctx, imageScale, dpr) {
+        super.draw(ctx, imageScale, dpr);
+       
+        if (this.showName) {
+            ctx.save();
+            const fontSize = normalize(CLASS_NAME_FONT_SIZE, imageScale, dpr);
+            const radius = normalize(POINT_RADIUS, imageScale, dpr);
+            const padding = normalize(CLASS_NAME_PADDING, imageScale, dpr);
+            const x = this.x - radius - padding;
+            const y = this.y - radius - padding;
+
+            ctx.font = `${fontSize}px sans-serif`;
+            ctx.textBaseline = "bottom";
+            ctx.strokeStyle = COLORS.textBorderColor;
+            ctx.lineWidth = normalize(CLASS_NAME_BORDER_WIDTH, imageScale, dpr);
+            const text = `${this.classObj.name} id:${this.id}`;
+            ctx.strokeText(text, x, y);
+            ctx.fillStyle = this.classObj.color;
+            ctx.fillText(text, x, y);
+            ctx.restore();
+        }
     }
 }
 
@@ -257,6 +344,9 @@ export class KeypointDetection {
 
     changeClass(classObj) {
         this.classObj = classObj;
+        for (const keypoint of this.keypoints) {
+            keypoint.changeClass(classObj);
+        }
         if (this.boundingBox !== null) {
             this.boundingBox.classObj = classObj;
         }
@@ -265,16 +355,16 @@ export class KeypointDetection {
     addKeypoint(x, y) {
         if (this.isKeypointsFull()) return;
         const id = this.keypoints.length;
-        const keypoint = new Keypoint(x, y, Visibility.VISIBLE, id, this.classObj.color);
+        const keypoint = new Keypoint(x, y, Visibility.VISIBLE, id, this.classObj);
         this.keypoints.push(keypoint);
     }
 
     draw(ctx, imageScale, dpr) {
-        for (let keypoint of this.keypoints) {
-            keypoint.draw(ctx, imageScale, dpr);
-        }
         if (this.boundingBox !== null) {
             this.boundingBox.draw(ctx, imageScale, dpr);
+        }
+        for (let keypoint of this.keypoints) {
+            keypoint.draw(ctx, imageScale, dpr);
         }
     }
 
