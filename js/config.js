@@ -2,8 +2,8 @@
 
 // Class limits
 export const MAX_CLASSES = 20;
-export const MIN_ID = 0;
-export const MAX_ID = 19;
+export const MIN_CLASS_ID = 0;
+export const MAX_CLASS_ID = 19;
 
 
 // Regular Expressions for validation
@@ -24,17 +24,20 @@ export const WORK_NAME_PATTERN = /^[\w\-]{1,30}$/;
 export const CLASS_NAME_PATTERN = /^[\w\-]{1,10}$/;
 
 
+
+// COLORS
 export const COLORS = {
-    highlight: "#ffff00",
-    constructionPoint: "#969696",
-    line: "#f08c00",
     textBorderColor: "#000000"
 };
 
-export const ANNOTATION_LIMITS = {
-    boundingBoxes: 5,
-    keypointDetections: 5,
-    keypoints: 5,
-    constructionPoints: 5,
-    lines: 5
-}
+// ANNOTATIONS LIMITS
+export const MAX_BOUNDING_BOXES = 5;
+
+// DRAWING MEASUREMENTS
+export const DRAWING_MEASUREMENTS = {
+    boundingBoxLineWidth: 3,
+    fontSize: 18,
+    textPadding: 3,
+    textBorderWidth: 3,
+};
+export const INTERACTION_DISTANCE = 50;

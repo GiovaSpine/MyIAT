@@ -23,8 +23,8 @@ function addNewClass() {
     const classId = document.createElement("input");
     classId.type = "number";
     classId.name = `classes[${n}][id]`;
-    classId.min = config.MIN_ID;
-    classId.max = config.MAX_ID;
+    classId.min = config.MIN_CLASS_ID;
+    classId.max = config.MAX_CLASS_ID;
     classId.placeholder = "Id";
 
     const className = document.createElement("input");

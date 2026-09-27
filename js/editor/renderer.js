@@ -59,7 +59,7 @@ export const renderer = {
     MAX_IMAGE_SCALE: 10,
 
     // ...
-    temporaryDraw: null,
+    temporaryBoundingBox: null,
 
 
     init() {
@@ -289,8 +289,8 @@ export const renderer = {
                 this.dpr
             );
 
-            if (this.temporaryDraw) {
-                this.temporaryDraw.draw(this.uctx, canvasImage.scale, this.dpr);
+            if (this.temporaryBoundingBox) {
+                this.temporaryBoundingBox.draw(this.uctx, this.lctx, canvasImage.scale, this.dpr);
             }
 
             this.uctx.restore();
@@ -335,37 +335,20 @@ export const renderer = {
         if (imageCoordinates === null) return;
 
         const [imageX, imageY] = imageCoordinates;
-        
-        for (const boundingBox of annotation.boundingBoxes) {
-            const result = boundingBox.isClose(imageX, imageY, canvasImage.scale, this.dpr);
-            if (result !== null) {
-                boundingBox.showName = true;
-            } else {
-                boundingBox.showName = false;
-            }
-            renderer.draw();
-        }
 
-        for (const keypointDetection of annotation.keypointDetections) {
-            const boundingBox = keypointDetection.boundingBox;
-            if (boundingBox !== null) {
-                const result = boundingBox.isClose(imageX, imageY, canvasImage.scale, this.dpr);
-                if (result !== null) {
-                    boundingBox.showName = true;
-                } else {
-                    boundingBox.showName = false;
-                }
-                renderer.draw();
-            }
-            for (const keypoint of keypointDetection.keypoints) {
-                const result = keypoint.isClose(imageX, imageY, canvasImage.scale, this.dpr);
-                if (result !== null) {
-                    keypoint.showName = true;
-                } else {
-                    keypoint.showName = false;
-                }
-                renderer.draw();
+        // To avoid confusion only one bounding box can be highlighted: the most recent
+        let alreadyHighlighting = false;
+        for (let i = annotation.boundingBoxes.length - 1; i >= 0; i--) {
+            const boundingBox = annotation.boundingBoxes[i];
+            const result = boundingBox.isClose(imageX, imageY, canvasImage.scale, this.dpr);
+            if (result && !alreadyHighlighting) {
+                boundingBox.highlight = true;
+                alreadyHighlighting = true;
+            } else {
+                boundingBox.highlight = false;
             }
         }
+        renderer.draw();
+
     }
 };

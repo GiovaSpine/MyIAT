@@ -42,8 +42,8 @@ function validateClasses($input) {
         $classId = (int)$class["id"];
 
         // Check that the ID is within the allowed range.
-        if ($classId < MIN_ID || $classId > MAX_ID) {
-            return [false, "Class ID must be between " . MIN_ID . " and " . MAX_ID . "."];
+        if ($classId < MIN_CLASS_ID || $classId > MAX_CLASS_ID) {
+            return [false, "Class ID must be between " . MIN_CLASS_ID . " and " . MAX_CLASS_ID . "."];
         }
 
         if (!is_string($class["name"])) {

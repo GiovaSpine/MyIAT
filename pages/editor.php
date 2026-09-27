@@ -112,14 +112,8 @@ if (!isset($_SESSION["currently_working_on"])) {
                         <button type="button" id="add-bounding-box">
                             <img src="../images/icons/bounding-box.svg" alt="Add Bounding Box">
                         </button>
-                        <button type="button" id="add-keypoint-detection">
-                            <img src="../images/icons/keypoint-detection.svg" alt="Add Keypoint Detection">
-                        </button>
-                        <button type="button" id="add-construction-point">
-                            <img src="../images/icons/construction-point.svg" alt="Add Construction Point">
-                        </button>
-                        <button type="button" id="add-line">
-                            <img src="../images/icons/line.svg" alt="Add Line">
+                        <button type="button" id="edit-bounding-box">
+                            <img src="../images/icons/edit-bounding-box.svg" alt="Edit Bounding Box">
                         </button>
                     </div>
 

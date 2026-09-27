@@ -14,8 +14,8 @@ define("MAX_WORKS", 50);
 
 // Class limits
 define("MAX_CLASSES", 20);
-define("MIN_ID", 0);
-define("MAX_ID", 20);
+define("MIN_CLASS_ID", 0);
+define("MAX_CLASS_ID", 20);
 
 
 // Image limits
