@@ -3,16 +3,29 @@
 import { COLORS, ANNOTATION_LIMITS } from "../config.js";
 import { loadImage, getAnnotation } from "../api.js";
 
+/*
 function rgbToRgba(rgb, alpha = 0.3) {
-    /*
-    Converts a rgb color to a rgba one, with a given alpha value
-    */
     const matches = rgb.match(/\d+/g);
     if (!matches) return rgb;
     
     const [r, g, b] = matches.map(Number);
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
+*/
+
+export function hexToRgba(hex, alpha = 0.3) {
+    /*
+    Converts a hex color to an rgba one, with a given alpha value
+    */
+    const value = hex.replace("#", "");
+
+    const r = parseInt(value.slice(0, 2), 16);
+    const g = parseInt(value.slice(2, 4), 16);
+    const b = parseInt(value.slice(4, 6), 16);
+
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 
 
 export class Line {
@@ -120,7 +133,7 @@ export class BoundingBox {
 
         ctx.stroke();
         if (this.highlight) {
-            ctx.fillStyle = rgbToRgba(this.classObj.color);
+            ctx.fillStyle = hexToRgba(this.classObj.color);
             ctx.fill();
         }
 
@@ -234,7 +247,6 @@ export class Keypoint extends Point{
 export class KeypointDetection {
     constructor(classObj) {
         this.classObj = classObj;
-        this.ind = 0;
         this.keypoints = [];
         this.boundingBox = null;
     }
@@ -243,11 +255,18 @@ export class KeypointDetection {
         return this.keypoints.length >= ANNOTATION_LIMITS.keypoints;
     }
 
+    changeClass(classObj) {
+        this.classObj = classObj;
+        if (this.boundingBox !== null) {
+            this.boundingBox.classObj = classObj;
+        }
+    }
+
     addKeypoint(x, y) {
         if (this.isKeypointsFull()) return;
-        const keypoint = new Keypoint(x, y, Visibility.VISIBLE, this.ind, this.classObj.color);
+        const id = this.keypoints.length;
+        const keypoint = new Keypoint(x, y, Visibility.VISIBLE, id, this.classObj.color);
         this.keypoints.push(keypoint);
-        this.ind++;
     }
 
     draw(ctx, imageScale, dpr) {
@@ -262,7 +281,6 @@ export class KeypointDetection {
     toJSON() {
         return {
             classObj: this.classObj,
-            ind: this.ind,
             keypoints: this.keypoints,
             boundingBox: this.boundingBox,
         };
@@ -270,7 +288,6 @@ export class KeypointDetection {
 
     static fromJSON(obj) {
         const keypointDetection = new KeypointDetection(obj.classObj);
-        keypointDetection.ind = obj.ind;
         keypointDetection.keypoints = obj.keypoints.map(Keypoint.fromJSON);
         if (obj.boundingBox !== null) {
             keypointDetection.boundingBox = BoundingBox.fromJSON(obj.boundingBox);

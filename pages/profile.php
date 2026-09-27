@@ -53,7 +53,7 @@ try {
                 <p><strong>Account creation date:</strong> <?= htmlspecialchars($user["creation_date"]) ?></p>
             <?php endif; ?>
 
-            <form method="post" action="../api/logout.php">
+            <form method="post" action="./logout.php">
                 <button type="submit">Logout</button>
             </form>
         </main>

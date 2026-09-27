@@ -5,6 +5,7 @@ import { BoundingBox, KeypointDetection, Line, LoadState, Point } from "./annota
 import { editorState } from "./editor-state.js";
 import { renderer, ImageMoveMode, ZoomDirection, ZoomFactor } from "./renderer.js";
 import { waitForClick, cancelWaitForClick, waitForImageClick, waitForImageSnapClick, SnapMode } from "./editor-input.js";
+import { createAnnotationList } from "./annotation-list.js";
 
 
 function onDataLoadComplete(annotation) {
@@ -23,6 +24,7 @@ function onDataLoadComplete(annotation) {
         } else {
             editorElements.setButtonsEnabled(true);
             renderer.setInputEnabled(true);
+            editorElements.createAnnotationList();
         }
 
         renderer.draw();
@@ -37,6 +39,7 @@ function onDataLoadComplete(annotation) {
 const editorElements = {
     imageIndex: null,
     imageName: null,
+    annotationList: null,
 
     chosenClass: null,
 
@@ -58,6 +61,8 @@ const editorElements = {
 
         this.imageName = document.getElementById("image-name");
         this.imageName.textContent = editorState.getCurrentImageName();
+
+        this.annotationList = document.getElementById("annotation-list");
 
         document.getElementById("image-count").textContent += editorState.work.number_of_images;
 
@@ -179,6 +184,7 @@ const editorElements = {
 
         this.imageIndex.value = editorState.currentImageIndex + 1;
         this.imageName.textContent = editorState.getCurrentImageName();
+        this.createAnnotationList();
     },
 
     async move() {
@@ -209,23 +215,27 @@ const editorElements = {
         }
     },
 
-    async createBoundingBox(canvasImage) {
+    async createBoundingBox(canvasImage, classObj=null) {
         /**
          * 
          */
         const p0 = await waitForImageClick(canvasImage);
         if (p0 === null) return null;
+
+        // Block the class at the first click
+        const classSelected = classObj ?? this.chosenClass;
         const [imageX0, imageY0] = p0;
 
         function mousemoveHandler(e) {
             const [canvasX, canvasY] = renderer.pagePosToCanvasPos(e.pageX, e.pageY);
             const imageCoordinates = renderer.canvasPosToImagePos(canvasX, canvasY, canvasImage);
             if (imageCoordinates === null) return null;
+            const [imageX1, imageY1] = imageCoordinates;
 
             const boundingBox = new BoundingBox(
                 imageX0, imageY0,
-                imageCoordinates[0], imageCoordinates[1],
-                editorElements.chosenClass
+                imageX1, imageY1,
+                classSelected
             );
             boundingBox.highlight = true;
             renderer.temporaryDraw = boundingBox;
@@ -245,7 +255,7 @@ const editorElements = {
         const boundingBox = new BoundingBox(
             imageX0, imageY0,
             imageX1, imageY1,
-            editorElements.chosenClass
+            classSelected
         );
 
         return boundingBox;
@@ -277,7 +287,20 @@ const editorElements = {
             // display message
             return;
         }
+
+        // The first click has to be isolated, because keypointDetection has to be registerd
+        // and the class has to be chosen
+        const p = await waitForImageSnapClick(
+            annotation,
+            SnapMode.POINT_TO_LINE,
+            () => this.ctrlKeydown
+        );
+        if (p === null) return;
+
         const keypointDetection = new KeypointDetection(this.chosenClass);
+        keypointDetection.addKeypoint(p[0], p[1]);
+        annotation.addKeypointDetection(keypointDetection);
+
         while (true) {
             if (keypointDetection.isKeypointsFull()) {
                 // display message
@@ -291,21 +314,17 @@ const editorElements = {
             if (p === null) break;
 
             keypointDetection.addKeypoint(p[0], p[1]);
-            if (keypointDetection.keypoints.length === 1) {
-                // At least a keypoint was inserted: register the new KeypointDetection
-                annotation.addKeypointDetection(keypointDetection);
-            }
             renderer.draw();
         }
-        if (keypointDetection.keypoints.length === 0) return;
 
-        const boundingBox = await this.createBoundingBox(annotation.canvasImage);
+        const boundingBox = await this.createBoundingBox(
+            annotation.canvasImage,
+            keypointDetection.classObj
+        );
         if (boundingBox !== null) {
             keypointDetection.boundingBox = boundingBox;
             renderer.draw();
         }
-
-        console.log(annotation);
     },
 
     async addConstructionPoint() {
@@ -383,8 +402,12 @@ const editorElements = {
 
         annotation.addLine(line);
         renderer.draw();
-    }
+    },
 
+    createAnnotationList() {
+        const annotation = editorState.getCurrentAnnotation();
+        createAnnotationList(this.annotationList, annotation, editorState.work.classes);
+    }
 }
 
 

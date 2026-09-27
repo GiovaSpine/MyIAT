@@ -69,10 +69,16 @@ if (!isset($_SESSION["currently_working_on"])) {
 
             <?php if (!$workConflict) { ?>
                 <div id="editor-topbar">
-                    <div id="left-buttons">
-                        <form method="post" action="quit-work.php" id="quit-form">
-                            <button type="submit" id="quit-btn">Quit</button>
-                        </form>
+                    <div id="left-topbar-buttons">
+                        <button type="button" id="quit">
+                            <img src="../images/icons/quit.svg" alt="Quit">
+                            <span>Quit</span>
+                        </button>
+
+                        <button type="button" id="save">
+                            <img src="../images/icons/save.svg" alt="Save">
+                            <span>Save</span>
+                        </button>
                     </div>
                     
 
@@ -95,30 +101,25 @@ if (!isset($_SESSION["currently_working_on"])) {
                 <div id="editor-main">
                     <div id="left-toolbar">
                         <button type="button" id="move">
-                            <img src="../images/move.png" alt="Move">
+                            <img src="../images/icons/move.svg" alt="Move">
                         </button>
                         <button type="button" id="zoom-in">
-                            <img src="../images/zoom-in.png" alt="Zoom In">
+                            <img src="../images/icons/zoom-in.svg" alt="Zoom In">
                         </button>
                         <button type="button" id="zoom-out">
-                            <img src="../images/zoom-out.png" alt="Zoom Out">
+                            <img src="../images/icons/zoom-out.svg" alt="Zoom Out">
                         </button>
-                        <div id="class-menu">
-                            <label for="class-select">Class</label>
-                            <select id="class-select">
-                            </select>
-                        </div>
                         <button type="button" id="add-bounding-box">
-                            <img src="../images/add-bounding-box.png" alt="Add Bounding Box">
+                            <img src="../images/icons/bounding-box.svg" alt="Add Bounding Box">
                         </button>
                         <button type="button" id="add-keypoint-detection">
-                            <img src="../images/add-keypoint-detection.png" alt="Add Keypoint Detection">
+                            <img src="../images/icons/keypoint-detection.svg" alt="Add Keypoint Detection">
                         </button>
                         <button type="button" id="add-construction-point">
-                            <img src="../images/add-construction-point.png" alt="Add Construction Point">
+                            <img src="../images/icons/construction-point.svg" alt="Add Construction Point">
                         </button>
                         <button type="button" id="add-line">
-                            <img src="../images/add-line.png" alt="Add Line">
+                            <img src="../images/icons/line.svg" alt="Add Line">
                         </button>
                     </div>
 
@@ -128,8 +129,16 @@ if (!isset($_SESSION["currently_working_on"])) {
                         <p id="canvas-message" class="hide"></p>
                     </div>
 
-                    <div id="right-panel">
-                        <!-- lista classi, lista annotazioni della slide corrente, ecc. -->
+                    <div id="right-column">
+                        <div id="right-column-message">
+                        </div>
+                        <div id="class-menu">
+                            <label for="class-select">Class</label>
+                            <select id="class-select">
+                            </select>
+                        </div>
+                        <div id="annotation-list">
+                        </div>
                     </div>
                 </div>
 

@@ -48,33 +48,33 @@ define(
     "Password must be " . PASSWORD_MIN_LENGTH . "-" . PASSWORD_MAX_LENGTH . " characters long."
 );
 
-define('CLASS_NAME_PATTERN', '/^[\w\-]{1,20}$/');
+define('CLASS_NAME_PATTERN', '/^[\w\-]{1,10}$/');
 define('WORK_NAME_PATTERN', '/^[\w\-]{1,30}$/');
 
 define("FILENAME_PATTERN", '/^[\w.\- ]{1,60}$/');
 
 
 define("CLASS_COLORS", [
-    'rgb(255, 99, 71)',
-    'rgb(255, 165, 0)',
-    'rgb(255, 215, 0)',
-    'rgb(173, 255, 47)',
-    'rgb(50, 205, 50)',
-    'rgb(0, 255, 127)',
-    'rgb(0, 255, 255)',
-    'rgb(70, 130, 180)',
-    'rgb(100, 149, 237)',
-    'rgb(138, 43, 226)',
-    'rgb(255, 20, 147)',
-    'rgb(255, 105, 180)',
-    'rgb(255, 69, 0)',
-    'rgb(255, 140, 0)',
-    'rgb(0, 206, 209)',
-    'rgb(0, 191, 255)',
-    'rgb(147, 112, 219)',
-    'rgb(123, 104, 238)',
-    'rgb(255, 182, 193)',
-    'rgb(255, 228, 181)',
+    '#ff6347',
+    '#ffa500',
+    '#ffd700',
+    '#adff2f',
+    '#32cd32',
+    '#00ff7f',
+    '#00ffff',
+    '#4682b4',
+    '#6495ed',
+    '#8a2be2',
+    '#ff1493',
+    '#ff69b4',
+    '#ff4500',
+    '#ff8c00',
+    '#00ced1',
+    '#00bfff',
+    '#9370db',
+    '#7b68ee',
+    '#ffb6c1',
+    '#ffe4b5',
 ]);
 
 ?>

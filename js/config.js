@@ -21,14 +21,14 @@ export const INVALID_PASSWORD_MESSAGE =
     `Password must be ${PASSWORD_MIN_LENGTH}-${PASSWORD_MAX_LENGTH} characters long.`;
 
 export const WORK_NAME_PATTERN = /^[\w\-]{1,30}$/;
-export const CLASS_NAME_PATTERN = /^[\w\-]{1,20}$/;
+export const CLASS_NAME_PATTERN = /^[\w\-]{1,10}$/;
 
 
 export const COLORS = {
-    highlight: "rgb(255, 255, 0)",
-    constructionPoint: "rgb(150, 150, 150)",
-    line: "rgb(240, 140, 0)",
-}
+    highlight: "#ffff00",
+    constructionPoint: "#969696",
+    line: "#f08c00",
+};
 
 export const ANNOTATION_LIMITS = {
     boundingBoxes: 5,
