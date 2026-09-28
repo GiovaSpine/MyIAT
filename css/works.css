@@ -6,41 +6,63 @@ main {
     align-items: center;
 }
 
+#works-content {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: stretch;
+    margin:  0 2rem;
+    gap: 2rem;
+}
+
 #work-creation-form > fieldset {
     display: flex;
     flex-direction: column;
     gap: 1rem;
 }
-
-
 .work-field {
     display: flex;
     flex-direction: column;
 }
 
 
+#work-list-message {
+    display: block;
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 33%;
+    border: 1px solid black;
+}
+
+#work-list {
+    border: 1px solid black;
+    padding: 2rem;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    justify-content: center;
+    align-items: center;
+    overflow-y: auto;
+    max-height: 50rem;
+}
 
 .work-item {
-    width: 250px;
-    padding: 15px;
+    padding: 1rem;
     border: 1px solid #ccc;
-    border-radius: 8px;
-    margin: 10px;
+    border-radius: 0.5rem;
     list-style: none;
+    display: flex;
+    gap: 1rem;
 }
+
 .work-item img {
-    width: 200px;
-    height: 150px;
-    object-fit: cover;
-    display: block;
-    margin-bottom: 10px;
+    width: 40%;
+    min-width: 10rem;
+    height: auto;
+    object-fit: contain;
 }
-.work-item p {
-    margin: 5px 0;
-}
-.work-item button {
-    margin-right: 5px;
-    margin-top: 10px;
-    padding: 6px 12px;
-    cursor: pointer;
+
+.work-info {
+    flex: 1;
 }

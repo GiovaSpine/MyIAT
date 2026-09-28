@@ -48,7 +48,7 @@ define(
     "Password must be " . PASSWORD_MIN_LENGTH . "-" . PASSWORD_MAX_LENGTH . " characters long."
 );
 
-define('CLASS_NAME_PATTERN', '/^[\w\-]{1,10}$/');
+define('CLASS_NAME_PATTERN', '/^[\w\-]{1,15}$/');
 define('WORK_NAME_PATTERN', '/^[\w\-]{1,30}$/');
 
 define("FILENAME_PATTERN", '/^[\w.\- ]{1,60}$/');

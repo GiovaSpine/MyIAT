@@ -20,40 +20,40 @@ $isLoggedIn = isset($_SESSION["user"]);
         <main>
             <h1>Works</h1>
 
-            <!-- The user can create and see their tasks only if they are logged in -->
             <?php if ($isLoggedIn) { ?>
-            
-                <form id="work-creation-form" method="post" enctype="multipart/form-data" action="create-task.php">
-                    <fieldset>
-                        <legend>Create a new work</legend>
+                <div id="works-content">
+                    <!-- The user can create and see their tasks only if they are logged in -->
+                    <form id="work-creation-form" method="post" enctype="multipart/form-data" action="create-task.php">
+                        <fieldset>
+                            <legend>Create a new work</legend>
 
-                        <div class="work-field">
-                            <label for="work-name">Work name:</label>
-                            <input type="text" id="work-name" name="work_name" required>
-                        </div>
+                            <div class="work-field">
+                                <label for="work-name">Work name:</label>
+                                <input type="text" id="work-name" name="work_name" required>
+                            </div>
 
-                        <div class="work-field">
-                            <label>Classes:</label>
-                            <button type="button" id="add-class">Add label</button>
-                            <div id="classes-container"></div>
-                            <p></p>
-                        </div>
+                            <div class="work-field">
+                                <label>Classes:</label>
+                                <button type="button" id="add-class">Add label</button>
+                                <div id="classes-container"></div>
+                                <p></p>
+                            </div>
 
-                        <div class="work-field">
-                            <label for="work-images">Images:</label>
-                            <input type="file" id="work-images" name="work_images[]" accept="image/*" multiple required>
-                        </div>
+                            <div class="work-field">
+                                <label for="work-images">Images:</label>
+                                <input type="file" id="work-images" name="work_images[]" accept="image/*" multiple required>
+                            </div>
 
-                        <button type="submit">Create task</button>
-                    </fieldset>
-                    <p id="work-form-message"></p>
-                </form>
+                            <button type="submit">Create task</button>
+                        </fieldset>
+                        <span id="work-form-message"></span>
+                    </form>
 
-                <div>
-                    <p id="work-list-message"></p>
-                    <ol id="work-list"></ol>
+                    <div id="user-work-section">
+                        <span id="work-list-message"></span>
+                        <ol id="work-list"></ol>
+                    </div>
                 </div>
-                
             <!-- Otherwise they are required to log in -->
             <?php } else { ?>
                 <div class="error-message">

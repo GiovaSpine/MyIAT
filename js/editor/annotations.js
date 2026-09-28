@@ -8,6 +8,17 @@ function normalize(value, imageScale, dpr) {
     return value * dpr / imageScale;
 }
 
+export function darkenHexColor(hex, amount = 0.3) {
+    const value = hex.replace("#", "");
+
+    const r = parseInt(value.slice(0, 2), 16);
+    const g = parseInt(value.slice(2, 4), 16);
+    const b = parseInt(value.slice(4, 6), 16);
+
+    const darken = (channel) => Math.round(channel * (1 - amount));
+
+    return `#${darken(r).toString(16).padStart(2, "0")}${darken(g).toString(16).padStart(2, "0")}${darken(b).toString(16).padStart(2, "0")}`;
+}
 
 function hexToRgba(hex, alpha = 0.3) {
     /*

@@ -102,7 +102,8 @@ export const renderer = {
         });
         
         // RESIZE
-        window.addEventListener("resize", () => this.resize());
+        const observer = new ResizeObserver(() => this.resize());
+        observer.observe(this.canvasContainer);
 
         // SHOW ANNOTATION NAMES
         this.boundShowAnnotationNames = (e) => this.showAnnotationNames(e);

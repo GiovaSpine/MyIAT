@@ -83,19 +83,26 @@ if (!isset($_SESSION["currently_working_on"])) {
                     
 
                     <nav id="navigation-topbar">
-                        <button id="prev-image" type="button">&larr;</button>
+                        <button id="prev-image" type="button">
+                            <img src="../images/icons/left-arrow.svg" alt="&larr;">
+                        </button>
 
                         <input id="image-index" type="number">
 
                         <span id="image-count">/ </span>
 
-                        <button id="next-image" type="button">&rarr;</button>
+                        <button id="next-image" type="button">
+                            <img src="../images/icons/right-arrow.svg" alt="&rarr;">
+                        </button>
 
                         <span id="image-name">
                     </nav>
                     
 
-                    <button type="button" id="reset-view">Reset view</button>
+                    <button type="button" id="reset-view">
+                        <img src="../images/icons/reset-view.svg" alt="Save">
+                        <span>Reset View</span>
+                    </button>
                 </div>
 
                 <div id="editor-main">
@@ -125,6 +132,7 @@ if (!isset($_SESSION["currently_working_on"])) {
 
                     <div id="right-column">
                         <div id="right-column-message">
+                            aaa
                         </div>
                         <div id="class-menu">
                             <label for="class-select">Class</label>

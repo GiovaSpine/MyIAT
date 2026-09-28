@@ -117,6 +117,9 @@ async function createWorkItem(work) {
     image.alt = work.name;
     loadImage(image, work.last_worked_on_image_id);
 
+    const workInfo = document.createElement("div");
+    workInfo.classList.add("work-info");
+
     // Name
     const name = document.createElement("p");
     name.textContent = `Name: ${work.name}`;
@@ -140,6 +143,9 @@ async function createWorkItem(work) {
     const numberOfImages = document.createElement("p");
     numberOfImages.textContent = `Images: ${work.number_of_images}`;
 
+    const workButtons = document.createElement("div");
+    workButtons.classList.add("work-buttons");
+
     // Button to start editing the work
     const startButton = document.createElement("button");
     startButton.textContent = "Edit";
@@ -152,14 +158,18 @@ async function createWorkItem(work) {
     deleteButton.textContent = "Delete";
     deleteButton.addEventListener("click", handleDeleteWork);
 
-    workItem.appendChild(image);
-    workItem.appendChild(name);
-    workItem.appendChild(creationDate);
-    workItem.appendChild(classes);
-    workItem.appendChild(numberOfImages);
-    workItem.appendChild(startButton);
-    workItem.appendChild(deleteButton);
+    workButtons.appendChild(startButton);
+    workButtons.appendChild(deleteButton);
 
+    workInfo.appendChild(name);
+    workInfo.appendChild(creationDate);
+    workInfo.appendChild(classes);
+    workInfo.appendChild(numberOfImages);
+    workInfo.appendChild(workButtons);
+
+    workItem.appendChild(workInfo);
+    workItem.appendChild(image);
+    
     return workItem;
 }
 

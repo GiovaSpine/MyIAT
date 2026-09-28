@@ -20,8 +20,9 @@ export const PASSWORD_PATTERN = /^.{5,64}$/;
 export const INVALID_PASSWORD_MESSAGE =
     `Password must be ${PASSWORD_MIN_LENGTH}-${PASSWORD_MAX_LENGTH} characters long.`;
 
+export const CLASS_NAME_PATTERN = /^[\w\-]{1,15}$/;
 export const WORK_NAME_PATTERN = /^[\w\-]{1,30}$/;
-export const CLASS_NAME_PATTERN = /^[\w\-]{1,10}$/;
+
 
 
 

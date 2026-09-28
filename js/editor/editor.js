@@ -1,6 +1,6 @@
 "use strict";
 
-import { BoundingBox, LoadState } from "./annotations.js";
+import { BoundingBox, darkenHexColor, LoadState } from "./annotations.js";
 import { editorState } from "./editor-state.js";
 import { renderer, ImageMoveMode, ZoomDirection, ZoomFactor } from "./renderer.js";
 import { waitForClick, cancelWaitForClick, waitForImageClick } from "./editor-input.js";
@@ -92,13 +92,30 @@ const editorElements = {
         document.getElementById("reset-view").addEventListener("click", () => renderer.resetView());
 
         this.boundKeydown = (e) => this.keydownHandler(e);
-        this.boundKeyup = (e) => this.keyupHandler(e);
 
-        this.boundMove = () => this.move();
-        this.boundZoomIn = () => this.zoomIn();
-        this.boundZoomOut = () => this.zoomOut();
-        this.boundAddBoundingBox = () => this.addBoundingBox();
-        this.boundEditBoundingBox = () => this.editBoundingBox();
+        this.boundMove = (e) => {
+            this.runLeftButtonAction(() => this.move(), e.currentTarget);
+        }
+        this.boundZoomIn = (e) => {
+            this.runLeftButtonAction(() => this.zoomIn(), e.currentTarget);
+        }
+        this.boundZoomOut = (e) => {
+            this.runLeftButtonAction(() => this.zoomOut(), e.currentTarget);
+        }
+        this.boundAddBoundingBox = (e) => {
+            this.runLeftButtonAction(() => this.addBoundingBox(), e.currentTarget);
+        }
+        this.boundEditBoundingBox = (e) => {
+            this.runLeftButtonAction(() => this.editBoundingBox(), e.currentTarget);
+        }
+    },
+
+    async runLeftButtonAction(action, button) {
+        button.disabled = true;
+        button.classList.add("selected-left-button");
+        await action();
+        button.classList.remove("selected-left-button");
+        button.disabled = false;
     },
 
     keydownHandler(e) {
@@ -261,6 +278,10 @@ const editorElements = {
             const annotationItem = document.createElement("div");
             annotationItem.classList.add("annotation-item");
 
+            annotationItem.style.backgroundColor = boundingBox.classObj.color;
+            annotationItem.style.borderColor = darkenHexColor(boundingBox.classObj.color);
+           
+
             const details = document.createElement("div");
             details.classList.add("annotation-item-details");
             
@@ -274,6 +295,7 @@ const editorElements = {
                 option.textContent = classObject.name;
                 select.appendChild(option);
             }
+            select.value = boundingBox.classObj.id;
             select.addEventListener("change", () => this.changeBoundingBoxClass(boundingBox));
 
             details.appendChild(span);
@@ -285,7 +307,12 @@ const editorElements = {
             const visibilityButton = document.createElement("button");
             const visibilityImage = document.createElement("img");
             visibilityImage.alt = "Visibility";
-            visibilityImage.src = "../images/icons/visibility.svg";
+            if (boundingBox.hide) {
+                visibilityImage.src = "../images/icons/hidden.svg";
+            } else {
+                visibilityImage.src = "../images/icons/visible.svg";
+            }
+            
             visibilityButton.addEventListener("click", () => this.toggleBoundingBoxVisibility(boundingBox));
             visibilityButton.appendChild(visibilityImage);
             
