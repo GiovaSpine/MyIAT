@@ -101,9 +101,13 @@ main {
     transition: background-color 0.15s ease, border-radius 0.15s ease;
 }
 #editor-topbar button:hover,
-#annotation-list button:hover {
+#annotation-list button:not(:disabled):hover {
     background-color: rgba(0, 0, 0, 0.2);
     border-radius: 0.4rem;
+}
+#annotation-list button:disabled {
+    opacity: 0.5;
+    cursor: default;
 }
 
 

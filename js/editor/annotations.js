@@ -2,36 +2,8 @@
 
 import { COLORS, MAX_BOUNDING_BOXES, DRAWING_MEASUREMENTS } from "../config.js";
 import { loadImage, getAnnotation } from "../api.js";
+import { hexToRgba, calculateDistance, normalize } from "../utils.js";
 
-
-function normalize(value, imageScale, dpr) {
-    return value * dpr / imageScale;
-}
-
-export function darkenHexColor(hex, amount = 0.3) {
-    const value = hex.replace("#", "");
-
-    const r = parseInt(value.slice(0, 2), 16);
-    const g = parseInt(value.slice(2, 4), 16);
-    const b = parseInt(value.slice(4, 6), 16);
-
-    const darken = (channel) => Math.round(channel * (1 - amount));
-
-    return `#${darken(r).toString(16).padStart(2, "0")}${darken(g).toString(16).padStart(2, "0")}${darken(b).toString(16).padStart(2, "0")}`;
-}
-
-function hexToRgba(hex, alpha = 0.3) {
-    /*
-    Converts a hex color to an rgba one, with a given alpha value
-    */
-    const value = hex.replace("#", "");
-
-    const r = parseInt(value.slice(0, 2), 16);
-    const g = parseInt(value.slice(2, 4), 16);
-    const b = parseInt(value.slice(4, 6), 16);
-
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
 
 
 export class BoundingBox {
@@ -81,6 +53,7 @@ export class BoundingBox {
                 uctx.strokeStyle = COLORS.textBorderColor;
                 uctx.lineWidth = normalize(DRAWING_MEASUREMENTS.textBorderWidth, imageScale, dpr);
                 const text = `${this.classObj.name} ${this.id}`;
+                
                 uctx.strokeText(text, x, y);
                 uctx.fillStyle = this.classObj.color;
                 uctx.fillText(text, x, y);
@@ -108,7 +81,7 @@ export class BoundingBox {
         return boundingBox;
     }
 
-    isClose(x, y) {
+    isPointInside(x, y) {
         const minX = Math.min(this.x1, this.x2);
         const maxX = Math.max(this.x1, this.x2);
         const minY = Math.min(this.y1, this.y2);
@@ -120,6 +93,29 @@ export class BoundingBox {
             y <= maxY
         );
     }
+
+    getClosestVertex(x, y) {
+        const vertices = [
+            [this.x1, this.y1],
+            [this.x2, this.y1],
+            [this.x2, this.y2],
+            [this.x1, this.y2]
+        ];
+
+        let closestVertex = null;
+        let closestDistance = Infinity;
+
+        for (const vertex of vertices) {
+            const distance = calculateDistance([x, y], vertex);
+            if (distance < closestDistance) {
+                closestDistance = distance;
+                closestVertex = vertex;
+            }
+        }
+        return closestVertex;
+    }
+
+
 }
 
 

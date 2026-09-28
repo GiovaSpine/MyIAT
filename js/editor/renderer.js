@@ -337,19 +337,10 @@ export const renderer = {
 
         const [imageX, imageY] = imageCoordinates;
 
-        // To avoid confusion only one bounding box can be highlighted: the most recent
-        let alreadyHighlighting = false;
-        for (let i = annotation.boundingBoxes.length - 1; i >= 0; i--) {
-            const boundingBox = annotation.boundingBoxes[i];
-            const result = boundingBox.isClose(imageX, imageY, canvasImage.scale, this.dpr);
-            if (result && !alreadyHighlighting) {
-                boundingBox.highlight = true;
-                alreadyHighlighting = true;
-            } else {
-                boundingBox.highlight = false;
-            }
+        for (const boundingBox of annotation.boundingBoxes) {
+            const result = boundingBox.isPointInside(imageX, imageY, canvasImage.scale, this.dpr);
+            boundingBox.highlight = result;
         }
         renderer.draw();
-
     }
 };

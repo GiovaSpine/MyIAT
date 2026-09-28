@@ -1,9 +1,11 @@
 "use strict";
 
-import { BoundingBox, darkenHexColor, LoadState } from "./annotations.js";
+import { BoundingBox, LoadState } from "./annotations.js";
 import { editorState } from "./editor-state.js";
 import { renderer, ImageMoveMode, ZoomDirection, ZoomFactor } from "./renderer.js";
 import { waitForClick, cancelWaitForClick, waitForImageClick } from "./editor-input.js";
+import { calculateDistance, darkenHexColor, normalize } from "../utils.js";
+import { INTERACTION_DISTANCE } from "../config.js";
 
 
 function onDataLoadComplete(annotation) {
@@ -268,7 +270,101 @@ const editorElements = {
     },
 
     async editBoundingBox() {
+        const annotation = editorState.getCurrentAnnotation();
+        const canvasImage = annotation.canvasImage;
 
+        while (true) {
+            let boundingBox;
+            let vertex;
+            while (true) {
+                const p0 = await waitForImageClick(canvasImage);
+                if (p0 === null) return;
+
+                const candidates = [];
+                for (const boundingBox of annotation.boundingBoxes) {
+                    if (boundingBox.hide) continue;
+                    const vertex = boundingBox.getClosestVertex(p0[0], p0[1]);
+                    const distance = calculateDistance(p0, vertex);
+                    if (normalize(distance, canvasImage.scale, renderer.dpr) < INTERACTION_DISTANCE) {
+                        candidates.push([boundingBox, vertex, distance]);
+                    }
+                }
+                if (candidates.length === 0) continue;
+
+                // Classification for the closest bounding box
+                let closestBoundingBox = null
+                let closestVertex = null;
+                let closestDistance = Infinity;
+                for (const [boundingBox, vertex, distance] of candidates) {
+                    if (distance < closestDistance) {
+                        closestBoundingBox = boundingBox;
+                        closestVertex = vertex;
+                        closestDistance = distance;
+                    }
+                }
+                boundingBox = closestBoundingBox;
+                vertex = closestVertex;
+                break;
+            }
+
+            // Now that we know the bounding box we should disable the annotation item buttons
+            this.setBoundingBoxItemInputsEnabled(false, boundingBox.id);
+            boundingBox.hide = true;
+            let newBoundingBox;
+
+            function mousemoveHandler(e) {
+                const [canvasX, canvasY] = renderer.pagePosToCanvasPos(e.pageX, e.pageY);
+                const imageCoordinates = renderer.canvasPosToImagePos(canvasX, canvasY, canvasImage);
+                if (imageCoordinates === null) return;
+
+                const [imageX, imageY] = imageCoordinates;
+                const [x1, y1] = [boundingBox.x1,  boundingBox.y1];
+                const [x2, y2] = [boundingBox.x2, boundingBox.y2];
+
+                if (boundingBox.x1 === vertex[0] && boundingBox.y1 === vertex[1]) {
+                    newBoundingBox = new BoundingBox(imageX, imageY, x2, y2, boundingBox.classObj);
+                } else if (boundingBox.x2 === vertex[0] && boundingBox.y1 === vertex[1]) {
+                    newBoundingBox = new BoundingBox(x1, imageY, imageX, y2, boundingBox.classObj);
+                } else if (boundingBox.x1 === vertex[0] && boundingBox.y2 === vertex[1]) {
+                    newBoundingBox = new BoundingBox(imageX, y1, x2, imageY, boundingBox.classObj);
+                } else {
+                    newBoundingBox = new BoundingBox(imageX, imageY, x1, y1, boundingBox.classObj);
+                }
+                newBoundingBox.highlight = true;
+                renderer.temporaryBoundingBox = newBoundingBox;
+                renderer.draw();
+            }
+
+            renderer.canvasContainer.addEventListener("mousemove", mousemoveHandler);
+            const p1 = await waitForImageClick(canvasImage);
+            renderer.canvasContainer.removeEventListener("mousemove", mousemoveHandler);
+            renderer.temporaryBoundingBox = null;
+            this.setBoundingBoxItemInputsEnabled(true, boundingBox.id);
+            boundingBox.hide = false;
+            if (p1 === null) return;
+
+            boundingBox.x1 = newBoundingBox.x1;
+            boundingBox.y1 = newBoundingBox.y1;
+            boundingBox.x2 = newBoundingBox.x2;
+            boundingBox.y2 = newBoundingBox.y2;
+
+            renderer.draw();
+        }
+        
+    },
+
+    setBoundingBoxItemInputsEnabled(enabled, id) {
+        const select = document.querySelector(`#bounding-box-item-${id} select`)
+        const buttons = document.querySelectorAll(`#bounding-box-item-${id} button`);
+        select.disabled = !enabled;
+        for (const button of buttons) {
+            button.disabled = !enabled;
+        }
+    },
+
+    toggleBoundingBoxVisibility(boundingBox) {
+        boundingBox.hide = !boundingBox.hide;
+        renderer.draw();
     },
 
     createAnnotationList() {
@@ -276,6 +372,7 @@ const editorElements = {
 
         for (const boundingBox of annotation.boundingBoxes) {
             const annotationItem = document.createElement("div");
+            annotationItem.id = `bounding-box-item-${boundingBox.id}`;
             annotationItem.classList.add("annotation-item");
 
             annotationItem.style.backgroundColor = boundingBox.classObj.color;
