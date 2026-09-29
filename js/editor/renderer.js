@@ -42,11 +42,7 @@ export const renderer = {
     canvasMessage: null,
 
     // ...
-    boundStartMoveImage: null,
-    boundStopMoveImage: null,
-    boundMoveImage: null,
-    boundZoomImage: null,
-    boundShowAnnotationNames: null,
+    bound: {},
 
     // Page coordinates of the previous mouse position during image movement
     oldPageX: 0,
@@ -58,7 +54,6 @@ export const renderer = {
     // ...
     temporaryBoundingBox: null,
 
-
     init() {
         this.canvasContainer = document.getElementById("canvas-container");
         this.dpr = window.devicePixelRatio || 1;
@@ -69,20 +64,20 @@ export const renderer = {
         this.canvasMessage = document.getElementById("canvas-message");
 
         // POSITION CONTROL
-        this.boundStartMoveImage = (e) => {
+        this.bound.startMoveImage = (e) => {
             if (e.button === 1) {  // middle click
                 this.startMoveImage(ImageMoveMode.MIDDLE_MOUSE, e.pageX, e.pageY);
             }
         }
-        this.boundStopMoveImage = (e) => {
+        this.bound.stopMoveImage = (e) => {
             if (e.button === 1) {  // middle click
                 this.stopMoveImage(ImageMoveMode.MIDDLE_MOUSE);
             }
         }
-        this.boundMoveImage = (e) => this.moveImage(e);
+        this.bound.moveImage = (e) => this.moveImage(e);
 
         // ZOOM AND SCALE CONTROL
-        this.boundZoomImage =  (e) => {
+        this.bound.zoomImage =  (e) => {
             e.preventDefault();
             if (e.deltaY < 0) {
                 // Scroll up --> zoom IN
@@ -103,9 +98,8 @@ export const renderer = {
         observer.observe(this.canvasContainer);
 
         // SHOW ANNOTATION NAMES
-        this.boundShowAnnotationNames = (e) => this.showAnnotationNames(e);
+        this.bound.showAnnotationNames = (e) => this.showAnnotationNames(e);
     },
-
 
     resize() {
         /*
@@ -128,16 +122,16 @@ export const renderer = {
 
     setInputEnabled(enabled) {
         if (enabled) {
-            this.canvasContainer.addEventListener("mousedown", this.boundStartMoveImage);
-            document.addEventListener("mouseup", this.boundStopMoveImage)
-            this.canvasContainer.addEventListener("wheel", this.boundZoomImage, {passive: false});
-            this.canvasContainer.addEventListener("mousemove", this.boundShowAnnotationNames);
+            this.canvasContainer.addEventListener("mousedown", this.bound.startMoveImage);
+            document.addEventListener("mouseup", this.bound.stopMoveImage)
+            this.canvasContainer.addEventListener("wheel", this.bound.zoomImage, {passive: false});
+            this.canvasContainer.addEventListener("mousemove", this.bound.showAnnotationNames);
         } else {
-            this.canvasContainer.removeEventListener("mousedown", this.boundStartMoveImage);
-            document.removeEventListener("mouseup", this.boundStopMoveImage)
-            this.canvasContainer.removeEventListener("mousemove", this.boundMoveImage);
-            this.canvasContainer.removeEventListener("wheel", this.boundZoomImage);
-            this.canvasContainer.removeEventListener("mousemove", this.boundShowAnnotationNames);
+            this.canvasContainer.removeEventListener("mousedown", this.bound.startMoveImage);
+            document.removeEventListener("mouseup", this.bound.stopMoveImage)
+            this.canvasContainer.removeEventListener("mousemove", this.bound.moveImage);
+            this.canvasContainer.removeEventListener("wheel", this.bound.zoomImage);
+            this.canvasContainer.removeEventListener("mousemove", this.bound.showAnnotationNames);
         }
     },
 
@@ -185,7 +179,7 @@ export const renderer = {
             this.oldPageX = pageX;
             this.oldPageY = pageY;
             this.imageMoveMode = imageMoveMode;
-            this.canvasContainer.addEventListener("mousemove", this.boundMoveImage);
+            this.canvasContainer.addEventListener("mousemove", this.bound.moveImage);
         }      
     },
 
@@ -209,7 +203,7 @@ export const renderer = {
          */
         if (this.imageMoveMode === imageMoveMode) {
             this.imageMoveMode = ImageMoveMode.NONE;
-            this.canvasContainer.removeEventListener("mousemove", this.boundMoveImage);
+            this.canvasContainer.removeEventListener("mousemove", this.bound.moveImage);
         }
     },
 
@@ -237,22 +231,33 @@ export const renderer = {
         this.draw();
     },
 
-    clearCanvas() {
+    showMessage(message) {
+        this.canvasMessage.textContent = message;
+        this.canvasMessage.classList.remove("hide");
+    },
+
+    clearMessage() {
         this.canvasMessage.textContent = "";
         this.canvasMessage.classList.add("hide");
+    },
+
+    clearCanvas() {
+        this.clearMessage();
         this.uctx.clearRect(0, 0, this.upperCanvas.width, this.upperCanvas.height);
         this.lctx.clearRect(0, 0, this.lowerCanvas.width, this.lowerCanvas.height);
     },    
     
     draw() {
-        this.clearCanvas();
         const annotation = editorState.getCurrentAnnotation();
+        if (!annotation) {
+            // In case the ResizeObserver fires before the annotation is ready
+            return
+        }
+        this.clearCanvas();
+        
         const canvasImage = annotation.canvasImage;
 
-        if (
-            annotation.state === LoadState.LOADED &&
-            canvasImage.state === LoadState.LOADED
-        ) {
+        if (annotation.getLoadState() === LoadState.LOADED) {
             const newWidth = this.lowerCanvas.width;
             const newHeight = this.lowerCanvas.height;
             if (annotation.canvasDim === null) {
@@ -265,14 +270,12 @@ export const renderer = {
             ) {
                 // The canvas dimensions changed since the image was last drawn
                 canvasImage.realign(
-                    annotation.canvasDim[0],
-                    annotation.canvasDim[1],
-                    newWidth,
-                    newHeight
+                    annotation.canvasDim[0], annotation.canvasDim[1],
+                    newWidth, newHeight
                 );
                 annotation.canvasDim = [newWidth, newHeight];
             }
-
+            // Apply transformations for easier annotations drawings
             this.uctx.save();
             this.lctx.save();
             this.uctx.translate(canvasImage.x, canvasImage.y);
@@ -280,31 +283,17 @@ export const renderer = {
             this.uctx.scale(canvasImage.scale, canvasImage.scale);
             this.lctx.scale(canvasImage.scale, canvasImage.scale);
             
-            annotation.draw(
-                this.uctx,
-                this.lctx,
-                canvasImage.scale,
-                this.dpr
-            );
-
-            if (this.temporaryBoundingBox) {
+            annotation.draw(this.uctx, this.lctx, canvasImage.scale, this.dpr);
+            if (this.temporaryBoundingBox !== null) {
                 this.temporaryBoundingBox.draw(this.uctx, this.lctx, canvasImage.scale, this.dpr);
             }
 
             this.uctx.restore();
             this.lctx.restore();
-
-        } else if (
-            annotation.state === LoadState.ERROR ||
-            canvasImage.state === LoadState.ERROR
-        ) {
-            // messaggio errore
-            this.canvasMessage.textContent = "Error image";
-            this.canvasMessage.classList.remove("hide");
+        } else if (annotation.getLoadState() === LoadState.ERROR) {
+            this.showMessage("Error image");
         } else {
-            // messaggio caricamento
-            this.canvasMessage.textContent = "Loading...";
-            this.canvasMessage.classList.remove("hide");
+            this.showMessage("Loading...");
         }
         
     },

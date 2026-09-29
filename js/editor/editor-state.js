@@ -32,15 +32,14 @@ export let editorState = {
     annotationWindow: [],
 
     // Callback called when the annotation and its image have finished loading.
-    onDataLoadComplete: null,
+    onLoadComplete: null,
     
     // ...
     annotationsLoading: new Map(),
 
-    init(onDataLoadComplete) {
+    init() {
         if (this.windowSize % 2 === 0) this.windowSize += 1;
         this.half = Math.floor(this.windowSize / 2);
-        this.onDataLoadComplete = onDataLoadComplete;
 
         window.addEventListener("pagehide", () => {
             /*
@@ -52,6 +51,20 @@ export let editorState = {
             }
         });
     },
+
+    toJSON() {
+        return {
+            work: this.work,
+            currentImageIndex: this.currentImageIndex,
+            imagesMetadata: this.imagesMetadata
+        }
+    },
+
+    async fromJSON(obj) {
+        this.work = obj.work;
+        this.currentImageIndex = obj.currentImageIndex;
+        this.imagesMetadata = obj.imagesMetadata;
+    },
     
     async fromServer(workId) {
         this.work = await getWork(workId);
@@ -60,7 +73,6 @@ export let editorState = {
         }
         this.currentImageIndex = parseInt(this.work.last_worked_on_image_index);
         this.imagesMetadata = await getImagesMetadata(workId);
-        await this.jumpToImage(this.currentImageIndex);
     },
 
     mod(n, m) {
@@ -129,7 +141,7 @@ export let editorState = {
                     annotation.loadAnnotation(),
                     annotation.canvasImage.loadImage(),
                 ]).finally(() => {
-                    this.onDataLoadComplete(annotation);
+                    this.onLoadComplete(annotation);
                     this.annotationsLoading.delete(id);
                 });
             }
@@ -147,26 +159,12 @@ export let editorState = {
         await this.jumpToImage(this.currentImageIndex - 1);
     },
 
-    toJSON() {
-        return {
-            work: this.work,
-            currentImageIndex: this.currentImageIndex,
-            imagesMetadata: this.imagesMetadata
-        }
-    },
-
-    async fromJSON(obj) {
-        this.work = obj.work;
-        this.currentImageIndex = obj.currentImageIndex;
-        this.imagesMetadata = obj.imagesMetadata;
-        await this.jumpToImage(this.currentImageIndex);
-    },
-
     getCurrentAnnotation() {
         return this.annotationWindow[this.half];
     },
 
     getCurrentImageName() {
         return this.imagesMetadata[this.currentImageIndex].filename;
-    }
+    },
+
 }

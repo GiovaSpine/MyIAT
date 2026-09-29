@@ -94,7 +94,7 @@ try {
     }
     errorResponse(
         500,
-        "An error occurred while loading the work:" . $work["id"] . " Try again later..."
+        "An error occurred while loading the work: " . $work["id"] . " Try again later..."
     );
 }
 

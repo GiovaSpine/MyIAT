@@ -1,3 +1,4 @@
+"use strict";
 
 import { ImageMoveMode, ZoomDirection, ZoomFactor } from "./renderer.js";
 import { BoundingBox } from "./annotations.js";

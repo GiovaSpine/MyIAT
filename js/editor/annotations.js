@@ -288,4 +288,24 @@ export class Annotation {
 
     }
 
+    getLoadState() {
+        /**
+         * Stato complessivo per annotation e image
+         */
+        if (
+            this.state === LoadState.ERROR ||
+            this.canvasImage.state === LoadState.ERROR
+        ) {
+            return LoadState.ERROR;
+        }
+        if (
+            this.state === LoadState.LOADED &&
+            this.canvasImage.state === LoadState.LOADED
+        ) {
+            return LoadState.LOADED;
+        }
+
+        return LoadState.LOADING;
+    }
+
 }
