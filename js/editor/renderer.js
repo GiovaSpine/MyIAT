@@ -2,6 +2,7 @@
 
 import { editorState } from "./editor-state.js";
 import { LoadState } from "./annotations.js";
+import { MAX_IMAGE_SCALE, MIN_IMAGE_SCALE } from "../config.js";
 
 
 /**
@@ -53,10 +54,6 @@ export const renderer = {
 
     // Currently active image movement mode
     imageMoveMode: ImageMoveMode.NONE,
-
-    // ...
-    MIN_IMAGE_SCALE: 0.1,
-    MAX_IMAGE_SCALE: 10,
 
     // ...
     temporaryBoundingBox: null,
@@ -230,8 +227,8 @@ export const renderer = {
         }
 
         canvasImage.scale = Math.max(
-            this.MIN_IMAGE_SCALE,
-            Math.min(this.MAX_IMAGE_SCALE, canvasImage.scale)
+            MIN_IMAGE_SCALE,
+            Math.min(MAX_IMAGE_SCALE, canvasImage.scale)
         );
 
         canvasImage.x = canvasX - (imageX * canvasImage.scale);

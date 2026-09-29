@@ -23,8 +23,9 @@ export const INVALID_PASSWORD_MESSAGE =
 export const CLASS_NAME_PATTERN = /^[\w\-]{1,15}$/;
 export const WORK_NAME_PATTERN = /^[\w\-]{1,30}$/;
 
-
-
+// RENDERER ZOOM
+export const MIN_IMAGE_SCALE = 0.1;
+export const MAX_IMAGE_SCALE =  10;
 
 // COLORS
 export const COLORS = {
@@ -32,7 +33,7 @@ export const COLORS = {
 };
 
 // ANNOTATIONS LIMITS
-export const MAX_BOUNDING_BOXES = 5;
+export const MAX_BOUNDING_BOXES = 50;
 
 // DRAWING MEASUREMENTS
 export const DRAWING_MEASUREMENTS = {
@@ -41,4 +42,6 @@ export const DRAWING_MEASUREMENTS = {
     textPadding: 3,
     textBorderWidth: 3,
 };
+
+// INTERACTION DISTANCE FOR EDIT
 export const INTERACTION_DISTANCE = 50;

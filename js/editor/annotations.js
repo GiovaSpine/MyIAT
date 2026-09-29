@@ -70,7 +70,7 @@ export class BoundingBox {
             x2: this.x2, y2: this.y2,
             id: this.id,
             classObj: this.classObj,
-            hide: this.hide,
+            hide: this.hide
         };
     }
 
@@ -114,7 +114,6 @@ export class BoundingBox {
         }
         return closestVertex;
     }
-
 
 }
 
@@ -186,12 +185,11 @@ class CanvasImage {
         }
     }
 
-    static fromJSON(obj) {
-        const canvasImage = new CanvasImage(obj.imageId);
-        canvasImage.x = obj.x;
-        canvasImage.y = obj.y;
-        canvasImage.scale = obj.scale;
-        return canvasImage;
+    fromJSON(obj) {
+        this.imageId = obj.imageId;
+        this.x = obj.x;
+        this.y = obj.y;
+        this.scale = obj.scale;
     }
 }
 
@@ -257,7 +255,7 @@ export class Annotation {
     }
 
     fromJSON(obj) {
-        this.canvasImage = CanvasImage.fromJSON(obj.canvasImage);
+        this.canvasImage.fromJSON(obj.canvasImage);
         this.boundingBoxId = obj.boundingBoxId;
         this.boundingBoxes = obj.boundingBoxes.map(BoundingBox.fromJSON);
         this.canvasDim = obj.canvasDim;

@@ -6,6 +6,7 @@ import { renderer, ImageMoveMode, ZoomDirection, ZoomFactor } from "./renderer.j
 import { waitForClick, cancelWaitForClick, waitForImageClick } from "./editor-input.js";
 import { calculateDistance, darkenHexColor, normalize } from "../utils.js";
 import { INTERACTION_DISTANCE } from "../config.js";
+import { saveAnnotation } from "../api.js";
 
 
 function onDataLoadComplete(annotation) {
@@ -274,8 +275,10 @@ const editorElements = {
         const canvasImage = annotation.canvasImage;
 
         while (true) {
-            let boundingBox;
-            let vertex;
+            let boundingBox;    // chosen bounding box
+            let vertex;         // chosen vertex of the bounding box
+            let x0, y0;         // actual image point clicked (not necessarily equal to the vertex)
+
             while (true) {
                 const p0 = await waitForImageClick(canvasImage);
                 if (p0 === null) return;
@@ -304,32 +307,65 @@ const editorElements = {
                 }
                 boundingBox = closestBoundingBox;
                 vertex = closestVertex;
+                [x0, y0] = p0;
                 break;
             }
-
             // Now that we know the bounding box we should disable the annotation item buttons
             this.setBoundingBoxItemInputsEnabled(false, boundingBox.id);
-            boundingBox.hide = true;
+            
+            const [x1, y1] = [boundingBox.x1,  boundingBox.y1];
+            const [x2, y2] = [boundingBox.x2, boundingBox.y2];
+            
+            // We have to determine which vertex the user clicked
+            const VertexType = Object.freeze({
+                TOP_LEFT: "topLeft",
+                TOP_RIGHT: "topRight",
+                BOTTOM_RIGHT: "bottomRight",
+                BOTTOM_LEFT: "bottomLeft",
+            });
+            let vertexType;
             let newBoundingBox;
+            if (boundingBox.x1 === vertex[0] && boundingBox.y1 === vertex[1]) {
+                newBoundingBox = new BoundingBox(x0, y0, x2, y2, boundingBox.classObj);
+                vertexType = VertexType.TOP_LEFT;
+            } else if (boundingBox.x2 === vertex[0] && boundingBox.y1 === vertex[1]) {
+                newBoundingBox = new BoundingBox(x1, y0, x0, y2, boundingBox.classObj);
+                vertexType = VertexType.TOP_RIGHT;
+            } else if (boundingBox.x1 === vertex[0] && boundingBox.y2 === vertex[1]) {
+                newBoundingBox = new BoundingBox(x0, y1, x2, y0, boundingBox.classObj);
+                vertexType = VertexType.BOTTOM_LEFT;
+            } else {
+                newBoundingBox = new BoundingBox(x0, y0, x1, y1, boundingBox.classObj);
+                vertexType = VertexType.BOTTOM_RIGHT;
+            }
 
+            boundingBox.hide = true;
+            newBoundingBox.highlight = true;
+            renderer.temporaryBoundingBox = newBoundingBox;
+            renderer.draw();
+            
             function mousemoveHandler(e) {
                 const [canvasX, canvasY] = renderer.pagePosToCanvasPos(e.pageX, e.pageY);
                 const imageCoordinates = renderer.canvasPosToImagePos(canvasX, canvasY, canvasImage);
                 if (imageCoordinates === null) return;
 
                 const [imageX, imageY] = imageCoordinates;
-                const [x1, y1] = [boundingBox.x1,  boundingBox.y1];
-                const [x2, y2] = [boundingBox.x2, boundingBox.y2];
 
-                if (boundingBox.x1 === vertex[0] && boundingBox.y1 === vertex[1]) {
-                    newBoundingBox = new BoundingBox(imageX, imageY, x2, y2, boundingBox.classObj);
-                } else if (boundingBox.x2 === vertex[0] && boundingBox.y1 === vertex[1]) {
-                    newBoundingBox = new BoundingBox(x1, imageY, imageX, y2, boundingBox.classObj);
-                } else if (boundingBox.x1 === vertex[0] && boundingBox.y2 === vertex[1]) {
-                    newBoundingBox = new BoundingBox(imageX, y1, x2, imageY, boundingBox.classObj);
-                } else {
-                    newBoundingBox = new BoundingBox(imageX, imageY, x1, y1, boundingBox.classObj);
+                switch (vertexType) {
+                    case VertexType.TOP_LEFT:
+                        newBoundingBox = new BoundingBox(imageX, imageY, x2, y2, boundingBox.classObj);
+                        break;
+                    case VertexType.TOP_RIGHT:
+                        newBoundingBox = new BoundingBox(x1, imageY, imageX, y2, boundingBox.classObj);
+                        break;
+                    case VertexType.BOTTOM_RIGHT:
+                        newBoundingBox = new BoundingBox(imageX, imageY, x1, y1, boundingBox.classObj);
+                        break;
+                    case VertexType.BOTTOM_LEFT:
+                        newBoundingBox = new BoundingBox(imageX, y1, x2, imageY, boundingBox.classObj);
+                        break;
                 }
+
                 newBoundingBox.highlight = true;
                 renderer.temporaryBoundingBox = newBoundingBox;
                 renderer.draw();
@@ -362,8 +398,14 @@ const editorElements = {
         }
     },
 
-    toggleBoundingBoxVisibility(boundingBox) {
-        boundingBox.hide = !boundingBox.hide;
+    toggleBoundingBoxVisibility(boundingBox, visibilityImage) {
+        if (boundingBox.hide) {
+            boundingBox.hide = false;
+            visibilityImage.src = "../images/icons/visible.svg";
+        } else {
+            boundingBox.hide = true;
+            visibilityImage.src = "../images/icons/hidden.svg";
+        }
         renderer.draw();
     },
 
@@ -410,7 +452,10 @@ const editorElements = {
                 visibilityImage.src = "../images/icons/visible.svg";
             }
             
-            visibilityButton.addEventListener("click", () => this.toggleBoundingBoxVisibility(boundingBox));
+            visibilityButton.addEventListener(
+                "click",
+                () => this.toggleBoundingBoxVisibility(boundingBox, visibilityImage)
+            );
             visibilityButton.appendChild(visibilityImage);
             
             const deleteButton = document.createElement("button");

@@ -54,6 +54,7 @@ define('WORK_NAME_PATTERN', '/^[\w\-]{1,30}$/');
 define("FILENAME_PATTERN", '/^[\w.\- ]{1,60}$/');
 
 
+
 define("CLASS_COLORS", [
     '#ff6347',
     '#ffa500',
@@ -102,5 +103,29 @@ define("CLASS_COLORS", [
     'rgb(255, 228, 181)',
 ]);
 */
+
+
+define("MIN_IMAGE_SCALE", 0.1);
+define("MAX_IMAGE_SCALE", 10);
+
+define("MAX_BOUNDING_BOXES", 50);
+
+
+// VALID KEYS FOR ANNOTATION JSON VALIDATION
+define("ANNOTATION_KEYS", [
+    "imageId", "imageIndex", "canvasImage", "boundingBoxId", "boundingBoxes", "canvasDim"
+]);
+
+define("CANVAS_IMAGE_KEYS", [
+    "imageId", "x", "y", "scale"
+]);
+
+define("BOUNDING_BOX_KEYS", [
+    "x1", "y1", "x2", "y2", "id", "classObj", "hide"
+]);
+
+define("CLASS_KEYS", [
+    "id", "name", "color"
+]);
 
 ?>

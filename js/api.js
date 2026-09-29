@@ -106,3 +106,21 @@ export async function getAnnotation(imageId) {
     const data = await response.json();
     return data.annotation;
 }
+
+
+export async function saveAnnotation(annotation) {
+    const formData = new FormData();
+
+    formData.append("image_id", annotation.imageId);
+    formData.append("annotation", JSON.stringify(annotation));
+
+    const response = await fetch("../api/save-annotation.php", {
+        method: "POST",
+        body: formData
+    });
+
+    if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || "Unable to delete the work.");
+    }
+}
