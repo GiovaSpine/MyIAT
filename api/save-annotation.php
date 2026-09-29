@@ -22,6 +22,9 @@ $annotation = $_POST["annotation"] ?? null;
 if (empty($annotation) || !is_string($annotation)) {
     errorResponse(400);
 }
+if (strlen($annotation) > MAX_ANNOTATION_SIZE) {
+    errorResponse(400, "Annotation too large.");
+}
 try {
     $annotation = json_decode($annotation, true, 16, JSON_THROW_ON_ERROR);
 } catch (JsonException $e) {

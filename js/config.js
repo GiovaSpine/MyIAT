@@ -1,12 +1,13 @@
 "use strict";
 
-// Class limits
+// ================================================================================================
+// CLASS LIMITS
 export const MAX_CLASSES = 20;
 export const MIN_CLASS_ID = 0;
 export const MAX_CLASS_ID = 19;
 
-
-// Regular Expressions for validation
+// ================================================================================================
+// // REGULAR EXPRESSION FOR VALIDATION WITH ERROR MESSAGES
 export const USERNAME_MIN_LENGTH = 3;
 export const USERNAME_MAX_LENGTH = 20;
 export const USERNAME_PATTERN = /^[\w\-]{3,20}$/;
@@ -23,18 +24,22 @@ export const INVALID_PASSWORD_MESSAGE =
 export const CLASS_NAME_PATTERN = /^[\w\-]{1,15}$/;
 export const WORK_NAME_PATTERN = /^[\w\-]{1,30}$/;
 
-// RENDERER ZOOM
+// ================================================================================================
+// MIN AND MAX IMAGE SCALE (ZOOM)
 export const MIN_IMAGE_SCALE = 0.1;
 export const MAX_IMAGE_SCALE =  10;
 
+// ================================================================================================
 // COLORS
 export const COLORS = {
     textBorderColor: "#000000"
 };
 
-// ANNOTATIONS LIMITS
+// ================================================================================================
+// MAX AMOUNT OF BOUNDING BOXES PER IMAGE
 export const MAX_BOUNDING_BOXES = 50;
 
+// ================================================================================================
 // DRAWING MEASUREMENTS
 export const DRAWING_MEASUREMENTS = {
     boundingBoxLineWidth: 3,
@@ -43,5 +48,6 @@ export const DRAWING_MEASUREMENTS = {
     textBorderWidth: 3,
 };
 
+// ================================================================================================
 // INTERACTION DISTANCE FOR EDIT
 export const INTERACTION_DISTANCE = 50;

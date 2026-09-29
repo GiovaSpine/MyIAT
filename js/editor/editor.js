@@ -1,12 +1,11 @@
 "use strict";
 
-import { BoundingBox, LoadState } from "./annotations.js";
+import { LoadState } from "./annotations.js";
 import { editorState } from "./editor-state.js";
-import { renderer, ImageMoveMode, ZoomDirection, ZoomFactor } from "./renderer.js";
-import { waitForClick, cancelWaitForClick, waitForImageClick } from "./editor-input.js";
-import { calculateDistance, darkenHexColor, normalize } from "../utils.js";
-import { INTERACTION_DISTANCE } from "../config.js";
+import { renderer } from "./renderer.js";
+import { darkenHexColor } from "../utils.js";
 import { saveAnnotation } from "../api.js";
+import { cancelWaitForClick, move, zoomIn, zoomOut, addBoundingBox, chooseBoundingBox, editBoundingBox } from "./editor-actions.js";
 
 
 function onDataLoadComplete(annotation) {
@@ -20,19 +19,17 @@ function onDataLoadComplete(annotation) {
             annotation.state === LoadState.ERROR ||
             annotation.canvasImage.state === LoadState.ERROR
         ) {
-            editorElements.setButtonsEnabled(false);
+            editorElements.setActionButtonsEnabled(false);
             renderer.setInputEnabled(false);
         } else {
-            editorElements.setButtonsEnabled(true);
+            editorElements.setActionButtonsEnabled(true);
             renderer.setInputEnabled(true);
             editorElements.createAnnotationList();
         }
 
         renderer.draw();
-
         // update the right column
         // ...
-        
     }
 }
 
@@ -44,13 +41,8 @@ const editorElements = {
 
     chosenClass: null,
 
-    boundKeydown: null,
-
-    boundMove: null,
-    boundZoomIn: null,
-    boundZoomOut: null,
-    boundAddBoundingBox: null,
-    boundEditBoundingBox: null,
+    actions: null,
+    bound: null,
 
     init() {
         this.imageIndex = document.getElementById("image-index");
@@ -94,22 +86,16 @@ const editorElements = {
 
         document.getElementById("reset-view").addEventListener("click", () => renderer.resetView());
 
-        this.boundKeydown = (e) => this.keydownHandler(e);
-
-        this.boundMove = (e) => {
-            this.runLeftButtonAction(() => this.move(), e.currentTarget);
-        }
-        this.boundZoomIn = (e) => {
-            this.runLeftButtonAction(() => this.zoomIn(), e.currentTarget);
-        }
-        this.boundZoomOut = (e) => {
-            this.runLeftButtonAction(() => this.zoomOut(), e.currentTarget);
-        }
-        this.boundAddBoundingBox = (e) => {
-            this.runLeftButtonAction(() => this.addBoundingBox(), e.currentTarget);
-        }
-        this.boundEditBoundingBox = (e) => {
-            this.runLeftButtonAction(() => this.editBoundingBox(), e.currentTarget);
+        this.actions = {
+            move: () => move(renderer),
+            zoomIn: () => zoomIn(renderer),
+            zoomOut: () => zoomOut(renderer),
+            addBoundingBox: () => this.addBoundingBoxAction(),
+            editBoundingBox: async () => this.editBoundingBoxAction()
+        };
+        this.bound = {};
+        for (const [name, action] of Object.entries(this.actions)) {
+            this.bound[name] = (e) => this.runLeftButtonAction(action, e.currentTarget);
         }
     },
 
@@ -121,35 +107,57 @@ const editorElements = {
         button.disabled = false;
     },
 
-    keydownHandler(e) {
-        switch (e.key) {
-            case "m":
-                this.move();
-                break;
-            case "+":
-                this.zoomIn();
-                break;
-            case "-":
-                this.zoomOut();
-                break;
+    async addBoundingBoxAction() {
+        const annotation = editorState.getCurrentAnnotation();
+        if (annotation.isBoundingBoxesFull()) {
+            // display message
+            return;
+        }
+        const boundingBox = await addBoundingBox(
+            renderer,
+            annotation.canvasImage,
+            () => this.chosenClass
+        );
+        if (boundingBox !== null) {
+            annotation.addBoundingBox(boundingBox);
+            renderer.draw();
         }
     },
 
-    setButtonsEnabled(enabled) {
+    async editBoundingBoxAction() {
+        const annotation = editorState.getCurrentAnnotation();
+        while (true) {
+            const choice = await chooseBoundingBox(
+                renderer,
+                annotation.canvasImage,
+                annotation.boundingBoxes
+            );
+            if (choice === null) return;
+            this.setItemInputsEnabled(false, choice.boundingBox.id);
+            await editBoundingBox(
+                renderer,
+                annotation.canvasImage,
+                choice
+            );
+            this.setItemInputsEnabled(true, choice.boundingBox.id);
+        }
+    },
+
+    setActionButtonsEnabled(enabled) {
         if (enabled) {
-            document.addEventListener("keydown", this.boundKeydown);
-            document.getElementById("move").addEventListener("click", this.boundMove);
-            document.getElementById("zoom-in").addEventListener("click", this.boundZoomIn);
-            document.getElementById("zoom-out").addEventListener("click", this.boundZoomOut);
-            document.getElementById("add-bounding-box").addEventListener("click", this.boundAddBoundingBox);
-            document.getElementById("edit-bounding-box").addEventListener("click", this.boundEditBoundingBox);
+            document.addEventListener("keydown", this.bound.keydown);
+            document.getElementById("move").addEventListener("click", this.bound.move);
+            document.getElementById("zoom-in").addEventListener("click", this.bound.zoomIn);
+            document.getElementById("zoom-out").addEventListener("click", this.bound.zoomOut);
+            document.getElementById("add-bounding-box").addEventListener("click", this.bound.addBoundingBox);
+            document.getElementById("edit-bounding-box").addEventListener("click", this.bound.editBoundingBox);
         } else {
-            document.removeEventListener("keydown", this.boundKeydown);
-            document.getElementById("move").removeEventListener("click", this.boundMove);
-            document.getElementById("zoom-in").removeEventListener("click", this.boundZoomIn);
-            document.getElementById("zoom-out").removeEventListener("click", this.boundZoomOut);
-            document.getElementById("add-bounding-box").removeEventListener("click", this.boundAddBoundingBox);
-            document.getElementById("edit-bounding-box").removeEventListener("click", this.boundEditBoundingBox);
+            document.removeEventListener("keydown", this.bound.keydown);
+            document.getElementById("move").removeEventListener("click", this.bound.move);
+            document.getElementById("zoom-in").removeEventListener("click", this.bound.zoomIn);
+            document.getElementById("zoom-out").removeEventListener("click", this.bound.zoomOut);
+            document.getElementById("add-bounding-box").removeEventListener("click", this.bound.addBoundingBox);
+            document.getElementById("edit-bounding-box").removeEventListener("click", this.bound.editBoundingBox);
         }
     },
 
@@ -158,7 +166,7 @@ const editorElements = {
          * 
          */
         // Deactivate the inputs in case of an upcoming loading
-        this.setButtonsEnabled(false);
+        this.setActionButtonsEnabled(false);
         renderer.setInputEnabled(false);
 
         if (cancelWaitForClick) {
@@ -177,10 +185,9 @@ const editorElements = {
             annotation.canvasImage.state === LoadState.LOADED
         ) {
             // In this case there is no loading, we can already enable the inputs
-            this.setButtonsEnabled(true);
+            this.setActionButtonsEnabled(true);
             renderer.setInputEnabled(true);
         }
-        
         renderer.draw();
 
         this.imageIndex.value = editorState.currentImageIndex + 1;
@@ -188,208 +195,7 @@ const editorElements = {
         this.createAnnotationList();
     },
 
-    async move() {
-        while(true) {
-            const p0 = await waitForClick();
-            if (p0 === null) break;
-            renderer.startMoveImage(ImageMoveMode.MOVE_BUTTON, p0[0], p0[1]);
-
-            const p1 = await waitForClick();
-            renderer.stopMoveImage(ImageMoveMode.MOVE_BUTTON);
-            if (p1 === null) break;
-        }
-    },
-
-    async zoomIn() {
-        while (true) {
-            const p = await waitForClick();
-            if (p === null) break;
-            renderer.zoomImage(ZoomDirection.IN, ZoomFactor.BUTTON, p[0], p[1]);
-        }
-    },
-
-    async zoomOut() {
-        while (true) {
-            const p = await waitForClick();
-            if (p === null) break;
-            renderer.zoomImage(ZoomDirection.OUT, ZoomFactor.BUTTON, p[0], p[1]);
-        }
-    },
-
-    async addBoundingBox() {
-        /**
-         * Object Detection
-         */
-        const annotation = editorState.getCurrentAnnotation();
-        if (annotation.isBoundingBoxesFull()) {
-            // display message
-            return;
-        }
-        const canvasImage = annotation.canvasImage;
-
-        const p0 = await waitForImageClick(canvasImage);
-        if (p0 === null) return null;
-
-        // Block the class at the first click
-        const classSelected = this.chosenClass;
-        const [imageX0, imageY0] = p0;
-
-        function mousemoveHandler(e) {
-            const [canvasX, canvasY] = renderer.pagePosToCanvasPos(e.pageX, e.pageY);
-            const imageCoordinates = renderer.canvasPosToImagePos(canvasX, canvasY, canvasImage);
-            if (imageCoordinates === null) return null;
-            const [imageX1, imageY1] = imageCoordinates;
-
-            const boundingBox = new BoundingBox(
-                imageX0, imageY0,
-                imageX1, imageY1,
-                classSelected
-            );
-            boundingBox.highlight = true;
-            renderer.temporaryBoundingBox = boundingBox;
-            renderer.draw();
-        }
-
-        renderer.canvasContainer.addEventListener("mousemove", mousemoveHandler);
-        const p1 = await waitForImageClick(canvasImage);
-        renderer.canvasContainer.removeEventListener("mousemove", mousemoveHandler);
-
-        renderer.temporaryBoundingBox = null;
-        renderer.draw();
-
-        if (p1 === null) return null;
-        const [imageX1, imageY1] = p1;
-
-        const boundingBox = new BoundingBox(
-            imageX0, imageY0,
-            imageX1, imageY1,
-            classSelected
-        );
-
-        annotation.addBoundingBox(boundingBox);
-        renderer.draw();
-    },
-
-    async editBoundingBox() {
-        const annotation = editorState.getCurrentAnnotation();
-        const canvasImage = annotation.canvasImage;
-
-        while (true) {
-            let boundingBox;    // chosen bounding box
-            let vertex;         // chosen vertex of the bounding box
-            let x0, y0;         // actual image point clicked (not necessarily equal to the vertex)
-
-            while (true) {
-                const p0 = await waitForImageClick(canvasImage);
-                if (p0 === null) return;
-
-                const candidates = [];
-                for (const boundingBox of annotation.boundingBoxes) {
-                    if (boundingBox.hide) continue;
-                    const vertex = boundingBox.getClosestVertex(p0[0], p0[1]);
-                    const distance = calculateDistance(p0, vertex);
-                    if (normalize(distance, canvasImage.scale, renderer.dpr) < INTERACTION_DISTANCE) {
-                        candidates.push([boundingBox, vertex, distance]);
-                    }
-                }
-                if (candidates.length === 0) continue;
-
-                // Classification for the closest bounding box
-                let closestBoundingBox = null
-                let closestVertex = null;
-                let closestDistance = Infinity;
-                for (const [boundingBox, vertex, distance] of candidates) {
-                    if (distance < closestDistance) {
-                        closestBoundingBox = boundingBox;
-                        closestVertex = vertex;
-                        closestDistance = distance;
-                    }
-                }
-                boundingBox = closestBoundingBox;
-                vertex = closestVertex;
-                [x0, y0] = p0;
-                break;
-            }
-            // Now that we know the bounding box we should disable the annotation item buttons
-            this.setBoundingBoxItemInputsEnabled(false, boundingBox.id);
-            
-            const [x1, y1] = [boundingBox.x1,  boundingBox.y1];
-            const [x2, y2] = [boundingBox.x2, boundingBox.y2];
-            
-            // We have to determine which vertex the user clicked
-            const VertexType = Object.freeze({
-                TOP_LEFT: "topLeft",
-                TOP_RIGHT: "topRight",
-                BOTTOM_RIGHT: "bottomRight",
-                BOTTOM_LEFT: "bottomLeft",
-            });
-            let vertexType;
-            let newBoundingBox;
-            if (boundingBox.x1 === vertex[0] && boundingBox.y1 === vertex[1]) {
-                newBoundingBox = new BoundingBox(x0, y0, x2, y2, boundingBox.classObj);
-                vertexType = VertexType.TOP_LEFT;
-            } else if (boundingBox.x2 === vertex[0] && boundingBox.y1 === vertex[1]) {
-                newBoundingBox = new BoundingBox(x1, y0, x0, y2, boundingBox.classObj);
-                vertexType = VertexType.TOP_RIGHT;
-            } else if (boundingBox.x1 === vertex[0] && boundingBox.y2 === vertex[1]) {
-                newBoundingBox = new BoundingBox(x0, y1, x2, y0, boundingBox.classObj);
-                vertexType = VertexType.BOTTOM_LEFT;
-            } else {
-                newBoundingBox = new BoundingBox(x0, y0, x1, y1, boundingBox.classObj);
-                vertexType = VertexType.BOTTOM_RIGHT;
-            }
-
-            boundingBox.hide = true;
-            newBoundingBox.highlight = true;
-            renderer.temporaryBoundingBox = newBoundingBox;
-            renderer.draw();
-            
-            function mousemoveHandler(e) {
-                const [canvasX, canvasY] = renderer.pagePosToCanvasPos(e.pageX, e.pageY);
-                const imageCoordinates = renderer.canvasPosToImagePos(canvasX, canvasY, canvasImage);
-                if (imageCoordinates === null) return;
-
-                const [imageX, imageY] = imageCoordinates;
-
-                switch (vertexType) {
-                    case VertexType.TOP_LEFT:
-                        newBoundingBox = new BoundingBox(imageX, imageY, x2, y2, boundingBox.classObj);
-                        break;
-                    case VertexType.TOP_RIGHT:
-                        newBoundingBox = new BoundingBox(x1, imageY, imageX, y2, boundingBox.classObj);
-                        break;
-                    case VertexType.BOTTOM_RIGHT:
-                        newBoundingBox = new BoundingBox(imageX, imageY, x1, y1, boundingBox.classObj);
-                        break;
-                    case VertexType.BOTTOM_LEFT:
-                        newBoundingBox = new BoundingBox(imageX, y1, x2, imageY, boundingBox.classObj);
-                        break;
-                }
-
-                newBoundingBox.highlight = true;
-                renderer.temporaryBoundingBox = newBoundingBox;
-                renderer.draw();
-            }
-
-            renderer.canvasContainer.addEventListener("mousemove", mousemoveHandler);
-            const p1 = await waitForImageClick(canvasImage);
-            renderer.canvasContainer.removeEventListener("mousemove", mousemoveHandler);
-            renderer.temporaryBoundingBox = null;
-            this.setBoundingBoxItemInputsEnabled(true, boundingBox.id);
-            boundingBox.hide = false;
-            if (p1 === null) return;
-
-            boundingBox.x1 = newBoundingBox.x1;
-            boundingBox.y1 = newBoundingBox.y1;
-            boundingBox.x2 = newBoundingBox.x2;
-            boundingBox.y2 = newBoundingBox.y2;
-
-            renderer.draw();
-        }
-        
-    },
-
-    setBoundingBoxItemInputsEnabled(enabled, id) {
+    setItemInputsEnabled(enabled, id) {
         const select = document.querySelector(`#bounding-box-item-${id} select`)
         const buttons = document.querySelectorAll(`#bounding-box-item-${id} button`);
         select.disabled = !enabled;
@@ -500,11 +306,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             //disableEditor(error.message || "An error occurred. Try later.");
         }
     }
-
     renderer.init();
     renderer.resize();
     renderer.draw();
 
     editorElements.init();
-   
 });

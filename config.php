@@ -3,22 +3,23 @@
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
-
-// Uploads dir
+// ================================================================================================
+// UPLOADS DIRECTORY
 define("UPLOAD_DIR", str_replace(DIRECTORY_SEPARATOR, "/", __DIR__) . "/uploads");
 
 
-// Work limits
+// ================================================================================================
+// WORK LIMITS
 define("MAX_WORKS", 50);
 
-
-// Class limits
+// ================================================================================================
+// CLASS LIMITS
 define("MAX_CLASSES", 20);
 define("MIN_CLASS_ID", 0);
-define("MAX_CLASS_ID", 20);
+define("MAX_CLASS_ID", 19);
 
-
-// Image limits
+// ================================================================================================
+// IMAGE LIMITS
 define("MAX_IMAGES", 1000);
 define("MAX_IMAGE_SIZE", 10 * 1024 * 1024); // 10 MB
 define("VALID_EXTENSIONS", ["jpg", "jpeg", "png", "gif", "webp"]);
@@ -29,8 +30,9 @@ define("VALID_MIME_TYPES", [
     "image/webp"
 ]);
 
+// ================================================================================================
+// REGULAR EXPRESSION FOR VALIDATION WITH ERROR MESSAGES
 
-// Regular Expressions for validation
 define("USERNAME_MIN_LENGTH", 3);
 define("USERNAME_MAX_LENGTH", 20);
 define("USERNAME_PATTERN", '/^[\w\-]{3,20}$/');
@@ -53,7 +55,8 @@ define('WORK_NAME_PATTERN', '/^[\w\-]{1,30}$/');
 
 define("FILENAME_PATTERN", '/^[\w.\- ]{1,60}$/');
 
-
+// ================================================================================================
+// AVAILABLE COLORS TO IDENTIFY CLASSES
 
 define("CLASS_COLORS", [
     '#ff6347',
@@ -104,26 +107,33 @@ define("CLASS_COLORS", [
 ]);
 */
 
-
+// ================================================================================================
+// MIN AND MAX IMAGE SCALE (ZOOM)
 define("MIN_IMAGE_SCALE", 0.1);
 define("MAX_IMAGE_SCALE", 10);
 
+// ================================================================================================
+// MAX AMOUNT OF BOUNDING BOXES PER IMAGE
 define("MAX_BOUNDING_BOXES", 50);
 
+// ================================================================================================
+// ANNOTATION JSON VALIDATION
 
-// VALID KEYS FOR ANNOTATION JSON VALIDATION
+// A bounding box has a size smaller than 200 bytes.
+// Given the max number of bounding boxes, and approximating to 0 the size of the other elements,
+// the max annotation size in bytes is:
+define("MAX_ANNOTATION_SIZE", MAX_BOUNDING_BOXES * 200);  // bytes
+
+// valid keys
 define("ANNOTATION_KEYS", [
     "imageId", "imageIndex", "canvasImage", "boundingBoxId", "boundingBoxes", "canvasDim"
 ]);
-
 define("CANVAS_IMAGE_KEYS", [
     "imageId", "x", "y", "scale"
 ]);
-
 define("BOUNDING_BOX_KEYS", [
     "x1", "y1", "x2", "y2", "id", "classObj", "hide"
 ]);
-
 define("CLASS_KEYS", [
     "id", "name", "color"
 ]);
