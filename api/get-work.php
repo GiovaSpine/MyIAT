@@ -60,15 +60,16 @@ try {
         $stmt = $pdo->prepare("
             SELECT upload_order
             FROM Image
-            WHERE work_id = ? AND id = 0
+            WHERE work_id = ? AND id = ?
         ");
-        $stmt->bindValue(1, $work["last_worked_on_image_id"]);
+        $stmt->bindValue(1, $work["id"]);
+        $stmt->bindValue(2, $work["last_worked_on_image_id"]);
         $stmt->execute();
         $lastWorkedOnImageIndex = $stmt->fetchColumn();
         $lastWorkedOnImageId = $work["last_worked_on_image_id"];
     }
 
-    if ($lastWorkedOnImageId === false || !$lastWorkedOnImageIndex === false) {
+    if ($lastWorkedOnImageId === false || $lastWorkedOnImageIndex === false) {
         // Inconsistency of the database
         throw new LogicException("Thumbnail image not found for work id: " . $work["id"]);
     }

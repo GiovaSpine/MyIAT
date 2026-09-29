@@ -57,6 +57,8 @@ main {
 #left-topbar-buttons {
     height: 100%;
     display: flex;
+    justify-content: center;
+    align-items: center;
     gap: 1rem;
 }
 #reset-view,

@@ -124,3 +124,21 @@ export async function saveAnnotation(annotation) {
         throw new Error(data.error || "Unable to delete the work.");
     }
 }
+
+export async function updateLastWorkedOn(workId, imageId) {
+    const formData = new FormData();
+
+    formData.append("work_id", workId);
+    formData.append("image_id", imageId);
+
+    const response = await fetch("../api/update-last-worked-on.php", {
+        method: "POST",
+        body: formData
+    });
+
+    if (!response.ok) {
+        throw new Error(
+            `Unable to update last worked on. HTTP ${response.status}`
+        );
+    }
+}

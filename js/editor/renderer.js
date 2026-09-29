@@ -300,18 +300,19 @@ export const renderer = {
 
     resetView() {
         const annotation = editorState.getCurrentAnnotation();
+        if (annotation.getLoadState() === LoadState.LOADED) {
+            annotation.canvasImage.resetPositionAndScale(
+                this.lowerCanvas.width,
+                this.lowerCanvas.height
+            );
 
-        annotation.canvasImage.resetPositionAndScale(
-            this.lowerCanvas.width,
-            this.lowerCanvas.height
-        );
+            annotation.canvasDim = [
+                this.lowerCanvas.width,
+                this.lowerCanvas.height
+            ];
 
-        annotation.canvasDim = [
-            this.lowerCanvas.width,
-            this.lowerCanvas.height
-        ];
-
-        this.draw();
+            this.draw();
+        }
     },
 
     showAnnotationNames(e) {

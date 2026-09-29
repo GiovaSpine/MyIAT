@@ -112,7 +112,7 @@ export let editorState = {
 
         // Old annotations outside the new window need to be saved in the session
         for (const annotation of this.annotationWindow) {
-            if (!newWindowsIndicesSet.has(annotation.canvasImageIndex)) {
+            if (!newWindowsIndicesSet.has(annotation.imageIndex)) {
                 annotation.sessionSave();
             }
         }

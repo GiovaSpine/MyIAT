@@ -1,10 +1,10 @@
 "use strict";
 
-import { LoadState } from "./annotations.js";
+import { Annotation, LoadState } from "./annotations.js";
 import { editorState } from "./editor-state.js";
 import { renderer } from "./renderer.js";
 import { darkenHexColor } from "../utils.js";
-import { saveAnnotation } from "../api.js";
+import { saveAnnotation, updateLastWorkedOn } from "../api.js";
 import { cancelWaitForClick, move, zoomIn, zoomOut, addBoundingBox, chooseBoundingBox, editBoundingBox } from "./editor-actions.js";
 
 export const editorElements = {
@@ -70,6 +70,9 @@ export const editorElements = {
         for (const [name, action] of Object.entries(this.actions)) {
             this.bound[name] = (e) => this.runLeftButtonAction(action, e.currentTarget);
         }
+
+        this.savingMessage = document.getElementById("saving-message");
+        document.getElementById("save").addEventListener("click", (e) => this.serverSave(e));
     },
 
     async runLeftButtonAction(action, button) {
@@ -277,5 +280,50 @@ export const editorElements = {
             const annotationItem = this.createBoundingBoxItem(boundingBox);
             this.annotationItemList.appendChild(annotationItem);
         }
+    },
+
+    async serverSave(e) {
+
+        const button = e.currentTarget;
+        button.disabled = true;
+
+        const annotations = [];
+
+        for (const annotation of editorState.annotationWindow) {
+            annotations.push(annotation);
+        }
+        for (let i = 0; i < sessionStorage.length; i++) {
+            const key = sessionStorage.key(i);
+            if (!key.startsWith("annotation-")) {
+                continue;
+            }
+            const storedAnnotation = JSON.parse(sessionStorage.getItem(key));
+            const annotation = new Annotation(storedAnnotation.imageId, storedAnnotation.imageIndex);
+            annotation.fromJSON(storedAnnotation);
+            annotations.push(annotation);
+        }
+
+        this.savingMessage.textContent = "Saving...";
+
+        try {
+            for (const annotation of annotations) {
+                await saveAnnotation(annotation);
+
+                // Remove the annotation from the session to make room for new annotations
+                sessionStorage.removeItem(annotation.storageKey());
+            }
+
+            await updateLastWorkedOn(
+                editorState.work.id,
+                editorState.getCurrentAnnotation().imageId
+            );
+
+            this.savingMessage.textContent = "Saved";
+        } catch (error) {
+            console.error(error);
+            this.savingMessage.textContent = "Save failed";
+        }
+
+        button.disabled = false;
     }
 }

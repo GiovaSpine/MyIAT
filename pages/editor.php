@@ -79,6 +79,9 @@ if (!isset($_SESSION["currently_working_on"])) {
                             <img src="../images/icons/save.svg" alt="Save">
                             <span>Save</span>
                         </button>
+
+                        <span id="saving-message">
+                        </span>
                     </div>
                     
 

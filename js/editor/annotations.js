@@ -240,13 +240,13 @@ export class Annotation {
         }
     }
 
-    static storageKey(imageId, imageIndex) {
-        return `annotation-id:${imageId}-index:${imageIndex}`
+    storageKey() {
+        return `annotation-id:${this.imageId}-index:${this.imageIndex}`
     }
-
+ 
     sessionSave() {
         if (this.state !== LoadState.LOADED) return;
-        const key = Annotation.storageKey(this.imageId, this.imageIndex);
+        const key = this.storageKey();
         sessionStorage.setItem(key, JSON.stringify(this));
     }
 
@@ -262,7 +262,7 @@ export class Annotation {
     }
 
     async loadAnnotation() {
-        const key = Annotation.storageKey(this.imageId, this.imageIndex);
+        const key = this.storageKey();
         const storedAnnotation = sessionStorage.getItem(key);
 
         if (storedAnnotation !== null) {
