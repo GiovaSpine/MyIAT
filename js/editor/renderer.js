@@ -54,6 +54,9 @@ export const renderer = {
     // ...
     temporaryBoundingBox: null,
 
+    // ...
+    onBoundingBoxHover: null,
+
     init() {
         this.canvasContainer = document.getElementById("canvas-container");
         this.dpr = window.devicePixelRatio || 1;
@@ -325,8 +328,12 @@ export const renderer = {
         const [imageX, imageY] = imageCoordinates;
 
         for (const boundingBox of annotation.boundingBoxes) {
+            if (boundingBox.hide) continue;
             const result = boundingBox.isPointInside(imageX, imageY, canvasImage.scale, this.dpr);
-            boundingBox.highlight = result;
+            if (boundingBox.highlight !== result) {
+                boundingBox.highlight = result;
+                this.onBoundingBoxHover(boundingBox.id, result);
+            }
         }
         renderer.draw();
     }

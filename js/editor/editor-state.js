@@ -167,4 +167,22 @@ export let editorState = {
         return this.imagesMetadata[this.currentImageIndex].filename;
     },
 
+    getAllAnnotations() {
+        const annotations = [];
+        for (const annotation of this.annotationWindow) {
+            annotations.push(annotation);
+        }
+        for (let i = 0; i < sessionStorage.length; i++) {
+            const key = sessionStorage.key(i);
+            if (!key.startsWith("annotation-")) {
+                continue;
+            }
+            const storedAnnotation = JSON.parse(sessionStorage.getItem(key));
+            const annotation = new Annotation(storedAnnotation.imageId, storedAnnotation.imageIndex);
+            annotation.fromJSON(storedAnnotation);
+            annotations.push(annotation);
+        }
+        return annotations;
+    }
+
 }

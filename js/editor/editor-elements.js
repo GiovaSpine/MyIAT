@@ -71,6 +71,8 @@ export const editorElements = {
             this.bound[name] = (e) => this.runLeftButtonAction(action, e.currentTarget);
         }
 
+        renderer.onBoundingBoxHover = (id, highlighted) => this.setItemHighlighted(id, highlighted);
+
         this.savingMessage = document.getElementById("saving-message");
         document.getElementById("save").addEventListener("click", (e) => this.serverSave(e));
     },
@@ -194,12 +196,25 @@ export const editorElements = {
         this.imageName.textContent = editorState.getCurrentImageName();
     },
 
+    getHtmlItemId(id) {
+        return `bounding-box-item-${id}`;
+    },
+
     setItemInputsEnabled(enabled, id) {
-        const select = document.querySelector(`#bounding-box-item-${id} select`)
-        const buttons = document.querySelectorAll(`#bounding-box-item-${id} button`);
+        const select = document.querySelector(`#${this.getHtmlItemId(id)} select`)
+        const buttons = document.querySelectorAll(`#${this.getHtmlItemId(id)} button`);
         select.disabled = !enabled;
         for (const button of buttons) {
             button.disabled = !enabled;
+        }
+    },
+
+    setItemHighlighted(id, highlighted) {
+        const item = document.querySelector(`#${this.getHtmlItemId(id)}`);
+        if (highlighted) {
+            item.classList.add("highlight-item");
+        } else {
+            item.classList.remove("highlight-item");
         }
     },
 
@@ -216,7 +231,7 @@ export const editorElements = {
 
     createBoundingBoxItem(boundingBox) {
         const annotationItem = document.createElement("div");
-        annotationItem.id = `bounding-box-item-${boundingBox.id}`;
+        annotationItem.id = this.getHtmlItemId(boundingBox.id);
         annotationItem.classList.add("annotation-item");
 
         annotationItem.style.backgroundColor = boundingBox.classObj.color;
@@ -283,41 +298,23 @@ export const editorElements = {
     },
 
     async serverSave(e) {
-
         const button = e.currentTarget;
         button.disabled = true;
 
-        const annotations = [];
-
-        for (const annotation of editorState.annotationWindow) {
-            annotations.push(annotation);
-        }
-        for (let i = 0; i < sessionStorage.length; i++) {
-            const key = sessionStorage.key(i);
-            if (!key.startsWith("annotation-")) {
-                continue;
-            }
-            const storedAnnotation = JSON.parse(sessionStorage.getItem(key));
-            const annotation = new Annotation(storedAnnotation.imageId, storedAnnotation.imageIndex);
-            annotation.fromJSON(storedAnnotation);
-            annotations.push(annotation);
-        }
+        const annotations = editorState.getAllAnnotations();
 
         this.savingMessage.textContent = "Saving...";
 
         try {
             for (const annotation of annotations) {
                 await saveAnnotation(annotation);
-
                 // Remove the annotation from the session to make room for new annotations
                 sessionStorage.removeItem(annotation.storageKey());
             }
-
             await updateLastWorkedOn(
                 editorState.work.id,
                 editorState.getCurrentAnnotation().imageId
             );
-
             this.savingMessage.textContent = "Saved";
         } catch (error) {
             console.error(error);
