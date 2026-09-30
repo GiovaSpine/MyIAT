@@ -163,7 +163,8 @@ export async function chooseBoundingBox(renderer, canvasImage, boundingBoxes) {
             if (boundingBox.hide) continue;
             const vertex = boundingBox.getClosestVertex(p[0], p[1]);
             const distance = calculateDistance(p, vertex);
-            if (normalize(distance, canvasImage.scale, renderer.dpr) < INTERACTION_DISTANCE) {
+            
+            if (distance < normalize(INTERACTION_DISTANCE, canvasImage.scale, renderer.dpr)) {
                 candidates.push([boundingBox, vertex, distance]);
             }
         }
@@ -192,8 +193,6 @@ export async function editBoundingBox(renderer, canvasImage, choice) {
     const boundingBox = choice.boundingBox;
     const vertex = choice.vertex;
     const [x0, y0] = choice.clickedPoint;
-
-    boundingBox.hide = true;
 
     // We have to determine which vertex the user clicked
     const VertexType = Object.freeze({
@@ -260,7 +259,6 @@ export async function editBoundingBox(renderer, canvasImage, choice) {
 
     renderer.canvasContainer.removeEventListener("mousemove", mousemoveHandler);
     renderer.temporaryBoundingBox = null;
-    boundingBox.hide = false;
     if (p === null) return null;
 
     return [

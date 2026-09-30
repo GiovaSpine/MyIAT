@@ -2,7 +2,7 @@
 
 import { COLORS, MAX_BOUNDING_BOXES, DRAWING_MEASUREMENTS } from "../config.js";
 import { loadImage, getAnnotation } from "../api.js";
-import { hexToRgba, calculateDistance, normalize } from "../utils.js";
+import { calculateDistance, darkenRgbColor, normalize, rgbToRgba } from "../utils.js";
 
 
 
@@ -26,42 +26,49 @@ export class BoundingBox {
 
         lctx.beginPath();
         lctx.rect(
-            0,
-            0,
-            this.x2 - this.x1,
-            this.y2 - this.y1
+            0, 0,
+            this.x2 - this.x1, this.y2 - this.y1
         );
+
+        lctx.strokeStyle = darkenRgbColor(this.classObj.color, 0.2);
+        lctx.lineWidth = normalize(DRAWING_MEASUREMENTS.boundingBoxBorderLineWidth, imageScale, dpr);
+        lctx.stroke();
+
         lctx.strokeStyle = this.classObj.color;
         lctx.lineWidth = normalize(DRAWING_MEASUREMENTS.boundingBoxLineWidth, imageScale, dpr);
         lctx.stroke();
 
         if (this.highlight) {
-            lctx.fillStyle = hexToRgba(this.classObj.color);
+            lctx.fillStyle = rgbToRgba(this.classObj.color);
             lctx.fill();
-            if (this.id) {
-                uctx.save();
-                uctx.translate(Math.min(this.x1, this.x2), Math.min(this.y1, this.y2));
-
-                const fontSize = normalize(DRAWING_MEASUREMENTS.fontSize, imageScale, dpr);
-                const lineWidth = normalize(DRAWING_MEASUREMENTS.boundingBoxLineWidth, imageScale, dpr);
-                const padding = normalize(DRAWING_MEASUREMENTS.textPadding, imageScale, dpr);
-                const x = -lineWidth;
-                const y = -lineWidth - padding;
-
-                uctx.font = `${fontSize}px sans-serif`;
-                uctx.textBaseline = "bottom";
-                uctx.strokeStyle = COLORS.textBorderColor;
-                uctx.lineWidth = normalize(DRAWING_MEASUREMENTS.textBorderWidth, imageScale, dpr);
-                const text = `${this.classObj.name} ${this.id}`;
-                
-                uctx.strokeText(text, x, y);
-                uctx.fillStyle = this.classObj.color;
-                uctx.fillText(text, x, y);
-                uctx.restore();
-            }
+            this.drawName(uctx, imageScale, dpr);
         }
 
         lctx.restore();
+    }
+
+    drawName(uctx, imageScale, dpr) {
+        if (this.id) {
+            uctx.save();
+            uctx.translate(Math.min(this.x1, this.x2), Math.min(this.y1, this.y2));
+
+            const fontSize = normalize(DRAWING_MEASUREMENTS.fontSize, imageScale, dpr);
+            const lineWidth = normalize(DRAWING_MEASUREMENTS.boundingBoxLineWidth, imageScale, dpr);
+            const padding = normalize(DRAWING_MEASUREMENTS.textPadding, imageScale, dpr);
+            const x = -lineWidth;
+            const y = -lineWidth - padding;
+
+            uctx.font = `${fontSize}px sans-serif`;
+            uctx.textBaseline = "bottom";
+            uctx.strokeStyle = COLORS.textBorderColor;
+            uctx.lineWidth = normalize(DRAWING_MEASUREMENTS.textBorderWidth, imageScale, dpr);
+            const text = `${this.classObj.name} ${this.id}`;
+            
+            uctx.strokeText(text, x, y);
+            uctx.fillStyle = this.classObj.color;
+            uctx.fillText(text, x, y);
+            uctx.restore();
+        }
     }
 
     toJSON() {

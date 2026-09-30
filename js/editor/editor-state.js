@@ -32,6 +32,9 @@ export let editorState = {
     half: 0,
     annotationWindow: [],
 
+    // ...
+    boundAutoSessionSave: null,
+
     // Callback called when the annotation and its image have finished loading.
     onLoadComplete: null,
     
@@ -46,7 +49,7 @@ export let editorState = {
         if (this.windowSize % 2 === 0) this.windowSize += 1;
         this.half = Math.floor(this.windowSize / 2);
 
-        window.addEventListener("pagehide", () => {
+        this.boundAutoSessionSave = () => {
             /*
             Saves the editorState and annotations from the annotationWindow in the session 
             */
@@ -56,7 +59,17 @@ export let editorState = {
                     this.sessionSave(annotation);
                 }
             }
-        });
+        };
+
+        this.setSessionAutosaveEnabled(true);
+    },
+
+    setSessionAutosaveEnabled(enabled) {
+        if (enabled) {
+            window.addEventListener("pagehide", this.boundAutoSessionSave);
+        } else {
+            window.removeEventListener("pagehide", this.boundAutoSessionSave);
+        }
     },
 
     toJSON() {
@@ -314,7 +327,7 @@ export let editorState = {
             if (this.sessionAnnotationCount >= SESSION_FLUSH_THRESHOLD) {
                 // Remove some old annotations to make room for others
                 const numberToRemove = this.sessionAnnotationCount - SESSION_TARGET_SIZE;
-                const sortedAnnotations = this.sortAnnotations([...sessionSaved, sessionUnsaved]);
+                const sortedAnnotations = this.sortAnnotations([...sessionSaved, ...sessionUnsaved]);
                 for (const annotation of sortedAnnotations.slice(0, numberToRemove)) {
                     this.sessionRemove(annotation);
                 }

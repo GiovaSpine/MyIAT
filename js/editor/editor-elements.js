@@ -1,10 +1,9 @@
 "use strict";
 
-import { Annotation, LoadState } from "./annotations.js";
+import { LoadState } from "./annotations.js";
 import { editorState } from "./editor-state.js";
 import { renderer } from "./renderer.js";
-import { darkenHexColor } from "../utils.js";
-import { saveAnnotation, updateLastWorkedOn } from "../api.js";
+import { darkenRgbColor } from "../utils.js";
 import { cancelWaitForClick, move, zoomIn, zoomOut, addBoundingBox, chooseBoundingBox, editBoundingBox } from "./editor-actions.js";
 
 export const editorElements = {
@@ -116,18 +115,22 @@ export const editorElements = {
                 annotation.boundingBoxes
             );
             if (choice === null) return;
+
+            choice.boundingBox.hide = true;
             this.setItemInputsEnabled(false, choice.boundingBox.id);
             const newPosition = await editBoundingBox(
                 renderer,
                 annotation.canvasImage,
                 choice
             );
-            if (newPosition !== null) {
-                const [x1, y1, x2, y2] = newPosition;
-                annotation.updateBoundingBoxPosition(choice.boundingBox, x1, y1, x2, y2);
-                renderer.draw();
-            }
             this.setItemInputsEnabled(true, choice.boundingBox.id);
+            choice.boundingBox.hide = false;
+
+            if (newPosition === null) return;
+            
+            const [x1, y1, x2, y2] = newPosition;
+            annotation.updateBoundingBoxPosition(choice.boundingBox, x1, y1, x2, y2);
+            renderer.draw();
         }
     },
 
@@ -209,8 +212,9 @@ export const editorElements = {
     },
 
     setItemInputsEnabled(enabled, id) {
-        const select = document.querySelector(`#${this.getHtmlItemId(id)} select`)
+        const select = document.querySelector(`#${this.getHtmlItemId(id)} select`);
         const buttons = document.querySelectorAll(`#${this.getHtmlItemId(id)} button`);
+        if (select === null) return;
         select.disabled = !enabled;
         for (const button of buttons) {
             button.disabled = !enabled;
@@ -219,6 +223,7 @@ export const editorElements = {
 
     setItemHighlighted(id, highlighted) {
         const item = document.querySelector(`#${this.getHtmlItemId(id)}`);
+        if (item === null) return;
         if (highlighted) {
             item.classList.add("highlight-item");
         } else {
@@ -227,9 +232,12 @@ export const editorElements = {
     },
 
     changeBoundingBoxClass(annotation, boundingBox, classId) {
+        const item = document.querySelector(`#${this.getHtmlItemId(boundingBox.id)}`);
         const classObj = editorState.work.classes.find(
             classObject => classObject.id === Number(classId)
         );
+        item.style.backgroundColor = classObj.color;
+        item.style.borderColor = darkenRgbColor(classObj.color);
         annotation.changeBoundingBoxClass(boundingBox, classObj);
         renderer.draw();
     },
@@ -256,7 +264,7 @@ export const editorElements = {
         annotationItem.classList.add("annotation-item");
 
         annotationItem.style.backgroundColor = boundingBox.classObj.color;
-        annotationItem.style.borderColor = darkenHexColor(boundingBox.classObj.color);
+        annotationItem.style.borderColor = darkenRgbColor(boundingBox.classObj.color);
 
         const details = document.createElement("div");
         details.classList.add("annotation-item-details");
@@ -339,27 +347,32 @@ export const editorElements = {
         button.disabled = true;
 
         const unsavedAnnotations = editorState.getAllUnsavedAnnotations();
-        if (unsavedAnnotations.length === 0) {
-            button.disabled = false;
-            return;
+
+        if (unsavedAnnotations.length > 0) {
+            const count = unsavedAnnotations.length;
+            const annotationWord = count === 1 ? "annotation" : "annotations";
+
+            const proceed = window.confirm(
+                `There are ${count} unsaved ${annotationWord}. ` +
+                "Do you want to continue and lose these changes?"
+            );
+
+            if (!proceed) {
+                button.disabled = false;
+                return;
+            }
         }
+        
+        // Prevent the editorState from auto saving in the session when leaving
+        editorState.setSessionAutosaveEnabled(false);
 
-        const annotationList = unsavedAnnotations
-            .map(annotation => `Image ${annotation.imageIndex + 1}`)
-            .join("\n");
+        sessionStorage.clear();
 
-        const message =
-            "The following images have unsaved changes:\n\n" +
-            annotationList +
-            "\n\nDo you want to continue and lose these changes?";
+        const form = document.createElement("form");
+        form.method = "POST";
+        form.action = "../pages/quit-work.php";
 
-        const proceed = window.confirm(message);
-
-        if (proceed) {
-            // Continue quitting the editor
-            console.log("quit");
-        }
-
-        button.disabled = false;
+        document.body.appendChild(form);
+        form.submit();
     }
 }

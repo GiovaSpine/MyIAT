@@ -217,7 +217,7 @@ main {
 }
 .annotation-item {
     box-sizing: border-box;
-    border-width: 0.125rem;
+    border-width: 0.15rem;
     border-style: solid;
     border-radius: 0.3rem;
     display: flex;
@@ -230,8 +230,8 @@ main {
     min-width: 0;
 }
 .annotation-item.highlight-item {
-    outline: 0.2rem solid black;
-    outline-offset: -0.125rem;
+    outline: 0.25rem solid black;
+    outline-offset: -0.15rem;
 }
 .annotation-item-details,
 .annotation-item-actions {

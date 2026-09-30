@@ -42,6 +42,7 @@ export const MAX_BOUNDING_BOXES = 50;
 // ================================================================================================
 // DRAWING MEASUREMENTS
 export const DRAWING_MEASUREMENTS = {
+    boundingBoxBorderLineWidth: 4,
     boundingBoxLineWidth: 3,
     fontSize: 18,
     textPadding: 3,
@@ -49,10 +50,11 @@ export const DRAWING_MEASUREMENTS = {
 };
 
 // ================================================================================================
-// INTERACTION DISTANCE FOR EDIT
-export const INTERACTION_DISTANCE = 50;
+// INTERACTION DISTANCE FOR EDITING
+export const INTERACTION_DISTANCE = 30;
 
 // ================================================================================================
+// SESSION STORAGE POLICY
 
 // When the user saves annotations to the server, the system checks if the number of annotations
 // is above SESSION_FLUSH_THRESHOLD;
