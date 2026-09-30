@@ -75,6 +75,9 @@ export const editorElements = {
 
         this.savingMessage = document.getElementById("saving-message");
         document.getElementById("save").addEventListener("click", (e) => this.serverSave(e));
+
+        document.getElementById("quit").addEventListener("click", (e) => this.quitEditor(e));
+        editorState.onSessionOverflow = (message) => this.savingMessage.textContent = message;
     },
 
     async runLeftButtonAction(action, button) {
@@ -97,8 +100,8 @@ export const editorElements = {
             () => this.chosenClass
         );
         if (boundingBox !== null) {
-            annotation.addBoundingBox(boundingBox);
-            const annotationItem = this.createBoundingBoxItem(boundingBox);
+            annotation.pushBoundingBox(boundingBox);
+            const annotationItem = this.createBoundingBoxItem(annotation, boundingBox);
             this.annotationItemList.appendChild(annotationItem);
             renderer.draw();
         }
@@ -114,11 +117,16 @@ export const editorElements = {
             );
             if (choice === null) return;
             this.setItemInputsEnabled(false, choice.boundingBox.id);
-            await editBoundingBox(
+            const newPosition = await editBoundingBox(
                 renderer,
                 annotation.canvasImage,
                 choice
             );
+            if (newPosition !== null) {
+                const [x1, y1, x2, y2] = newPosition;
+                annotation.updateBoundingBoxPosition(choice.boundingBox, x1, y1, x2, y2);
+                renderer.draw();
+            }
             this.setItemInputsEnabled(true, choice.boundingBox.id);
         }
     },
@@ -218,18 +226,31 @@ export const editorElements = {
         }
     },
 
-    toggleBoundingBoxVisibility(boundingBox, visibilityImage) {
+    changeBoundingBoxClass(annotation, boundingBox, classId) {
+        const classObj = editorState.work.classes.find(
+            classObject => classObject.id === Number(classId)
+        );
+        annotation.changeBoundingBoxClass(boundingBox, classObj);
+        renderer.draw();
+    },
+
+    toggleBoundingBoxVisibility(annotation, boundingBox, visibilityImage) {
+        annotation.toggleBoundingBoxVisibility(boundingBox);
         if (boundingBox.hide) {
-            boundingBox.hide = false;
-            visibilityImage.src = "../images/icons/visible.svg";
-        } else {
-            boundingBox.hide = true;
             visibilityImage.src = "../images/icons/hidden.svg";
+        } else {
+            visibilityImage.src = "../images/icons/visible.svg";
         }
         renderer.draw();
     },
 
-    createBoundingBoxItem(boundingBox) {
+    deleteBoundingBox(annotation, boundingBox, annotationItem) {
+        annotation.removeBoundingBox(boundingBox);
+        this.annotationItemList.removeChild(annotationItem);
+        renderer.draw();
+    },
+
+    createBoundingBoxItem(annotation, boundingBox) {
         const annotationItem = document.createElement("div");
         annotationItem.id = this.getHtmlItemId(boundingBox.id);
         annotationItem.classList.add("annotation-item");
@@ -251,7 +272,10 @@ export const editorElements = {
             select.appendChild(option);
         }
         select.value = boundingBox.classObj.id;
-        select.addEventListener("change", () => this.changeBoundingBoxClass(boundingBox));
+        select.addEventListener(
+            "change",
+            () => this.changeBoundingBoxClass(annotation, boundingBox, select.value)
+        );
 
         details.appendChild(span);
         details.appendChild(select);
@@ -270,7 +294,7 @@ export const editorElements = {
         
         visibilityButton.addEventListener(
             "click",
-            () => this.toggleBoundingBoxVisibility(boundingBox, visibilityImage)
+            () => this.toggleBoundingBoxVisibility(annotation, boundingBox, visibilityImage)
         );
         visibilityButton.appendChild(visibilityImage);
         
@@ -278,7 +302,10 @@ export const editorElements = {
         const deleteImage = document.createElement("img");
         deleteImage.alt = "Delete";
         deleteImage.src = "../images/icons/delete.svg";
-        deleteButton.addEventListener("click", () => this.deleteBoundingBox(boundingBox));
+        deleteButton.addEventListener(
+            "click",
+            () => this.deleteBoundingBox(annotation, boundingBox, annotationItem)
+        );
         deleteButton.appendChild(deleteImage);
 
         actions.appendChild(visibilityButton);
@@ -292,7 +319,7 @@ export const editorElements = {
     createAnnotationItemList() {
         const annotation = editorState.getCurrentAnnotation();
         for (const boundingBox of annotation.boundingBoxes) {
-            const annotationItem = this.createBoundingBoxItem(boundingBox);
+            const annotationItem = this.createBoundingBoxItem(annotation, boundingBox);
             this.annotationItemList.appendChild(annotationItem);
         }
     },
@@ -301,24 +328,36 @@ export const editorElements = {
         const button = e.currentTarget;
         button.disabled = true;
 
-        const annotations = editorState.getAllAnnotations();
-
         this.savingMessage.textContent = "Saving...";
+        this.savingMessage.textContent = await editorState.onSaveClick();
 
-        try {
-            for (const annotation of annotations) {
-                await saveAnnotation(annotation);
-                // Remove the annotation from the session to make room for new annotations
-                sessionStorage.removeItem(annotation.storageKey());
-            }
-            await updateLastWorkedOn(
-                editorState.work.id,
-                editorState.getCurrentAnnotation().imageId
-            );
-            this.savingMessage.textContent = "Saved";
-        } catch (error) {
-            console.error(error);
-            this.savingMessage.textContent = "Save failed";
+        button.disabled = false;
+    },
+
+    quitEditor(e) {
+        const button = e.currentTarget;
+        button.disabled = true;
+
+        const unsavedAnnotations = editorState.getAllUnsavedAnnotations();
+        if (unsavedAnnotations.length === 0) {
+            button.disabled = false;
+            return;
+        }
+
+        const annotationList = unsavedAnnotations
+            .map(annotation => `Image ${annotation.imageIndex + 1}`)
+            .join("\n");
+
+        const message =
+            "The following images have unsaved changes:\n\n" +
+            annotationList +
+            "\n\nDo you want to continue and lose these changes?";
+
+        const proceed = window.confirm(message);
+
+        if (proceed) {
+            // Continue quitting the editor
+            console.log("quit");
         }
 
         button.disabled = false;

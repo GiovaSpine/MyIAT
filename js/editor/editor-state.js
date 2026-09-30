@@ -1,7 +1,8 @@
 "use strict";
 
-import { getWork, getImagesMetadata } from "../api.js";
-import { Annotation } from "./annotations.js";
+import { getWork, getImagesMetadata, saveAnnotation, updateLastWorkedOn } from "../api.js";
+import { SESSION_FLUSH_THRESHOLD, SESSION_TARGET_SIZE } from "../config.js";
+import { Annotation, LoadState } from "./annotations.js";
 
 export let editorState = {
     /*
@@ -37,6 +38,10 @@ export let editorState = {
     // ...
     annotationsLoading: new Map(),
 
+    // ...
+    sessionAnnotationCount: 0,
+    onSessionOverflow: null,
+
     init() {
         if (this.windowSize % 2 === 0) this.windowSize += 1;
         this.half = Math.floor(this.windowSize / 2);
@@ -47,7 +52,9 @@ export let editorState = {
             */
             sessionStorage.setItem("editorState", JSON.stringify(this));
             for (const annotation of this.annotationWindow) {
-                annotation.sessionSave();
+                if (annotation.state === LoadState.LOADED) {
+                    this.sessionSave(annotation);
+                }
             }
         });
     },
@@ -112,8 +119,11 @@ export let editorState = {
 
         // Old annotations outside the new window need to be saved in the session
         for (const annotation of this.annotationWindow) {
-            if (!newWindowsIndicesSet.has(annotation.imageIndex)) {
-                annotation.sessionSave();
+            if (
+                !newWindowsIndicesSet.has(annotation.imageIndex) &&
+                annotation.state === LoadState.LOADED
+            ) {
+                this.sessionSave(annotation);
             }
         }
 
@@ -126,7 +136,7 @@ export let editorState = {
                 newAnnotationWindow.push(oldAnnotationsByImageId.get(id));
                 continue;
             }
-            console.log("len:", this.annotationsLoading.size);
+            //console.log("len:", this.annotationsLoading.size);
             // A new annotation from the session, server or from scratch has to be created
             if (this.annotationsLoading.has(id)) {
                 const annotation = this.annotationsLoading.get(id);
@@ -167,22 +177,155 @@ export let editorState = {
         return this.imagesMetadata[this.currentImageIndex].filename;
     },
 
-    getAllAnnotations() {
-        const annotations = [];
-        for (const annotation of this.annotationWindow) {
-            annotations.push(annotation);
+    async sessionSave(annotation) {
+        const key = annotation.storageKey();
+        const isNew = sessionStorage.getItem(key) === null;
+
+        try {
+            sessionStorage.setItem(key, JSON.stringify(annotation.toSessionJSON()));
+            if (this.sessionAnnotationCount > 50) {
+                await this.handleSessionOverflow();
+            }
+        } catch (e) {
+            if (e.name === 'QuotaExceededError') {
+                // No space left in the session
+                await this.handleSessionOverflow();
+                sessionStorage.setItem(key, JSON.stringify(annotation.toSessionJSON()));
+            }
         }
+        if (isNew) this.sessionAnnotationCount += 1;
+    },
+
+    sessionRemove(annotation) {
+        const key = annotation.storageKey();
+        const exists = sessionStorage.getItem(key) !== null;
+        sessionStorage.removeItem(key);
+        if (exists) this.sessionAnnotationCount -= 1;
+    },
+
+    getSessionAnnotations() {
+        const sessionSaved = [];
+        const sessionUnsaved = [];
         for (let i = 0; i < sessionStorage.length; i++) {
             const key = sessionStorage.key(i);
             if (!key.startsWith("annotation-")) {
                 continue;
             }
-            const storedAnnotation = JSON.parse(sessionStorage.getItem(key));
-            const annotation = new Annotation(storedAnnotation.imageId, storedAnnotation.imageIndex);
+            const storedAnnotation = JSON.parse(
+                sessionStorage.getItem(key)
+            );
+            const annotation = new Annotation(
+                storedAnnotation.imageId,
+                storedAnnotation.imageIndex
+            );
             annotation.fromJSON(storedAnnotation);
-            annotations.push(annotation);
+            if (annotation.hasUnsavedChanges) {
+                sessionUnsaved.push(annotation);
+            } else {
+                sessionSaved.push(annotation);
+            }
         }
-        return annotations;
-    }
+        return [sessionSaved, sessionUnsaved];
+    },
 
+    getAllUnsavedAnnotations() {
+        const unsavedAnnotations = []
+        const [_, sessionUnsaved] = this.getSessionAnnotations();
+        for (const annotation of this.annotationWindow) {
+            if (annotation.hasUnsavedChanges) {
+                unsavedAnnotations.push(annotation);
+            }
+        }
+        unsavedAnnotations.push(...sessionUnsaved);
+        return unsavedAnnotations;
+    },
+
+    sortAnnotations(annotations) {
+        // Sort annotations based on how close they are to the current annotation
+        const sorted = [...annotations].sort((a, b) => {
+            const distA = Math.abs(a.imageIndex - this.currentImageIndex);
+            const distB = Math.abs(b.imageIndex - this.currentImageIndex);
+            return distB - distA;
+        });
+        return sorted
+    },
+
+    async handleSessionOverflow() {
+        const numberToRemove = Math.round(this.sessionAnnotationCount / 2);
+
+        const [sessionSaved, sessionUnsaved] = this.getSessionAnnotations();
+
+        if (sessionSaved.length >= numberToRemove) {
+            // We can remove the annotations silently
+            const sortedAnnotations = this.sortAnnotations(sessionUnsaved);
+            for (const annotation of sortedAnnotations.slice(0, numberToRemove)) {
+                this.sessionRemove(annotation);
+            }
+        } else {
+            // We need an autosave
+            const sortedAnnotations = this.sortAnnotations(sessionUnsaved);
+            let removed = 0;
+
+            this.onSessionOverflow?.("Autosaving...");
+            try {
+                for (const annotation of this.annotationWindow) {
+                    if (!annotation.hasUnsavedChanges) continue;
+                    await saveAnnotation(annotation);
+                    annotation.hasUnsavedChanges = false;
+                }
+                for (const annotation of sortedAnnotations) {
+                    await saveAnnotation(annotation);
+                    if (removed < numberToRemove) {
+                        this.sessionRemove(annotation);
+                        removed++;
+                    } else {
+                        annotation.hasUnsavedChanges = false;
+                        this.sessionSave(annotation);
+                    }
+                }
+                this.onSessionOverflow?.("Autosaved");
+            } catch (error) {
+                console.error(error);
+                this.onSessionOverflow?.("Autosave failed");
+                return;
+            }
+        }
+    },
+
+    async onSaveClick() {
+        const [sessionSaved, sessionUnsaved] = this.getSessionAnnotations();
+        try {
+            for (const annotation of this.annotationWindow) {
+                if (!annotation.hasUnsavedChanges) continue;
+                await saveAnnotation(annotation);
+                annotation.hasUnsavedChanges = false;
+            }
+            for (const annotation of sessionUnsaved) {
+                await saveAnnotation(annotation);
+                annotation.hasUnsavedChanges = false;
+                this.sessionSave(annotation);
+            }
+
+            await updateLastWorkedOn(
+                this.work.id,
+                this.getCurrentAnnotation().imageId
+            );
+
+            if (this.sessionAnnotationCount >= SESSION_FLUSH_THRESHOLD) {
+                // Remove some old annotations to make room for others
+                const numberToRemove = this.sessionAnnotationCount - SESSION_TARGET_SIZE;
+                const sortedAnnotations = this.sortAnnotations([...sessionSaved, sessionUnsaved]);
+                for (const annotation of sortedAnnotations.slice(0, numberToRemove)) {
+                    this.sessionRemove(annotation);
+                }
+            }
+
+            return "Saved";
+        } catch (error) {
+            console.error(error);
+            return "Save failed";
+        }
+    },
+
+    
 }

@@ -147,7 +147,7 @@ class CanvasImage {
         }
     }
 
-    resetPositionAndScale(canvasWidth, canvasHeight) {
+    resetTransform(canvasWidth, canvasHeight) {
         if (this.state != LoadState.LOADED) return;
         this.scale = Math.min(
             1.0,
@@ -206,17 +206,88 @@ export class Annotation {
 
         // Indicates the last dimension of the canvas where the image was drawn
         this.canvasDim = null;
+
+        this.hasUnsavedChanges = false;
     }
 
     isBoundingBoxesFull() {
         return this.boundingBoxes.length >= MAX_BOUNDING_BOXES;
     }
 
-    addBoundingBox(boundingBox) {
+    pushBoundingBox(boundingBox) {
         if (this.isBoundingBoxesFull()) return;
         boundingBox.id = this.boundingBoxId;
         this.boundingBoxes.push(boundingBox);
         this.boundingBoxId++;
+        this.hasUnsavedChanges = true;
+    }
+
+    removeBoundingBox(boundingBox) {
+        const index = this.boundingBoxes.indexOf(boundingBox);
+        if (index !== -1 ) {
+            this.boundingBoxes.splice(index, 1);
+            this.hasUnsavedChanges = true;
+        }
+    }
+
+    updateBoundingBoxPosition(boundingBox, newX1, newY1, newX2, newY2) {
+        if (
+            boundingBox.x1 !== newX1 ||
+            boundingBox.y1 !== newY1 ||
+            boundingBox.x2 !== newX2 ||
+            boundingBox.y2 !== newY2
+        ) {
+            boundingBox.x1 = newX1;
+            boundingBox.y1 = newY1;
+            boundingBox.x2 = newX2;
+            boundingBox.y2 = newY2;
+            this.hasUnsavedChanges = true;
+        }
+    }
+
+    toggleBoundingBoxVisibility(boundingBox) {
+        boundingBox.hide = !boundingBox.hide;
+        this.hasUnsavedChanges = true;
+    }
+
+    changeBoundingBoxClass(boundingBox, classObj) {
+        if (boundingBox.classObj.id !== classObj.id) {
+            boundingBox.classObj = classObj;
+            this.hasUnsavedChanges = true;
+        }
+    }
+
+    updateCanvasImagePosition(newX, newY) {
+        if (this.canvasImage.x !== newX || this.canvasImage.y !== newY) {
+            this.canvasImage.x = newX;
+            this.canvasImage.y = newY;
+            this.hasUnsavedChanges = true;
+        }
+    }
+
+    updateCanvasImageScale(newScale) {
+        if (this.canvasImage.scale !== newScale) {
+            this.canvasImage.scale = newScale;
+            this.hasUnsavedChanges = true;
+        }
+    }
+
+    adjustCanvasImageLayout(canvasWidth, canvasHeight) {
+        if (this.canvasDim === null) {
+            // The image is being drawn for the first time
+            this.canvasImage.resetTransform(canvasWidth, canvasHeight);
+            this.canvasDim = [canvasWidth, canvasHeight];
+        } else if (
+            this.canvasDim[0] !== canvasWidth ||
+            this.canvasDim[1] !== canvasHeight
+        ) {
+            // The canvas dimensions changed since the image was last drawn
+            this.canvasImage.realign(
+                this.canvasDim[0], this.canvasDim[1],
+                canvasWidth, canvasHeight
+            );
+            this.canvasDim = [canvasWidth, canvasHeight];
+        }
     }
 
     draw(uctx, lctx, imageScale, dpr) {
@@ -227,6 +298,10 @@ export class Annotation {
         for (let boundingBox of this.boundingBoxes) {
             boundingBox.draw(uctx, lctx, imageScale, dpr);
         }
+    }
+
+    storageKey() {
+        return `annotation-id:${this.imageId}-index:${this.imageIndex}`
     }
 
     toJSON() {
@@ -240,18 +315,11 @@ export class Annotation {
         }
     }
 
-    storageKey() {
-        return `annotation-id:${this.imageId}-index:${this.imageIndex}`
-    }
- 
-    sessionSave() {
-        if (this.state !== LoadState.LOADED) return;
-        const key = this.storageKey();
-        sessionStorage.setItem(key, JSON.stringify(this));
-    }
-
-    async serverSave() {
-        // ...
+    toSessionJSON() {
+        return {
+            ...this.toJSON(),
+            hasUnsavedChanges: this.hasUnsavedChanges
+        }
     }
 
     fromJSON(obj) {
@@ -259,6 +327,7 @@ export class Annotation {
         this.boundingBoxId = obj.boundingBoxId;
         this.boundingBoxes = obj.boundingBoxes.map(BoundingBox.fromJSON);
         this.canvasDim = obj.canvasDim;
+        this.hasUnsavedChanges = obj.hasUnsavedChanges ?? false;
     }
 
     async loadAnnotation() {
@@ -266,7 +335,6 @@ export class Annotation {
         const storedAnnotation = sessionStorage.getItem(key);
 
         if (storedAnnotation !== null) {
-            console.log("è nella sessione");
             this.fromJSON(JSON.parse(storedAnnotation));
             sessionStorage.removeItem(key);
             this.state = LoadState.LOADED;
@@ -274,10 +342,7 @@ export class Annotation {
             try {
                 const data = await getAnnotation(this.imageId);
                 if (data !== null) {
-                    console.log("è nel server");
                     this.fromJSON(data);
-                } else {
-                    console.log("creiamo da 0");
                 }
                 this.state = LoadState.LOADED;
             } catch (error) {

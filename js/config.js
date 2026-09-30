@@ -51,3 +51,11 @@ export const DRAWING_MEASUREMENTS = {
 // ================================================================================================
 // INTERACTION DISTANCE FOR EDIT
 export const INTERACTION_DISTANCE = 50;
+
+// ================================================================================================
+
+// When the user saves annotations to the server, the system checks if the number of annotations
+// is above SESSION_FLUSH_THRESHOLD;
+// if so the system removes some annotations from the session to reach SESSION_TARGET_SIZE
+export const SESSION_FLUSH_THRESHOLD = 20;
+export const SESSION_TARGET_SIZE = 10;

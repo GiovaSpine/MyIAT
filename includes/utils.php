@@ -136,3 +136,5 @@ function copyDirectory($source, $destination) {
 
     return $success;
 }
+
+?>

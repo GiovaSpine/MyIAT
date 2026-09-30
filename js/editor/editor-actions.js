@@ -230,7 +230,7 @@ export async function editBoundingBox(renderer, canvasImage, choice) {
     function mousemoveHandler(e) {
         const [canvasX, canvasY] = renderer.pagePosToCanvasPos(e.pageX, e.pageY);
         const imageCoordinates = renderer.canvasPosToImagePos(canvasX, canvasY, canvasImage);
-        if (imageCoordinates === null) return;
+        if (imageCoordinates === null) return null;
 
         const [imageX, imageY] = imageCoordinates;
 
@@ -261,15 +261,12 @@ export async function editBoundingBox(renderer, canvasImage, choice) {
     renderer.canvasContainer.removeEventListener("mousemove", mousemoveHandler);
     renderer.temporaryBoundingBox = null;
     boundingBox.hide = false;
-    if (p === null) {
-        renderer.draw();
-        return;
-    }
+    if (p === null) return null;
 
-    boundingBox.x1 = newBoundingBox.x1;
-    boundingBox.y1 = newBoundingBox.y1;
-    boundingBox.x2 = newBoundingBox.x2;
-    boundingBox.y2 = newBoundingBox.y2;
-
-    renderer.draw();
+    return [
+        newBoundingBox.x1,
+        newBoundingBox.y1,
+        newBoundingBox.x2,
+        newBoundingBox.y2
+    ];
 }

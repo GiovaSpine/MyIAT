@@ -193,8 +193,9 @@ export const renderer = {
         const deltaX = e.pageX - this.oldPageX;
         const deltaY = e.pageY - this.oldPageY;
         const annotation = editorState.getCurrentAnnotation();
-        annotation.canvasImage.x += deltaX * this.dpr;
-        annotation.canvasImage.y += deltaY * this.dpr;
+        const newX = annotation.canvasImage.x + deltaX * this.dpr;
+        const newY = annotation.canvasImage.y + deltaY * this.dpr;
+        annotation.updateCanvasImagePosition(newX, newY);
         this.oldPageX = e.pageX;
         this.oldPageY = e.pageY;
         this.draw();
@@ -217,19 +218,19 @@ export const renderer = {
         const [canvasX, canvasY] = this.pagePosToCanvasPos(pageX, pageY);
         const [imageX, imageY]  = this.canvasPosToImagePos(canvasX, canvasY, canvasImage, true);
 
+        let newScale;
         if (direction === ZoomDirection.IN) {
-           canvasImage.scale *= zoomFactor;
+            newScale = canvasImage.scale *= zoomFactor;
         } else {
-            canvasImage.scale /= zoomFactor;
+            newScale = canvasImage.scale /= zoomFactor;
         }
+        newScale = Math.max(MIN_IMAGE_SCALE,  Math.min(MAX_IMAGE_SCALE, canvasImage.scale));
+        annotation.updateCanvasImageScale(newScale);
 
-        canvasImage.scale = Math.max(
-            MIN_IMAGE_SCALE,
-            Math.min(MAX_IMAGE_SCALE, canvasImage.scale)
-        );
-
-        canvasImage.x = canvasX - (imageX * canvasImage.scale);
-        canvasImage.y = canvasY - (imageY * canvasImage.scale);
+        annotation.updateCanvasImagePosition(
+            canvasX - (imageX * newScale),
+            canvasY - (imageY * newScale)
+        )
 
         this.draw();
     },
@@ -258,27 +259,14 @@ export const renderer = {
         }
         this.clearCanvas();
         
-        const canvasImage = annotation.canvasImage;
-
         if (annotation.getLoadState() === LoadState.LOADED) {
-            const newWidth = this.lowerCanvas.width;
-            const newHeight = this.lowerCanvas.height;
-            if (annotation.canvasDim === null) {
-                // The image is being drawn for the first time
-                canvasImage.resetPositionAndScale(newWidth, newHeight);
-                annotation.canvasDim = [newWidth, newHeight];
-            } else if (
-                annotation.canvasDim[0] !== newWidth ||
-                annotation.canvasDim[1] !== newHeight
-            ) {
-                // The canvas dimensions changed since the image was last drawn
-                canvasImage.realign(
-                    annotation.canvasDim[0], annotation.canvasDim[1],
-                    newWidth, newHeight
-                );
-                annotation.canvasDim = [newWidth, newHeight];
-            }
+            annotation.adjustCanvasImageLayout(
+                this.lowerCanvas.width,
+                this.lowerCanvas.height
+            );
+
             // Apply transformations for easier annotations drawings
+            const canvasImage = annotation.canvasImage;
             this.uctx.save();
             this.lctx.save();
             this.uctx.translate(canvasImage.x, canvasImage.y);
@@ -304,7 +292,7 @@ export const renderer = {
     resetView() {
         const annotation = editorState.getCurrentAnnotation();
         if (annotation.getLoadState() === LoadState.LOADED) {
-            annotation.canvasImage.resetPositionAndScale(
+            annotation.canvasImage.resetTransform(
                 this.lowerCanvas.width,
                 this.lowerCanvas.height
             );
