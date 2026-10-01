@@ -26,7 +26,7 @@ main {
 #work-creation-form {
     min-width: 0;
     width: 100%;
-    max-width: 32rem;
+    max-width: 28rem;
     justify-self: center;
     display: flex;
     flex-direction: column;
@@ -96,7 +96,7 @@ main {
     border-radius: 0.4rem;
     display: flex;
     width: 100%;
-    min-width: fit-content;
+    min-width: min-content;
     align-items: center;
     gap: 0.4rem;
 }
@@ -108,6 +108,7 @@ main {
 }
 .class-input .class-name-input {
     box-sizing: border-box;
+    width: 0;
     flex: 1 1 4rem;
     min-width: 4rem;
 }
@@ -296,6 +297,31 @@ main {
 
 
 /* ========================================================================= */
+/* OTHER BUTTONS */
+
+#add-class,
+.work-buttons button {
+    padding: 0.3rem 0.9rem;
+    border: 0.0625rem solid rgb(160, 160, 160);
+    border-radius: 0.3rem;
+    background-color: rgb(240, 240, 240);
+    color: rgb(30, 30, 30);
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background-color 0.1s ease, border-color 0.1s ease;
+}
+#add-class:hover,
+.work-buttons button:hover {
+    background-color: rgb(225, 225, 225);
+    border-color: rgb(130, 130, 130);
+}
+#add-class:active,
+.work-buttons button:active {
+    background-color: rgb(210, 210, 210);
+}
+
+
+/* ========================================================================= */
 /* Responsive design */
 
 /* Vertical page: form and user-work-section one under the other */
@@ -311,5 +337,9 @@ main {
 @media (max-width: 40rem) {
     .work-item {
         grid-template-columns: minmax(0, 1fr);
+    }
+    .class-input .class-id-input,
+    .class-input .class-color-input {
+        width: 2rem;
     }
 }
