@@ -33,10 +33,11 @@ $isLoggedIn = isset($_SESSION["user"]);
                             </div>
 
                             <div class="work-field">
-                                <label>Classes:</label>
-                                <button type="button" id="add-class">Add label</button>
+                                <div class="classes-header">
+                                    <label>Classes:</label>
+                                    <button type="button" id="add-class">Add Class</button>
+                                </div>
                                 <div id="classes-container"></div>
-                                <p></p>
                             </div>
 
                             <div class="work-field">
@@ -44,7 +45,7 @@ $isLoggedIn = isset($_SESSION["user"]);
                                 <input type="file" id="work-images" name="work_images[]" accept="image/*" multiple required>
                             </div>
 
-                            <button type="submit">Create task</button>
+                            <button type="submit" id="create-work-button">Create Work</button>
                         </fieldset>
                         <span id="work-form-message"></span>
                     </form>

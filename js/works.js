@@ -4,115 +4,237 @@ import * as config from "./config.js";
 import { createWork, deleteWork, getWorkIds, getWork, loadImage } from "./api.js"
 
 
+// ============================================================================
+// WORK CREATION FORM
+
+function getFirstFreeClassId() {
+    /*
+     * Returns the smallest valid class id not already used in the form.
+     */
+    const usedIds = new Set();
+    const inputIds = document.querySelectorAll("#classes-container .class-id-input");
+    for (const inputId of inputIds) {
+        if (inputId.value !== "") {
+            usedIds.add(Number(inputId.value));
+        }
+    }
+    for (let id = config.MIN_CLASS_ID; id <= config.MAX_CLASS_ID; id++) {
+        if (!usedIds.has(id))
+            return id;
+    }
+    return "";
+}
+
+
+function getRandomHexColor(classesContainer) {
+    /*
+     * Returns a random unused color in the hex format.
+     */
+
+    const colorInputs = classesContainer.querySelectorAll(".class-color-input");
+
+    // Convert both to upper case for confrontation
+    const usedColors = new Set(
+        [...colorInputs].map(input => input.value.toUpperCase())
+    );
+    const availableColors = config.CLASS_COLORS.filter(
+        color => !usedColors.has(color.toUpperCase())
+    );
+
+    if (availableColors.length > 0) {
+        return availableColors[Math.floor(Math.random() * availableColors.length)];
+    }
+
+    // Return a randomly generatore colore (shouldn't happen if CLASS_COLORS has enough colors)
+    const value = Math.floor(Math.random() * 0x1000000);
+    return "#" + value.toString(16).padStart(6, "0");
+}
+
+
+function updateClassInputNames() {
+    /*
+     * Updates the names of the class array in case of class deletion,
+     * to respect the order: classes[0], classes[1], classes[2], ...
+     */
+    const classesContainer = document.querySelector("#classes-container");
+    
+    for (let i = 0; i < classesContainer.children.length; i++) {
+        const classInput = classesContainer.children[i];
+        classInput.querySelector(".class-id-input").name = `classes[${i}][id]`;
+        classInput.querySelector(".class-name-input").name = `classes[${i}][name]`;
+        classInput.querySelector(".class-color-input").name = `classes[${i}][color]`;
+    }
+}
+
+
 function addNewClass() {
     /*
-    ...
-    */
+     * Adds a new class input (id, name, color, delete button) to the form.
+     */
     const classesContainer = document.querySelector("#classes-container");
+    const message = document.querySelector("#work-form-message");
     let n = classesContainer.children.length;
 
     if (n >= config.MAX_CLASSES) {
-        classesContainer.nextElementSibling.textContent =
-            `Warning: max amount of classes (${config.MAX_CLASSES}) was reached`;
+        message.textContent = `Warning: max amount of classes (${config.MAX_CLASSES}) was reached`;
         return;
     }
-    
+
     const classInput = document.createElement("div");
     classInput.classList.add("class-input");
 
     const classId = document.createElement("input");
+    classId.classList.add("class-id-input");
     classId.type = "number";
     classId.name = `classes[${n}][id]`;
     classId.min = config.MIN_CLASS_ID;
     classId.max = config.MAX_CLASS_ID;
     classId.placeholder = "Id";
+    classId.required = true;
+    classId.value = getFirstFreeClassId();
+    classId.title = "Class ID";
 
     const className = document.createElement("input");
+    className.classList.add("class-name-input");
     className.type = "text";
     className.name = `classes[${n}][name]`;
     className.pattern = config.CLASS_NAME_PATTERN.source;
     className.placeholder = "Class Name";
     className.required = true;
 
-    const classDelete = document.createElement("button");
-    classDelete.textContent = "X";
+    const classColor = document.createElement("input");
+    classColor.classList.add("class-color-input");
+    classColor.type = "color";
+    classColor.name = `classes[${n}][color]`;
+    classColor.value = getRandomHexColor(classesContainer);
+    classColor.title = "Class Color";
 
-    const classP = document.createElement("p");
+    const classDelete = document.createElement("button");
+    classDelete.classList.add("delete-class");
+    classDelete.type = "button";
+    classDelete.textContent = "X";
+    classDelete.title = "Delete Class";
 
     classDelete.addEventListener("click", () => {
         classInput.remove();
-        classesContainer.nextElementSibling.textContent = "";
-
-        // Update the IDs of the class array (it needs to be in order)
-        for (let i = 0; i < classesContainer.children.length; i++) {
-            const a = classesContainer.children[i];
-            a.firstChild.name = `classes[${i}][id]`;
-            a.firstChild.nextSibling.name = `classes[${i}][name]`;
-        }
+        message.textContent = "";
+        updateClassInputNames();
     });
 
     classInput.appendChild(classId);
     classInput.appendChild(className);
-    if (n !== 0)  // The first class-input is required (can't be deleted)
+    classInput.appendChild(classColor);
+    if (n !== 0) { 
+        // At least a class is required, and serves as an indication to the user
+        // (can't be deleted)
         classInput.appendChild(classDelete);
-    classInput.appendChild(classP);
+    }
 
     classesContainer.appendChild(classInput);
 }
 
 
 async function workCreationSubmit(e) {
+    /**
+     * Creates a new work through the API and adds it to the work list.
+     */
     e.preventDefault();
 
     const formData = new FormData(e.target);
-    const message = document.getElementById("work-form-message");
+    const workFormMessage = document.getElementById("work-form-message");
+    const workListMessage = document.getElementById("work-list-message");
     const workList = document.getElementById("work-list");
 
     try {
         const workId = await createWork(formData);
-        const work = await getWork(workId);
+        workFormMessage.textContent = "Work created successfully.";
 
-        // Create and display as the first child the new work item
-        const workItem = await createWorkItem(work);
-        workList.prepend(workItem);
+        try {
+            const work = await getWork(workId);
+            
+            // Create and display as the first child the new work item
+            const workItem = await createWorkItem(work);
+            workList.prepend(workItem);
 
-        message.textContent = "Work created successfully.";
+            updateWorkListMessage(workList.children.length);
 
+        } catch (error) {
+            console.error(error);
+            workListMessage.textContent = error.message;
+        }
+
+    } catch (error) {
+        console.error(error);
+        workFormMessage.textContent = error.message;
+    }
+
+}
+
+// ============================================================================
+// WORK ITEM LIST
+
+function updateWorkListMessage(workCount) {
+    /**
+     * Updates the work list message with a positive message based on the number of works.
+     */
+    const message = document.getElementById("work-list-message");
+
+    if (workCount > 1) {
+        message.textContent = `All ${workCount} works were loaded successfully.`;
+    } else if (workCount === 1) {
+        message.textContent = `Work loaded successfully.`;
+    } else {
+        message.textContent = "No works were created yet.";
+    }
+}
+
+async function handleDeleteWork(workItem, workId) {
+    /**
+     * Deletes the work through the API and removes its HTML item.
+     */
+    const message = document.getElementById("work-list-message");
+
+    try {
+        await deleteWork(workId);
+        workItem.remove();
+        message.textContent = "Work deleted successfully."
     } catch (error) {
         console.error(error);
         message.textContent = error.message;
     }
 }
 
-// --------------------------------------------------------
 
-async function handleDeleteWork(e) {
-    const message = document.getElementById("work-list-message");
-    const workItem = e.currentTarget.closest(".work-item");
-    const workId = workItem.dataset.workId;
+function createInfoField(label, value=null) {
+    /*
+     * Creates a highlighted label followed by the value.
+     */
+    const field = document.createElement("div");
+    field.classList.add("work-info-field");
 
-    try {
-        await deleteWork(workId);
-        workItem.remove();
-    } catch (error) {
-        console.error(error);
-        message.textContent = error.message;
+    const labelSpan = document.createElement("span");
+    labelSpan.classList.add("work-info-label");
+    labelSpan.textContent = label;
+    field.appendChild(labelSpan);
+
+    if (value !== null) {
+        const valueSpan = document.createElement("span");
+        valueSpan.textContent = value;
+        field.appendChild(valueSpan);
     }
+
+    return field;
 }
 
 
 async function createWorkItem(work) {
     /*
-     * Creates the single work item and returns it.
+     * Creates and returns a singole work item based of the work input.
      */
 
     const workItem = document.createElement("li");
     workItem.classList.add("work-item");
 
-    // Specify the id of the work on the element
-    workItem.dataset.workId = work.id;
-
-    // Thumbnail image
     const image = document.createElement("img");
     image.alt = work.name;
     loadImage(image, work.last_worked_on_image_id);
@@ -120,26 +242,21 @@ async function createWorkItem(work) {
     const workInfo = document.createElement("div");
     workInfo.classList.add("work-info");
 
-    // Name
-    const name = document.createElement("span");
-    name.textContent = `Name: ${work.name}`;
+    const name = createInfoField("Name:", work.name);
+    const creationDate = createInfoField("Creation date:", work.creation_date);
 
-    // Creation date
-    const creationDate = document.createElement("span");
-    creationDate.textContent = `Creation-date: ${work.creation_date}`;
-
-    // Classes
-    const classesLabel  = document.createElement("span");
-    classesLabel .textContent = "Classes:";
+    const classesLabel = createInfoField("Classes:");
     const classes = document.createElement("ul");
     classes.classList.add("class-list");
     for (const classObj of work.classes) {
         const classItem = document.createElement("li");
 
         const id = document.createElement("span");
+        id.classList.add("class-id");
         id.textContent = classObj.id;
 
         const name = document.createElement("span");
+        name.classList.add("class-name");
         name.textContent = classObj.name;
 
         const color = document.createElement("span");
@@ -150,29 +267,24 @@ async function createWorkItem(work) {
         classes.appendChild(classItem);
     }
 
-    // Number of images
-    const numberOfImages = document.createElement("p");
-    numberOfImages.textContent = `Images: ${work.number_of_images}`;
+    const numberOfImages = createInfoField("Images:", work.number_of_images);
 
     const workButtons = document.createElement("div");
     workButtons.classList.add("work-buttons");
 
-    // Button to start editing the work
     const startButton = document.createElement("button");
     startButton.textContent = "Edit";
     startButton.addEventListener("click", () => {
         window.location.href = `editor.php?work_id=${work.id}`;
     });
 
-    // Button to delete the work
     const deleteButton = document.createElement("button");
     deleteButton.textContent = "Delete";
-    deleteButton.addEventListener("click", handleDeleteWork);
+    deleteButton.addEventListener("click", () => handleDeleteWork(workItem, work.id));
 
-    // Button to export the work
     const exportButton = document.createElement("button");
     exportButton.textContent = "Export";
-    exportButton.addEventListener("click", exportButton);
+    exportButton.addEventListener("click", () => console.log("exportWork"));
 
     workButtons.appendChild(startButton);
     workButtons.appendChild(deleteButton);
@@ -192,12 +304,16 @@ async function createWorkItem(work) {
 }
 
 
-
 async function createWorkList(workIds) {
+    /**
+     * Creates the work list from the given workIds, by getting each work through the API,
+     * and using them to create the html work items.
+     */
     const workList = document.getElementById("work-list");
 
     // Some works might fail to load
     let failed = 0;
+    let errorMessage;
 
     for (const workId of workIds) {
         try {
@@ -205,22 +321,21 @@ async function createWorkList(workIds) {
             const workItem = await createWorkItem(work);
 
             workList.appendChild(workItem);
-
         } catch (error) {
             failed++;
-            console.error(error);
+            errorMessage = error.message;
         }
     }
-
     if (failed > 0) {
         if (failed === 1) {
-            throw new Error("Unable to load a work. Try again later.");
+            throw new Error(`Unable to load a work: ${errorMessage}. Try again later.`);
         } else {
             throw new Error(`Unable to load ${failed}/${workIds.length} works. Try again later.`);
         }
     }
+    
+    updateWorkListMessage(workIds);
 }
-
 
 
 // ============================================================================
@@ -248,5 +363,4 @@ document.addEventListener("DOMContentLoaded", async () => {
         const message = document.getElementById("work-list-message");
         message.textContent = error.message || "An error occurred. Try later.";
     }
-
 });

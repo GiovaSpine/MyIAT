@@ -1,6 +1,6 @@
 "use strict";
 
-import { COLORS, MAX_BOUNDING_BOXES, DRAWING_MEASUREMENTS } from "../config.js";
+import { DRAWING_COLORS, MAX_BOUNDING_BOXES, DRAWING_MEASUREMENTS } from "../config.js";
 import { loadImage, getAnnotation } from "../api.js";
 import { calculateDistance, darkenRgbColor, normalize, rgbToRgba } from "../utils.js";
 
@@ -60,7 +60,7 @@ export class BoundingBox {
 
             uctx.font = `${fontSize}px sans-serif`;
             uctx.textBaseline = "bottom";
-            uctx.strokeStyle = COLORS.textBorderColor;
+            uctx.strokeStyle = DRAWING_COLORS.textBorderColor;
             uctx.lineWidth = normalize(DRAWING_MEASUREMENTS.textBorderWidth, imageScale, dpr);
             const text = `${this.classObj.name} ${this.id}`;
             
