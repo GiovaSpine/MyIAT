@@ -134,6 +134,60 @@ function addNewClass() {
 }
 
 
+function validateImageFiles(files) {
+    /*
+     * Checks the number, extension, mime type and size of the selected image files.
+     * Returns the error message if the files are not valid, null otherwise.
+     */
+    if (files.length === 0) {
+        return "At least one image is required.";
+    }
+    if (files.length > config.MAX_IMAGES) {
+        return `You can upload at most ${config.MAX_IMAGES} images.`;
+    }
+
+    // Convert from bytes to MB
+    const maxImageSizeMB = config.MAX_IMAGE_SIZE / (1024 * 1024);
+
+    for (const file of files) {
+        const extension = file.name.includes(".")
+            ? file.name.split(".").pop().toLowerCase()
+            : "";
+
+        if (!config.VALID_EXTENSIONS.includes(extension)) {
+            return `Invalid image extension for '${file.name}'. ` +
+                `Valid extensions: ${config.VALID_EXTENSIONS.join(", ")}.`;
+        }
+
+        if (!config.VALID_MIME_TYPES.includes(file.type)) {
+            return `Invalid image MIME type for '${file.name}'. ` +
+                `Valid MIME types: ${config.VALID_MIME_TYPES.join(", ")}.`;
+        }
+
+        if (file.size > config.MAX_IMAGE_SIZE) {
+            return `Image '${file.name}' is too large (max ${maxImageSizeMB} MB).`;
+        }
+    }
+
+    return null;
+}
+
+
+function onImageFilesChange(e) {
+    /*
+     * Validates the image files and shows an error message if they are not valid.
+     */
+    const message = document.getElementById("work-form-message");
+    const error = validateImageFiles(e.target.files);
+    if (error !== null) {
+        message.textContent = error;
+    } else {
+        message.textContent = "";
+    }
+    
+}
+
+
 async function workCreationSubmit(e) {
     /**
      * Creates a new work through the API and adds it to the work list.
@@ -148,6 +202,13 @@ async function workCreationSubmit(e) {
     const workFormMessage = document.getElementById("work-form-message");
     const workListMessage = document.getElementById("work-list-message");
     const workList = document.getElementById("work-list");
+
+    // Don't send the request if the images are not valid
+    const imagesError = validateImageFiles(form.querySelector("#work-images").files);
+    if (imagesError !== null) {
+        workFormMessage.textContent = imagesError;
+        return;
+    }
 
     submitButton.disabled = true;
 
@@ -364,6 +425,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const addClassButton = document.querySelector("#add-class");
     addClassButton.addEventListener("click", addNewClass);
+
+    const workImages = document.getElementById("work-images");
+    workImages.accept = config.VALID_MIME_TYPES.join(",");
+    workImages.addEventListener("change", onImageFilesChange);
 
     const workCreationForm = document.getElementById("work-creation-form");
     workCreationForm.addEventListener("submit", workCreationSubmit);

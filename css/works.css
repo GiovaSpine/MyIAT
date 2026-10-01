@@ -307,7 +307,7 @@ main {
 /* Responsive design */
 
 /* Vertical page: form and user-work-section one under the other */
-@media (max-width: 65rem) {
+@media (max-width: 73rem) {
     #works-content {
         grid-template-columns: minmax(0, 1fr);
     }

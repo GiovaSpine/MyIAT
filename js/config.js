@@ -25,6 +25,18 @@ export const CLASS_NAME_PATTERN = /^[\w\-]{1,15}$/;
 export const WORK_NAME_PATTERN = /^[\w\-]{1,30}$/;
 
 // ================================================================================================
+// IMAGE LIMITS
+ export const MAX_IMAGES = 1000;
+ export const MAX_IMAGE_SIZE = 10 * 1024 * 1024;  // 10 MB expressed in bytes
+ export const VALID_EXTENSIONS = ["jpg", "jpeg", "png", "gif", "webp"];
+ export const VALID_MIME_TYPES = [
+    "image/jpeg",
+    "image/png",
+    "image/gif",
+    "image/webp"
+];
+
+// ================================================================================================
 // MIN AND MAX IMAGE SCALE (ZOOM)
 export const MIN_IMAGE_SCALE = 0.1;
 export const MAX_IMAGE_SCALE =  10;

@@ -21,7 +21,7 @@ define("MAX_CLASS_ID", 19);
 // ================================================================================================
 // IMAGE LIMITS
 define("MAX_IMAGES", 1000);
-define("MAX_IMAGE_SIZE", 10 * 1024 * 1024); // 10 MB
+define("MAX_IMAGE_SIZE", 10 * 1024 * 1024);  // 10 MB expressed in bytes
 define("VALID_EXTENSIONS", ["jpg", "jpeg", "png", "gif", "webp"]);
 define("VALID_MIME_TYPES", [
     "image/jpeg",
