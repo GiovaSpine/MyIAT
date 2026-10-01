@@ -121,23 +121,34 @@ async function createWorkItem(work) {
     workInfo.classList.add("work-info");
 
     // Name
-    const name = document.createElement("p");
+    const name = document.createElement("span");
     name.textContent = `Name: ${work.name}`;
 
     // Creation date
-    const creationDate = document.createElement("p");
+    const creationDate = document.createElement("span");
     creationDate.textContent = `Creation-date: ${work.creation_date}`;
 
     // Classes
-    const classes = document.createElement("p");
-    let classText = "";
-    for (let i = 0; i < work.classes.length; i++) {
-        classText += `(${work.classes[i].id}: ${work.classes[i].name})`;
-        if (i < work.classes.length - 1) {
-            classText += ", ";
-        }
+    const classesLabel  = document.createElement("span");
+    classesLabel .textContent = "Classes:";
+    const classes = document.createElement("ul");
+    classes.classList.add("class-list");
+    for (const classObj of work.classes) {
+        const classItem = document.createElement("li");
+
+        const id = document.createElement("span");
+        id.textContent = classObj.id;
+
+        const name = document.createElement("span");
+        name.textContent = classObj.name;
+
+        const color = document.createElement("span");
+        color.classList.add("class-color");
+        color.style.backgroundColor = classObj.color;
+
+        classItem.append(id, name, color);
+        classes.appendChild(classItem);
     }
-    classes.textContent = `Classes: ${classText}`;
 
     // Number of images
     const numberOfImages = document.createElement("p");
@@ -158,11 +169,18 @@ async function createWorkItem(work) {
     deleteButton.textContent = "Delete";
     deleteButton.addEventListener("click", handleDeleteWork);
 
+    // Button to export the work
+    const exportButton = document.createElement("button");
+    exportButton.textContent = "Export";
+    exportButton.addEventListener("click", exportButton);
+
     workButtons.appendChild(startButton);
     workButtons.appendChild(deleteButton);
+    workButtons.appendChild(exportButton);
 
     workInfo.appendChild(name);
     workInfo.appendChild(creationDate);
+    workInfo.appendChild(classesLabel);
     workInfo.appendChild(classes);
     workInfo.appendChild(numberOfImages);
     workInfo.appendChild(workButtons);

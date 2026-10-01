@@ -6,19 +6,29 @@ main {
     align-items: center;
 }
 
+
 #works-content {
     display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: center;
-    align-items: stretch;
-    margin:  0 2rem;
+    align-items: center;
+    margin: 2rem;
     gap: 2rem;
 }
 
+#work-creation-form {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 20rem;
+    min-width: 0;
+    max-width: 50%;
+}
 #work-creation-form > fieldset {
     display: flex;
     flex-direction: column;
     gap: 1rem;
+    min-width: 0;
 }
 .work-field {
     display: flex;
@@ -26,43 +36,91 @@ main {
 }
 
 
-#work-list-message {
-    display: block;
-    flex-grow: 0;
-    flex-shrink: 0;
-    width: 33%;
-    border: 1px solid black;
+#user-work-section {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    flex-grow: 2;
+    flex-shrink: 1;
+    flex-basis: 35rem;
 }
 
-#work-list {
+#work-list-message {
+    width: 100%;
     border: 1px solid black;
-    padding: 2rem;
+}
+#work-list {
+    box-sizing: border-box;
+    border: 1px solid #ccc;
+    border-radius: 0.5rem;
+    padding: 1.5rem;
+    margin: 0;
     flex-grow: 1;
     display: flex;
     flex-direction: column;
-    gap: 1rem;
     justify-content: center;
     align-items: center;
+    gap: 1rem;
     overflow-y: auto;
     max-height: 50rem;
 }
 
 .work-item {
+    box-sizing: border-box;
+    width: 100%;
     padding: 1rem;
     border: 1px solid #ccc;
     border-radius: 0.5rem;
     list-style: none;
     display: flex;
+    flex-direction: row;
     gap: 1rem;
 }
-
 .work-item img {
     width: 40%;
-    min-width: 10rem;
+    min-width: 15rem;
     height: auto;
     object-fit: contain;
 }
-
 .work-info {
-    flex: 1;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.work-buttons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+}
+
+
+.class-color {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.class-list {
+    box-sizing: border-box;
+    border: 0.125rem solid rgb(150, 150, 150);
+    padding: 0.5rem;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.2rem;
+}
+.class-list li {
+    box-sizing: border-box;
+    border-radius: 0.5rem;
+    padding: 0.2rem;
+    border: 0.125rem solid rgb(146, 146, 146);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
 }

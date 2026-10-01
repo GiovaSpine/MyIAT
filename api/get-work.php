@@ -74,10 +74,11 @@ try {
         throw new LogicException("Thumbnail image not found for work id: " . $work["id"]);
     }
 
+
     echo json_encode(["work" => [
         "id" => (int)$work["id"],
         "name" => $work["name"],
-        "creation_date" => $work["creation_date"],
+        "creation_date" => date("d/m/Y", strtotime($work["creation_date"])),
         "classes" => json_decode($work["classes"], true),
         "number_of_images" => (int)$work["number_of_images"],
         "last_worked_on_image_id" => (int)$lastWorkedOnImageId,
