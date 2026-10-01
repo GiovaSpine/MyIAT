@@ -181,15 +181,8 @@ main {
 }
 
 
-/* ----------------------------------------------------- */
-/* Messages + work list */
-
-#user-work-section {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
+/* ========================================================================= */
+/* MESSAGES */
 
 #work-form-message,
 #work-list-message {
@@ -203,6 +196,13 @@ main {
 /* ========================================================================= */
 /* WORK LIST */
 
+#user-work-section {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
 #work-list {
     box-sizing: border-box;
     margin: 0;
@@ -213,8 +213,6 @@ main {
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    /* No justify-content: center here, otherwise when the list overflows
-       the first items can't be reached with the scrollbar */
     gap: 1rem;
 }
 

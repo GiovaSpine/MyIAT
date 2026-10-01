@@ -140,14 +140,25 @@ async function workCreationSubmit(e) {
      */
     e.preventDefault();
 
-    const formData = new FormData(e.target);
+    const form = e.target;
+    const submitButton = form.querySelector("#create-work-button");
+    const classContainer = form.querySelector("#classes-container");
+
+    const formData = new FormData(form);
     const workFormMessage = document.getElementById("work-form-message");
     const workListMessage = document.getElementById("work-list-message");
     const workList = document.getElementById("work-list");
 
+    submitButton.disabled = true;
+
     try {
         const workId = await createWork(formData);
         workFormMessage.textContent = "Work created successfully.";
+
+        // Reset the form
+        classContainer.replaceChildren();
+        form.reset();
+        addNewClass()
 
         try {
             const work = await getWork(workId);
@@ -166,6 +177,8 @@ async function workCreationSubmit(e) {
     } catch (error) {
         console.error(error);
         workFormMessage.textContent = error.message;
+    } finally {
+        submitButton.disabled = false;
     }
 
 }
@@ -237,7 +250,7 @@ async function createWorkItem(work) {
 
     const image = document.createElement("img");
     image.alt = work.name;
-    loadImage(image, work.last_worked_on_image_id);
+    await loadImage(image, work.last_worked_on_image_id);
 
     const workInfo = document.createElement("div");
     workInfo.classList.add("work-info");
@@ -334,7 +347,7 @@ async function createWorkList(workIds) {
         }
     }
     
-    updateWorkListMessage(workIds);
+    updateWorkListMessage(workIds.length);
 }
 
 

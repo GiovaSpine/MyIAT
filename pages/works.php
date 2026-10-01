@@ -23,7 +23,7 @@ $isLoggedIn = isset($_SESSION["user"]);
             <?php if ($isLoggedIn) { ?>
                 <div id="works-content">
                     <!-- The user can create and see their tasks only if they are logged in -->
-                    <form id="work-creation-form" method="post" enctype="multipart/form-data" action="create-task.php">
+                    <form id="work-creation-form" method="post" enctype="multipart/form-data">
                         <fieldset>
                             <legend>Create a new work</legend>
 

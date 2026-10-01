@@ -137,4 +137,26 @@ function copyDirectory($source, $destination) {
     return $success;
 }
 
+
+function hexToRgbString($hex) {
+    /*
+     * Converts a HEX string color to a RGB one.
+     */
+    // Remove the initial #
+    $hexDigits = substr($hex, 1);
+
+    if (strlen($hexDigits) === 3) {
+        // The shortened ABC format --> AABBCC
+        $r = hexdec($hexDigits[0] . $hexDigits[0]);
+        $g = hexdec($hexDigits[1] . $hexDigits[1]);
+        $b = hexdec($hexDigits[2] . $hexDigits[2]);
+    } else {
+        // The normal ABCDEF format
+        $r = hexdec($hexDigits[0] . $hexDigits[1]);
+        $g = hexdec($hexDigits[2] . $hexDigits[3]);
+        $b = hexdec($hexDigits[4] . $hexDigits[5]);
+    }
+    return "rgb($r, $g, $b)";
+}
+
 ?>

@@ -6,44 +6,41 @@ session_start();
 
 header("Content-Type: application/json");
 
-// colors to assign to each class
-$colors = CLASS_COLORS;
-shuffle($colors);
+function validateClasses($classesInput) {
 
-function validateClasses($input) {
-    global $colors;
-
-    if (empty($input) || !is_array($input)) {
+    if (empty($classesInput) || !is_array($classesInput)) {
         return [false, "At least one class is required."];
     }
 
-    if (count($input) > MAX_CLASSES) {
+    if (count($classesInput) > MAX_CLASSES) {
         return [false, "You can have at most " . MAX_CLASSES . " classes."];
     }
 
+    // The new class array built from classesInput
     $classes = [];
+
     $usedIds = [];
     $usedNames = [];
-
-    foreach ($input as $class) {
+    foreach ($classesInput as $class) {
         // Every class must contain an ID and a name.
-        if (!is_array($class) || !isset($class["id"]) || !isset($class["name"])) {
+        if (
+            !is_array($class) ||
+            !isset($class["id"]) ||
+            !isset($class["name"]) ||
+            !isset($class["color"])
+        ) {
             return [false, "Invalid class data."];
         }
 
         // Check that the ID is a valid integer.
-        if (
-            (empty($class["id"]) && $class["id"] !== "0") ||
-            !is_string($class["id"]) ||
-            !ctype_digit($class["id"])
-        ) {
+        if (!is_string($class["id"]) || !ctype_digit($class["id"])) {
             return [false, "Invalid class ID."];
         }
         $classId = (int)$class["id"];
 
         // Check that the ID is within the allowed range.
         if ($classId < MIN_CLASS_ID || $classId > MAX_CLASS_ID) {
-            return [false, "Class ID must be between " . MIN_CLASS_ID . " and " . MAX_CLASS_ID . "."];
+            return [false, "Class ID must be between ".MIN_CLASS_ID." and ".MAX_CLASS_ID."."];
         }
 
         if (!is_string($class["name"])) {
@@ -56,12 +53,10 @@ function validateClasses($input) {
             return [false, "Invalid class name."];
         }
 
-        // Check for duplicate IDs.
+        // Check for duplicate class names and ids.
         if (in_array($classId, $usedIds, true)) {
             return [false, "Class ID: $classId has been used more than once."];
         }
-
-        // Check for duplicate class names.
         if (in_array($className, $usedNames, true)) {
             return [false, "Class name: $className has been used more than once."];
         }
@@ -69,10 +64,16 @@ function validateClasses($input) {
         $usedIds[] = $classId;
         $usedNames[] = $className;
 
+        // Check the class color
+        if (!is_string($class["color"]) || !preg_match(HEX_COLOR_PATTERN, $class["color"])) {
+            return [false, "Invalid class color."];
+        }
+        $classColor = hexToRgbString($class["color"]);
+
         $classes[] = [
             "id" => $classId,
             "name" => $className,
-            "color" => array_pop($colors)
+            "color" => $classColor
         ];
     }
 
@@ -90,7 +91,6 @@ function validateImages($files) {
     if ($imageCount === 0) {
         return [false, "At least one image is required."];
     }
-
     if ($imageCount > MAX_IMAGES) {
         return [false, "You can upload at most " . MAX_IMAGES . " images."];
     }    
@@ -101,12 +101,12 @@ function validateImages($files) {
     for ($i = 0; $i < $imageCount; $i++) {
         $fileName = $files["name"][$i];
 
-        if (!preg_match(FILENAME_PATTERN, $fileName)) {
-            return [false, "Invalid filename: '" . $fileName . "'."];
-        }
-
         if ($files["error"][$i] !== UPLOAD_ERR_OK) {
             return [false, "An error occurred while uploading '" . $fileName . "'."];
+        }
+
+        if (!is_string($fileName) || !preg_match(FILENAME_PATTERN, $fileName)) {
+            return [false, "Invalid filename: '" . $fileName . "'."];
         }
 
         if ($files["size"][$i] > MAX_IMAGE_SIZE) {
@@ -121,7 +121,7 @@ function validateImages($files) {
             return [false, "Invalid image type for '" . $fileName . "'."];
         }
 
-        // Verify that PHP can actually read it as an image.
+        // Verify that PHP can actually read it as an image, and retrieve width and height
         $imageInfo = getimagesize($files["tmp_name"][$i]);
 
         if ($imageInfo === false) {
@@ -157,10 +157,10 @@ if (!is_string($workName) || !preg_match(WORK_NAME_PATTERN, $workName)) {
     errorResponse(400, "Invalid work name.");
 }
 
-// "classes" is an array formed by array elements in the form: [id, name]
+// "classes" is an array formed by array elements in the form: [id, name, color]
 [$valid, $result] = validateClasses($_POST["classes"] ?? null);
 if (!$valid) {
-    errorResponse(400, $result);;
+    errorResponse(400, $result);
 }
 $classes = $result;
 

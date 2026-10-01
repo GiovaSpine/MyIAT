@@ -55,6 +55,8 @@ define('WORK_NAME_PATTERN', '/^[\w\-]{1,30}$/');
 
 define("FILENAME_PATTERN", '/^[\w.\- ]{1,60}$/');
 
+define("HEX_COLOR_PATTERN", '/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/');
+
 // ================================================================================================
 // MIN AND MAX IMAGE SCALE (ZOOM)
 define("MIN_IMAGE_SCALE", 0.1);
