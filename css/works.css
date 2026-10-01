@@ -103,17 +103,17 @@ main {
 
 .class-input .class-id-input {
     box-sizing: border-box;
-    width: 2.5rem;
+    width: 2.8rem;
     flex-shrink: 0;
 }
 .class-input .class-name-input {
     box-sizing: border-box;
-    flex: 1 1 6rem;
+    flex: 1 1 4rem;
     min-width: 4rem;
 }
 .class-input .class-color-input {
     box-sizing: border-box;
-    width: 2.5rem;
+    width: 2.8rem;
     height: 1.6rem;
     padding: 0.1rem;
     flex-shrink: 0;
@@ -130,16 +130,8 @@ main {
     cursor: pointer;
 }
 
-
 .class-input .delete-class:hover {
-    background-color: rgba(180, 40, 40, 0.15);
-}
-.class-input p {
-    flex-basis: 100%;
-    margin: 0;
-}
-.class-input p:empty {
-    display: none;
+    background-color: rgba(192, 40, 40, 0.15);
 }
 
 /* ----------------------------------------------------- */
@@ -307,7 +299,7 @@ main {
 /* Responsive design */
 
 /* Vertical page: form and user-work-section one under the other */
-@media (max-width: 73rem) {
+@media (max-width: 75rem) {
     #works-content {
         grid-template-columns: minmax(0, 1fr);
     }

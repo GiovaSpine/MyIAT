@@ -134,6 +134,33 @@ function addNewClass() {
 }
 
 
+function validateClasses(classesContainer) {
+    /*
+     * Checks if every class input has a different id and name.
+     * Returns the error message if the classes are not valid, null otherwise.
+     */
+    const usedIds = new Set();
+    const usedNames = new Set();
+
+    for (const classInput of classesContainer.children) {
+        const classId = Number(classInput.querySelector(".class-id-input").value);
+        const className = classInput.querySelector(".class-name-input").value;
+
+        if (usedIds.has(classId)) {
+            return `Class ID: ${classId} has been used more than once.`;
+        }
+        if (usedNames.has(className)) {
+            return `Class name: ${className} has been used more than once.`;
+        }
+
+        usedIds.add(classId);
+        usedNames.add(className);
+    }
+
+    return null;
+}
+
+
 function validateImageFiles(files) {
     /*
      * Checks the number, extension, mime type and size of the selected image files.
@@ -203,7 +230,12 @@ async function workCreationSubmit(e) {
     const workListMessage = document.getElementById("work-list-message");
     const workList = document.getElementById("work-list");
 
-    // Don't send the request if the images are not valid
+    // Don't send the request if the classes or the images are not valid
+    const classesError = validateClasses(classContainer);
+    if (classesError !== null) {
+        workFormMessage.textContent = classesError;
+        return;
+    }
     const imagesError = validateImageFiles(form.querySelector("#work-images").files);
     if (imagesError !== null) {
         workFormMessage.textContent = imagesError;
