@@ -221,6 +221,12 @@ export const editorElements = {
         }
     },
 
+    setBoundingBoxHighlighted(highlighted, boundingBox) {
+        boundingBox.highlight = highlighted;
+        this.setItemHighlighted(boundingBox.id, highlighted);
+        renderer.draw();
+    },
+
     setItemHighlighted(id, highlighted) {
         const item = document.querySelector(`#${this.getHtmlItemId(id)}`);
         if (item === null) return;
@@ -280,9 +286,8 @@ export const editorElements = {
             select.appendChild(option);
         }
         select.value = boundingBox.classObj.id;
-        select.addEventListener(
-            "change",
-            () => this.changeBoundingBoxClass(annotation, boundingBox, select.value)
+        select.addEventListener("change", () =>
+            this.changeBoundingBoxClass(annotation, boundingBox, select.value)
         );
 
         details.appendChild(span);
@@ -300,9 +305,8 @@ export const editorElements = {
             visibilityImage.src = "../images/icons/visible.svg";
         }
         
-        visibilityButton.addEventListener(
-            "click",
-            () => this.toggleBoundingBoxVisibility(annotation, boundingBox, visibilityImage)
+        visibilityButton.addEventListener("click", () =>
+            this.toggleBoundingBoxVisibility(annotation, boundingBox, visibilityImage)
         );
         visibilityButton.appendChild(visibilityImage);
         
@@ -310,11 +314,17 @@ export const editorElements = {
         const deleteImage = document.createElement("img");
         deleteImage.alt = "Delete";
         deleteImage.src = "../images/icons/delete.svg";
-        deleteButton.addEventListener(
-            "click",
-            () => this.deleteBoundingBox(annotation, boundingBox, annotationItem)
+        deleteButton.addEventListener("click", () =>
+            this.deleteBoundingBox(annotation, boundingBox, annotationItem)
         );
         deleteButton.appendChild(deleteImage);
+
+        annotationItem.addEventListener("mouseenter", () =>
+            this.setBoundingBoxHighlighted(true, boundingBox)
+        );
+        annotationItem.addEventListener("mouseleave", () =>
+            this.setBoundingBoxHighlighted(false, boundingBox)
+        );
 
         actions.appendChild(visibilityButton);
         actions.appendChild(deleteButton);

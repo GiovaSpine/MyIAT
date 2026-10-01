@@ -76,7 +76,9 @@ export let editorState = {
         return {
             work: this.work,
             currentImageIndex: this.currentImageIndex,
-            imagesMetadata: this.imagesMetadata
+            imagesMetadata: this.imagesMetadata,
+            windowSize: this.windowSize,
+            half: this.half
         }
     },
 
@@ -84,6 +86,8 @@ export let editorState = {
         this.work = obj.work;
         this.currentImageIndex = obj.currentImageIndex;
         this.imagesMetadata = obj.imagesMetadata;
+        this.windowSize = obj.windowSize;
+        this.half = obj.half;
     },
     
     async fromServer(workId) {
