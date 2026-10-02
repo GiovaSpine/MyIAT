@@ -8,13 +8,14 @@ session_start();
     <head>
         <title>Guide</title>
         <?php require "../includes/common-head.php" ?>
+        <link rel="stylesheet" href="../css/pattern.css">
         <link rel="stylesheet" href="../css/guide.css">
     </head>
 
     <body>
         <?php require "../includes/header.php" ?>
 
-        <main>
+        <main class="pattern-sheet">
             <h1>Guide</h1>
 
             <!-- TABLE OF CONTENTS -->
@@ -29,7 +30,14 @@ session_start();
                             <li><a href="#editor-topbar">Top bar</a></li>
                             <li><a href="#editor-left-toolbar">Left toolbar</a></li>
                             <li><a href="#editor-canvas">Canvas</a></li>
-                            <li><a href="#editor-annotation-list">Annotation list</a></li>
+                            <li>
+                                <a href="#editor-right-column">Right column</a>
+                                <ol>
+                                    <li><a href="#editor-messages">Messages</a></li>
+                                    <li><a href="#editor-class-select">Class selection</a></li>
+                                    <li><a href="#editor-annotation-list">Annotation list</a></li>
+                                </ol>
+                            </li>
                         </ol>
                     </li>
                     <li>
@@ -220,7 +228,9 @@ session_start();
                     <h3>Canvas</h3>
                     <p>
                         The canvas is the central area where an image is shown together
-                        with its bounding boxes. You can move the image by holding the middle mouse
+                        with its bounding boxes.
+                        <br>
+                        You can move the image by holding the middle mouse
                         button and dragging it, as well as zoom in and out with the mouse wheel.
                     </p>
                     <p>
@@ -234,40 +244,88 @@ session_start();
                     </figure>
                 </section>
 
-                <section id="editor-annotation-list" class="editor-part">
-                    <h3>Annotation list</h3>
+                <section id="editor-right-column" class="editor-part">
+                    <h3>Right column</h3>
                     <p>
-                        On the right side you choose the <strong>class</strong> of the next box,
-                        and see the list of the boxes of the current image.
+                        On the right side of the editor there are, from top to bottom,
+                        the editor messages, the class selection and the annotation list.
                     </p>
 
                     <figure class="editor-screenshot">
-                        <img src="../images/guide/editor-annotation-list.png" alt="The annotation list">
+                        <img src="../images/guide/editor-right-column.png" alt="The right column of the editor">
                     </figure>
 
-                    <ul class="tool-list">
-                        <li class="tool-item">
-                            <div class="tool-icons">
-                                <img src="../images/icons/visible.svg" alt="">
-                                <img src="../images/icons/hidden.svg" alt="">
-                            </div>
-                            <div class="tool-text">
-                                <h4>Show / Hide</h4>
-                                <p>Hides a bounding box.</p>
-                            </div>
-                        </li>
-                        <li class="tool-item">
-                            <div class="tool-icons">
-                                <img src="../images/icons/delete.svg" alt="">
-                            </div>
-                            <div class="tool-text">
-                                <h4>Delete</h4>
-                                <p>Deletes the bounding box.</p>
-                            </div>
-                        </li>
-                    </ul>
+                    <section id="editor-messages" class="editor-subpart">
+                        <h4>Editor messages</h4>
+                        <p>
+                            A message space, where the editor will inform you on how to complete an operation,
+                            the result of the operations or if some limit was reached.
+                        </p>
+                    </section>
 
-                    <p>Moving the cursor over an item of the list, highlights its bounding box on the canvas and viceversa.</p>
+                    <section id="editor-class-select" class="editor-subpart">
+                        <h4>Class selection</h4>
+                        <p>
+                            A selection element to choose the <strong>class</strong> of the next bounding boxes you draw.
+                            You can change the class of an existing bounding box from the annotation list.
+                        </p>
+                    </section>
+
+                    <section id="editor-annotation-list" class="editor-subpart">
+                        <h4>Annotation list</h4>
+                        <p>
+                            The list of bounding box items, each corresponding to one in the image,
+                            that shows:
+                        </p>
+
+                        <figure class="editor-screenshot">
+                            <img src="../images/guide/editor-annotation-list.png" alt="The annotation list">
+                        </figure>
+
+                        <ul class="tool-list">
+                            <li class="tool-item">
+                                <div class="tool-icons">
+                                    <span class="tool-sample">Bounding Box 1</span>
+                                </div>
+                                <div class="tool-text">
+                                    <h4>Title</h4>
+                                    <p>The id of the bounding box.</p>
+                                </div>
+                            </li>
+                            <li class="tool-item">
+                                <div class="tool-icons">
+                                    <select class="tool-sample" disabled>
+                                        <option>cat</option>
+                                    </select>
+                                </div>
+                                <div class="tool-text">
+                                    <h4>Class</h4>
+                                    <p>Changes the class of the bounding box.</p>
+                                </div>
+                            </li>
+                            <li class="tool-item">
+                                <div class="tool-icons">
+                                    <img src="../images/icons/visible.svg" alt="">
+                                    <img src="../images/icons/hidden.svg" alt="">
+                                </div>
+                                <div class="tool-text">
+                                    <h4>Show / Hide</h4>
+                                    <p>Shows or hides the bounding box.</p>
+                                </div>
+                            </li>
+                            <li class="tool-item">
+                                <div class="tool-icons">
+                                    <img src="../images/icons/delete.svg" alt="">
+                                </div>
+                                <div class="tool-text">
+                                    <h4>Delete</h4>
+                                    <p>Deletes the bounding box.</p>
+                                </div>
+                            </li>
+                        </ul>
+
+                        <p>Moving the cursor over an item of the list, highlights its bounding box on the canvas and viceversa.</p>
+                    </section>
                 </section>
 
             </section>
@@ -278,8 +336,7 @@ session_start();
                 <p>
                     Once you are happy with your annotations, go to the <a href="./works.php">Works</a>
                     page, and press the <strong>Export</strong> button on the work item you're interested in exporting.
-                </p>
-                <p>
+                    <br>
                     On the export interface choose the labels format and press <strong>Export</strong> again:
                     a zip file with the labels will be downloaded.
                 </p>
@@ -303,6 +360,7 @@ session_start();
                     <p>
                         The zip contains a single <code>annotations.json</code> file with three lists:
                         <code>images</code>, <code>categories</code> (the classes) and <code>annotations</code> (the boxes).
+                        <br>
                         Each bounding box is written in pixels as:
                     </p>
                     <pre><code>[x, y, width, height]</code></pre>

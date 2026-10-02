@@ -1,12 +1,12 @@
 
-
+/* Background pattern and white sheet of the main: see pattern.css */
 main {
     box-sizing: border-box;
     min-width: 0;
     width: 100%;
-    max-width: 70rem;
+    max-width: 60rem;
     margin: 0 auto;
-    padding: 0 2rem 3rem 2rem;
+    padding: 1rem 2.5rem 3rem 2.5rem;
     line-height: 1.5;
 }
 
@@ -82,7 +82,7 @@ main section > h2 {
     gap: 1rem;
 }
 .editor-part > h3 {
-    margin: 2rem 0 0 0;
+    margin: 1rem 0 0 0;
 }
 .editor-part > p {
     margin: 0;
@@ -99,6 +99,20 @@ main section > h2 {
     object-fit: contain;
     border: 0.125rem solid #ccc;
     border-radius: 0.5rem;
+}
+
+/* Subparts of an editor part (e.g. the right column) */
+.editor-subpart {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+.editor-subpart > h4 {
+    margin: 1rem 0 0 0;
+    color: rgb(200, 100, 0);
+}
+.editor-subpart > p {
+    margin: 0;
 }
 
 /* ----------------------------------------------------- */
@@ -132,6 +146,21 @@ main section > h2 {
 .tool-icons img {
     width: 1.75rem;
     height: 1.75rem;
+}
+
+/* Fake, not interactive, example of an element without icon (e.g. a select) */
+.tool-sample {
+    flex-shrink: 0;
+    padding: 0.15rem 0.4rem;
+    border: 0.0625rem solid rgb(160, 160, 160);
+    border-radius: 0.3rem;
+    background-color: rgb(240, 240, 240);
+    color: rgb(30, 30, 30);
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+select.tool-sample {
+    pointer-events: none;
 }
 
 .tool-text {

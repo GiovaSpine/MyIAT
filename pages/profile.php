@@ -43,6 +43,7 @@ try {
         <title>Profile</title>
         <?php require "../includes/common-head.php" ?>
         <link rel="stylesheet" href="../css/account.css">
+        <link rel="stylesheet" href="../css/pattern.css">
     </head>
 
     <body>
@@ -54,7 +55,7 @@ try {
             <?php if ($error): ?>
                 <p class="account-message"><?= htmlspecialchars($error) ?></p>
             <?php elseif ($user): ?>
-                <div id="profile-card">
+                <div id="profile-card" class="pattern-sheet">
                     <p><strong>Username:</strong> <?= htmlspecialchars($user["username"]) ?></p>
                     <p><strong>Account creation date:</strong> <?= date("d/m/Y", strtotime($user["creation_date"])) ?></p>
 

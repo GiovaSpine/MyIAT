@@ -54,6 +54,7 @@ try {
         <title>Export Work</title>
         <?php require "../includes/common-head.php" ?>
         <link rel="stylesheet" href="../css/export.css">
+        <link rel="stylesheet" href="../css/pattern.css">
         <script type="module" src="../js/export.js"></script>
     </head>
 
@@ -64,7 +65,7 @@ try {
             <h1>Export</h1>
 
             <form id="export-form">
-                <fieldset>
+                <fieldset class="pattern-sheet">
                     <span>Name: <strong> <?= $workName ?> </strong></span>
 
                     <div class="export-field">

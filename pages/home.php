@@ -10,13 +10,14 @@ $isLoggedIn = isset($_SESSION["user"]);
     <head>
         <title>MyIAT</title>
         <?php require "../includes/common-head.php" ?>
+        <link rel="stylesheet" href="../css/pattern.css">
         <link rel="stylesheet" href="../css/home.css">
     </head>
 
     <body>
         <?php require "../includes/header.php" ?>
 
-        <main>
+        <main class="pattern-sheet">
             <!-- TITLE -->
             <section id="title">
                 <h1>MyIAT</h1>

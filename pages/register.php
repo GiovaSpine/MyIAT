@@ -88,6 +88,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <title>Register</title>
     <?php require "../includes/common-head.php" ?>
     <link rel="stylesheet" href="../css/account.css">
+    <link rel="stylesheet" href="../css/pattern.css">
     <script type="module" src="../js/register.js"></script>
 </head>
 
@@ -96,7 +97,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <main>
         <h1>Sign Up</h1>
-        <form id="register-form" method="post" action="register.php">
+        <form id="register-form" class="pattern-sheet" method="post" action="register.php">
             <div class="account-field">
                 <label for="username">Username:</label>
                 <input type="text" id="username" name="username"
