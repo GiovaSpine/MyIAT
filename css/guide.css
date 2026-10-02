@@ -1,0 +1,194 @@
+
+
+main {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    max-width: 70rem;
+    margin: 0 auto;
+    padding: 0 2rem 3rem 2rem;
+    line-height: 1.5;
+}
+
+/* Offset for the anchors of the table of contents */
+section {
+    scroll-margin-top: 1rem;
+}
+
+main section > h2 {
+    margin-top: 2.5rem;
+    padding-bottom: 0.3rem;
+    border-bottom: 0.125rem solid #ccc;
+    color: rgb(200, 100, 0);
+}
+
+/* ========================================================================= */
+/* TABLE OF CONTENTS */
+
+#guide-index {
+    padding: 1rem 1.5rem;
+    border: 0.125rem solid #ccc;
+    border-radius: 0.5rem;
+}
+#guide-index h2 {
+    margin-top: 0;
+    font-size: 1.1rem;
+}
+#guide-index ol {
+    margin: 0;
+}
+#guide-index a {
+    color: inherit;
+}
+#guide-index a:hover {
+    color: rgb(200, 100, 0);
+}
+
+/* ========================================================================= */
+/* WORKS: text on the left, screenshot on the right */
+
+#works-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 2rem;
+}
+#works-text > p:first-child {
+    margin-top: 0;
+}
+#works-text > ul:last-child {
+    margin-bottom: 0;
+}
+
+.guide-screenshot {
+    margin: 0;
+}
+.guide-screenshot img {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    max-height: 28rem;
+    object-fit: contain;
+    border: 0.125rem solid #ccc;
+    border-radius: 0.5rem;
+}
+
+/* ========================================================================= */
+/* EDITOR PARTS: text, then screenshot, then the buttons */
+
+.editor-part {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+.editor-part > h3 {
+    margin: 2rem 0 0 0;
+}
+.editor-part > p {
+    margin: 0;
+}
+
+.editor-screenshot {
+    margin: 0;
+}
+.editor-screenshot img {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    max-height: 28rem;
+    object-fit: contain;
+    border: 0.125rem solid #ccc;
+    border-radius: 0.5rem;
+}
+
+/* ----------------------------------------------------- */
+/* Buttons: a card for each one, with the icons on the left */
+
+.tool-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.tool-item {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 1rem;
+    border: 0.125rem solid #ccc;
+    border-radius: 0.5rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.8rem;
+}
+
+.tool-icons {
+    flex-shrink: 0;
+    display: flex;
+    gap: 0.2rem;
+}
+.tool-icons img {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+.tool-text {
+    min-width: 0;
+}
+.tool-text h4 {
+    margin: 0;
+}
+.tool-text p {
+    margin: 0.2rem 0 0 0;
+}
+
+/* ========================================================================= */
+/* CODE */
+
+code {
+    padding: 0.1rem 0.3rem;
+    border-radius: 0.3rem;
+    background-color: rgb(235, 235, 235);
+    font-size: 0.9rem;
+}
+pre {
+    padding: 0.6rem 1rem;
+    border-radius: 0.5rem;
+    background-color: rgb(235, 235, 235);
+    overflow-x: auto;
+}
+pre code {
+    padding: 0;
+}
+kbd {
+    padding: 0.1rem 0.4rem;
+    border: 0.0625rem solid rgb(160, 160, 160);
+    border-radius: 0.3rem;
+    background-color: rgb(240, 240, 240);
+    font-size: 0.9rem;
+}
+
+/* ========================================================================= */
+/* Responsive design */
+
+/* Medium page: the buttons become a single column */
+@media (max-width: 50rem) {
+    .tool-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    /* The screenshot of the works goes under the text */
+    #works-content {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 30rem) {
+    main {
+        padding: 0 1rem 2rem 1rem;
+    }
+    .tool-item {
+        padding: 0.8rem;
+    }
+}

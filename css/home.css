@@ -1,0 +1,169 @@
+
+
+main {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    max-width: 70rem;
+    margin: 0 auto;
+    padding: 0 2rem 3rem 2rem;
+
+    display: flex;
+    flex-direction: column;
+    gap: 3rem;
+}
+
+section > h2 {
+    margin-top: 0;
+    color: rgb(200, 100, 0);
+}
+
+/* ========================================================================= */
+/* TITLE */
+
+#title {
+    padding-top: 3rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+}
+#title h1 {
+    margin: 0;
+    font-size: 3rem;
+}
+#title p {
+    margin: 0;
+}
+#subtitle {
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: rgb(200, 100, 0);
+}
+
+/* ========================================================================= */
+/* ABOUT */
+
+#about-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 2rem;
+}
+#about-text p:first-child {
+    margin-top: 0;
+}
+#about-content img {
+    display: block;
+    width: 100%;
+    max-height: 22rem;
+    object-fit: contain;
+    border-radius: 0.5rem;
+}
+
+/* ========================================================================= */
+/* FEATURES */
+
+#feature-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+}
+
+.feature-item {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 1.25rem;
+    border: 0.125rem solid #ccc;
+    border-radius: 0.5rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+}
+.feature-text h3 {
+    margin-top: 0;
+}
+.feature-text p {
+    margin-bottom: 0;
+}
+.feature-item img {
+    display: block;
+    width: 100%;
+    max-height: 10rem;
+    object-fit: contain;
+    border-radius: 0.3rem;
+}
+
+/* ========================================================================= */
+/* GET STARTED */
+
+#get-started {
+    padding: 2.5rem 2rem;
+    border-radius: 0.5rem;
+    background-color: rgb(255, 236, 214);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.8rem;
+}
+#get-started h2,
+#get-started p {
+    margin: 0;
+}
+#get-started .primary-link {
+    margin-top: 0.5rem;
+}
+.get-started-login a {
+    color: rgb(200, 100, 0);
+    font-weight: bold;
+}
+
+.primary-link {
+    padding: 0.6rem 2rem;
+    border-radius: 0.5rem;
+    background-color: rgb(255, 160, 58);
+    color: rgb(30, 30, 30);
+    font-size: 1rem;
+    font-weight: bold;
+    text-decoration: none;
+    transition: background-color 0.15s ease;
+}
+.primary-link:hover {
+    background-color: rgb(235, 135, 30);
+}
+
+/* ========================================================================= */
+/* Responsive design */
+
+/* Medium page: the features become a single column of 4 items */
+@media (max-width: 60rem) {
+    #feature-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Narrow page: the image goes under the text */
+@media (max-width: 40rem) {
+    #about-content,
+    .feature-item {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 30rem) {
+    main {
+        padding: 0 1rem 2rem 1rem;
+    }
+    #title h1 {
+        font-size: 2.2rem;
+    }
+    #get-started {
+        padding: 2rem 1rem;
+    }
+}
