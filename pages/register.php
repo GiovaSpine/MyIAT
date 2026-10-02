@@ -12,17 +12,23 @@ if (isset($_SESSION["user"])) {
 $usernameError = null;
 $passwordError = null;
 $passwordConfirmError = null;
-$error = null;  // generic error
+
+$error = null;  // Generic error
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
+    $username = "";
     if (isset($_POST["username"]) && is_string($_POST["username"]) ) {
         $username = $_POST["username"];
-    } else {
-        $username = "";
     }
-    $password = $_POST["password"] ?? "";
-    $passwordConfirm = $_POST["password_confirm"] ?? "";
+    $password = "";
+    if (isset($_POST["password"]) && is_string($_POST["password"]) ) {
+        $password = $_POST["password"];
+    }
+    $passwordConfirm = "";
+    if (isset($_POST["password_confirm"]) && is_string($_POST["password_confirm"]) ) {
+        $passwordConfirm = $_POST["password_confirm"];
+    }
 
     if (!preg_match(USERNAME_PATTERN, $username)) {
         $usernameError = INVALID_USERNAME_MESSAGE;
@@ -64,7 +70,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 exit;
             }
         } catch (Throwable $e) {
-            $error = "An error occured. Try later...";
+            $error = "An error occured. Try again later...";
             if ($e instanceof PDOException) {  
                 my_error_log("DB error in register.php: " . $e->getMessage());
             } else {
@@ -81,6 +87,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 <head>
     <title>Register</title>
     <?php require "../includes/common-head.php" ?>
+    <link rel="stylesheet" href="../css/account.css">
     <script type="module" src="../js/register.js"></script>
 </head>
 
@@ -90,37 +97,31 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <main>
         <h1>Sign Up</h1>
         <form id="register-form" method="post" action="register.php">
-            <div>
+            <div class="account-field">
                 <label for="username">Username:</label>
                 <input type="text" id="username" name="username"
                     value="<?= htmlspecialchars($username ?? "") ?>" required>
-                <p id="username-error">
-                    <?= htmlspecialchars($usernameError ?? "") ?>
-                </p>
+                <span id="username-error" class="field-error"><?= $usernameError ?? "" ?></span>
             </div>
-            <div>
+            <div class="account-field">
                 <label for="password">Password:</label>
                 <input type="password" id="password" name="password" required>
-                <p id="password-error">
-                    <?= htmlspecialchars($passwordError ?? "") ?>
-                </p>
+                <span id="password-error" class="field-error"><?= $passwordError ?? "" ?></span>
             </div>
-            <div>
+            <div class="account-field">
                 <label for="password-confirm">Confirm password:</label>
                 <input type="password" id="password-confirm" name="password_confirm" required>
-                <p id="password-confirm-error">
-                    <?= htmlspecialchars($passwordConfirmError ?? "") ?>
-                </p>
+                <span id="password-confirm-error" class="field-error"><?= $passwordConfirmError ?? "" ?></span>
             </div>
             <button type="submit">Sign Up</button>
         </form>
 
-        <p id="error"><?= htmlspecialchars($error ?? "") ?></p>
+        <span id="error" class="account-message"><?= $error ?? "" ?></span>
 
-        <p>
+        <span class="account-link">
             Already have an account?
             <a href="login.php">Login</a>
-        </p>
+        </span>
 
     </main>
 

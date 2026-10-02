@@ -18,13 +18,17 @@ try {
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
     // We need the creation date of the account
-    $stmt = $pdo->prepare("SELECT username, creation_date FROM User WHERE id = ?");
+    $stmt = $pdo->prepare("
+        SELECT username, creation_date
+        FROM User
+        WHERE id = ?
+    ");
     $stmt->bindValue(1, $_SESSION["user"]["id"]);
     $stmt->execute();
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
 } catch (Throwable $e) {
-    $error = "An error occured. Try later...";
+    $error = "An error occured. Try again later...";
     if ($e instanceof PDOException) {  
         my_error_log("DB error in profile.php: " . $e->getMessage());
     } else {
@@ -38,6 +42,7 @@ try {
     <head>
         <title>Profile</title>
         <?php require "../includes/common-head.php" ?>
+        <link rel="stylesheet" href="../css/account.css">
     </head>
 
     <body>
@@ -47,15 +52,18 @@ try {
             <h1>Profile</h1>
 
             <?php if ($error): ?>
-                <p><?= htmlspecialchars($error) ?></p>
+                <p class="account-message"><?= htmlspecialchars($error) ?></p>
             <?php elseif ($user): ?>
-                <p><strong>Username:</strong> <?= htmlspecialchars($user["username"]) ?></p>
-                <p><strong>Account creation date:</strong> <?= htmlspecialchars($user["creation_date"]) ?></p>
+                <div id="profile-card">
+                    <p><strong>Username:</strong> <?= htmlspecialchars($user["username"]) ?></p>
+                    <p><strong>Account creation date:</strong> <?= date("d/m/Y", strtotime($user["creation_date"])) ?></p>
+
+                    <form method="post" action="./logout.php">
+                        <button type="submit">Logout</button>
+                    </form>
+                </div>
             <?php endif; ?>
 
-            <form method="post" action="./logout.php">
-                <button type="submit">Logout</button>
-            </form>
         </main>
 
         <?php require "../includes/footer.php" ?>

@@ -13,12 +13,14 @@ $error = null;
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
+    $username = "";
     if (isset($_POST["username"]) && is_string($_POST["username"]) ) {
         $username = $_POST["username"];
-    } else {
-        $username = "";
     }
-    $password = $_POST["password"] ?? "";
+    $password = "";
+    if (isset($_POST["password"]) && is_string($_POST["password"]) ) {
+        $password = $_POST["password"];
+    }
 
     // Validate input format first to avoid unnecessary database queries
     if (!preg_match(USERNAME_PATTERN, $username) || !preg_match(PASSWORD_PATTERN, $password)) {
@@ -42,7 +44,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     "id" => $user["id"],
                     "username" => $user["username"]
                 ];
-
                 header("Location: profile.php");
                 exit;
             } else {
@@ -50,7 +51,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
         }
         catch (Throwable $e) {
-            $error = "An error occured. Try later...";
+            $error = "An error occured. Try again later...";
             if ($e instanceof PDOException) {  
                 my_error_log("DB error in login.php: " . $e->getMessage());
             } else {
@@ -67,6 +68,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 <head>
     <title>Login</title>
     <?php require "../includes/common-head.php" ?>
+    <link rel="stylesheet" href="../css/account.css">
     <script type="module" src="../js/login.js"></script>
 </head>
 
@@ -76,24 +78,24 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <main>
         <h1>Login</h1>
         <form id="login-form" method="post" action="login.php">
-            <div>
+            <div class="account-field">
                 <label for="username">Username:</label>
                 <input type="text" id="username" name="username"
                     value="<?= isset($username) ? htmlspecialchars($username) : "" ?>" required>
             </div>
-            <div>
+            <div class="account-field">
                 <label for="password">Password:</label>
                 <input type="password" id="password" name="password" required>
             </div>
             <button type="submit">Accedi</button>
         </form>
 
-        <p id="error-message"><?= htmlspecialchars($error ?? "") ?></p>
+        <span id="error-message" class="account-message"><?= $error ?? ""?></span>
 
-        <p>
+        <span class="account-link">
             Don't have an account?
             <a href="register.php">Sign Up</a>
-        </p>
+        </span>
     </main>
 
 

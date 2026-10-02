@@ -1,0 +1,129 @@
+
+main {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    padding: 0 2rem 2rem 2rem;
+
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 75vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+}
+
+/* ========================================================================= */
+/* FORM AND FIELDS */
+
+#login-form,
+#register-form,
+#profile-card {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    max-width: 24rem;
+    padding: 2rem;
+    border: 0.125rem solid #ccc;
+    border-radius: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+
+.account-field {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+    min-width: 0;
+}
+.account-field > input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+}
+.account-field > input.wrong {
+    border-color: rgb(180, 40, 40);
+    outline-color: rgb(180, 40, 40);
+}
+
+/* ========================================================================= */
+/* PROFILE INFO */
+
+#profile-card p {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+#profile-card strong {
+    color: rgb(200, 100, 0);
+}
+
+/* ========================================================================= */
+/* BUTTONS */
+
+#login-form button,
+#register-form button,
+#profile-card button {
+    align-self: center;
+    padding: 0.6rem 2rem;
+    border: none;
+    border-radius: 0.5rem;
+    background-color: rgb(255, 160, 58);
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+#login-form button:hover,
+#register-form button:hover,
+#profile-card button:hover {
+    background-color: rgb(235, 135, 30);
+}
+
+#profile-card form {
+    display: flex;
+    justify-content: center;
+}
+
+/* ========================================================================= */
+/* MESSAGES */
+
+.field-error {
+    margin: 0;
+    font-size: 0.85rem;
+    color: rgb(180, 40, 40);
+}
+.field-error:empty {
+    display: none;
+}
+
+.account-message {
+    box-sizing: border-box;
+    max-width: 24rem;
+    padding: 0.5rem 1rem;
+    text-align: center;
+    color: rgb(180, 40, 40);
+}
+.account-message:empty {
+    display: none;
+}
+
+.account-link a {
+    color: rgb(200, 100, 0);
+    font-weight: bold;
+}
+
+/* ========================================================================= */
+/* Responsive design */
+
+@media (max-width: 30rem) {
+    #login-form,
+    #register-form,
+    #profile-card {
+        padding: 1rem;
+    }
+}

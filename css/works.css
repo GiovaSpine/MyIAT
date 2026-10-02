@@ -5,6 +5,7 @@ main {
     min-width: 0;
     width: 100%;
     padding: 0 2rem 2rem 2rem;
+    min-height: 75vh;
 
     display: flex;
     flex-direction: column;
@@ -342,4 +343,14 @@ main {
     .class-input .class-color-input {
         width: 2rem;
     }
+}
+
+/* ========================================================================= */
+/* LOGIN REQUIREMENT */
+
+#login-requirement {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
 }

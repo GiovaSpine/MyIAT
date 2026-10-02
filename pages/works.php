@@ -57,7 +57,7 @@ $isLoggedIn = isset($_SESSION["user"]);
                 </div>
             <!-- Otherwise they are required to log in -->
             <?php } else { ?>
-                <div class="error-message">
+                <div id="login-requirement">
                     <p>You need to be logged in.</p>
                     <p><a href="login.php">Log in</a> to continue.</p>
                 </div>
