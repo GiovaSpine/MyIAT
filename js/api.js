@@ -30,12 +30,23 @@ export async function deleteWork(workId) {
     }
 }
 
+export async function exportWork(workId, format) {
+    const response = await fetch(`../api/export-work.php?id=${workId}&format=${format}`);
+
+    if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || "Unable to export the work. Try again later.");
+    }
+
+    return await response.blob();
+}
+
 export async function getWorkIds() {
     const response = await fetch("../api/get-work-ids.php");
     const data = await response.json();
 
     if (!response.ok) {
-        throw new Error(data.error || "Unable to load works. Try later.");
+        throw new Error(data.error || "Unable to load works. Try again later.");
     }
     
     return data.work_ids;
@@ -47,7 +58,7 @@ export async function getWork(workId) {
     const data = await response.json();
 
     if (!response.ok) {
-        throw new Error(data.error || "Unable to load the work. Try later.");
+        throw new Error(data.error || "Unable to load the work. Try again later.");
     }
 
     return data.work;
@@ -59,7 +70,7 @@ export async function getImagesMetadata(workId) {
     const data = await response.json();
 
     if (!response.ok) {
-        throw new Error(data.error || "Unable to load images. Try later.");
+        throw new Error(data.error || "Unable to load images. Try again later.");
     }
 
     return data.images_metadata;
@@ -70,7 +81,7 @@ export async function getImage(imageId) {
     const response = await fetch(`../api/get-image.php?id=${imageId}`);
 
     if (!response.ok) {
-        throw new Error("Unable to load the image. Try later.");
+        throw new Error("Unable to load the image. Try again later.");
     }
 
     return await response.blob();
@@ -100,7 +111,7 @@ export async function getAnnotation(imageId) {
     const response = await fetch(`../api/get-annotation.php?id=${imageId}`);
 
     if (!response.ok) {
-        throw new Error("Unable to load the annotation. Try later.");
+        throw new Error("Unable to load the annotation. Try again later.");
     }
 
     const data = await response.json();
@@ -137,8 +148,6 @@ export async function updateLastWorkedOn(workId, imageId) {
     });
 
     if (!response.ok) {
-        throw new Error(
-            `Unable to update last worked on. HTTP ${response.status}`
-        );
+        throw new Error(data.error || "Unable to update work informations. Try again later.");
     }
 }

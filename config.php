@@ -88,4 +88,10 @@ define("CLASS_KEYS", [
     "id", "name", "color"
 ]);
 
+// ================================================================================================
+// EXPORT FORMATS
+
+// available formats for the labels when exporting
+define("EXPORT_FORMATS", ["yolo", "coco"]);
+
 ?>

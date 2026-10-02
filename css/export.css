@@ -1,0 +1,126 @@
+
+
+main {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    padding: 0 2rem 2rem 2rem;
+
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ========================================================================= */
+/* EXPORT FORM */
+
+#export-form {
+    min-width: 0;
+    width: 100%;
+    max-width: 24rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+#export-form > fieldset {
+    box-sizing: border-box;
+    min-width: 0;
+    margin: 0;
+    padding: 2rem;
+    border: 0.125rem solid #ccc;
+    border-radius: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+#export-form legend {
+    font-weight: bold;
+    padding: 0 0.5rem;
+    overflow-wrap: anywhere;
+}
+.export-field {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+    min-width: 0;
+}
+.export-field > select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+}
+
+/* ========================================================================= */
+/* BUTTONS */
+
+#export-submit-buttons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+}
+
+#cancel-export {
+    box-sizing: border-box;
+    padding: 0.6rem 2rem;
+    border: 0.0625rem solid rgb(160, 160, 160);
+    border-radius: 0.5rem;
+    background-color: rgb(240, 240, 240);
+    color: rgb(30, 30, 30);
+    font-size: 1rem;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.1s ease, border-color 0.1s ease;
+}
+#cancel-export:hover {
+    background-color: rgb(225, 225, 225);
+    border-color: rgb(130, 130, 130);
+}
+#cancel-export:active {
+    background-color: rgb(210, 210, 210);
+}
+
+#export-submit-button {
+    padding: 0.6rem 2rem;
+    border: none;
+    border-radius: 0.5rem;
+    background-color: rgb(255, 160, 58);
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+#export-submit-button:hover {
+    background-color: rgb(235, 135, 30);
+}
+#export-submit-button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* ========================================================================= */
+/* MESSAGE */
+
+#export-message {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-sizing: border-box;
+    padding: 0.5rem 1rem;
+}
+
+/* ========================================================================= */
+/* Responsive design */
+
+/* Very narrow page: the image of the work item goes under the info */
+@media (max-width: 30rem) {
+    #export-submit-buttons * {
+        padding: 0.2rem 1rem;
+    }
+    #export-submit-buttons {
+        flex-wrap: wrap;
+    }
+}

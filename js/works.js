@@ -388,13 +388,23 @@ async function createWorkItem(work) {
     deleteButton.textContent = "Delete";
     deleteButton.addEventListener("click", () => handleDeleteWork(workItem, work.id));
 
+    const exportForm = document.createElement("form");
+    exportForm.method = "GET";
+    exportForm.action = "./export.php";
+    const exportWorkId = document.createElement("input");
+    exportWorkId.type = "hidden";
+    exportWorkId.name = "work_id";
+    exportWorkId.value = work.id;
     const exportButton = document.createElement("button");
+    exportButton.type = "submit";
     exportButton.textContent = "Export";
-    exportButton.addEventListener("click", () => console.log("exportWork"));
+
+    exportForm.appendChild(exportWorkId);
+    exportForm.appendChild(exportButton);
 
     workButtons.appendChild(startButton);
     workButtons.appendChild(deleteButton);
-    workButtons.appendChild(exportButton);
+    workButtons.appendChild(exportForm);
 
     workInfo.appendChild(name);
     workInfo.appendChild(creationDate);

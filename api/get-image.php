@@ -46,7 +46,6 @@ try {
 
     // Leggiamo il file vero
     $absolutePath = UPLOAD_DIR . "/" . $image["path"];
-
     if (!is_file($absolutePath) || !is_readable($absolutePath)) {
         my_error_log(
             "Image file missing or unreadable: " . $absolutePath . " (image id: $imageId)"
@@ -55,7 +54,6 @@ try {
     }
 
     $mimeType = mime_content_type($absolutePath);
-
     if ($mimeType === false) {
         my_error_log(
             "Failed to determine MIME type for: " . $absolutePath . " (image id: $imageId)"
@@ -63,15 +61,24 @@ try {
         errorResponse(500);
     }
 
+    $fileSize = filesize($absolutePath);
+    if ($fileSize === false || $fileSize === 0) {
+        my_error_log(
+            "Unable to read image file: " . $absolutePath . " (image id: $imageId)"
+        );
+        errorResponse(500);
+    }
+
     // Send the actual image contents, not the path.
     header("Content-Type: " . $mimeType);
-    header("Content-Length: " . filesize($absolutePath));
+    header("Content-Length: " . $fileSize);
     header("Cache-Control: private, max-age=3600, immutable");
 
     $bytesRead = readfile($absolutePath);
-
     if ($bytesRead === false) {
         my_error_log("Failed to read image file: " . $absolutePath);
+    } else if ($bytesRead !== $fileSize) {
+        my_error_log("Unable to send the whole image: sent $bytesRead / $fileSize");
     }
 
     exit;
