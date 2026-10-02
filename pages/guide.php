@@ -4,12 +4,12 @@ session_start();
 ?>
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
     <head>
         <title>Guide</title>
         <?php require "../includes/common-head.php" ?>
-        <link rel="stylesheet" href="../css/pattern.css">
         <link rel="stylesheet" href="../css/guide.css">
+        <link rel="stylesheet" href="../css/pattern.css">
     </head>
 
     <body>
@@ -33,7 +33,7 @@ session_start();
                             <li>
                                 <a href="#editor-right-column">Right column</a>
                                 <ol>
-                                    <li><a href="#editor-messages">Messages</a></li>
+                                    <li><a href="#editor-messages">Editor messages</a></li>
                                     <li><a href="#editor-class-select">Class selection</a></li>
                                     <li><a href="#editor-annotation-list">Annotation list</a></li>
                                 </ol>
@@ -51,13 +51,13 @@ session_start();
                 </ol>
             </nav>
 
-            <!-- ============================================================ -->
+            <!-- ========================================================== -->
             <section id="getting-started">
                 <h2>Getting started</h2>
                 <p>To use MyIAT you need an account: <a href="./register.php">sign up</a></p>
             </section>
 
-            <!-- ============================================================ -->
+            <!-- ========================================================== -->
             <section id="works">
                 <h2>Works</h2>
                 <div id="works-content">
@@ -92,7 +92,7 @@ session_start();
                 </div>
             </section>
 
-            <!-- ============================================================ -->
+            <!-- ========================================================== -->
             <section id="editor">
                 <h2>The editor</h2>
                 <p>
@@ -172,7 +172,6 @@ session_start();
                         <img src="../images/guide/editor-left-toolbar.png" alt="The left toolbar of the editor">
                     </figure>
 
-                    <!-- TODO: check the exact behavior of each tool -->
                     <ul class="tool-list">
                         <li class="tool-item">
                             <div class="tool-icons">
@@ -330,7 +329,7 @@ session_start();
 
             </section>
 
-            <!-- ============================================================ -->
+            <!-- ========================================================== -->
             <section id="export">
                 <h2>Export</h2>
                 <p>
@@ -368,7 +367,7 @@ session_start();
                 </section>
             </section>
 
-            <!-- ============================================================ -->
+            <!-- ========================================================== -->
             <section id="limits">
                 <h2>Limits</h2>
                 <ul>

@@ -49,7 +49,7 @@ try {
 ?>
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
     <head>
         <title>Export Work</title>
         <?php require "../includes/common-head.php" ?>

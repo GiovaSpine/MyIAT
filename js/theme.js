@@ -4,7 +4,7 @@ const currentPage = window.location.pathname;
 
 const navLinks = document.querySelectorAll("#main-header > nav > a");
 
-navLinks.forEach(link => {
+for (const link of navLinks) {
     // pathname of the URL of the link
     const linkPage = new URL(link.href).pathname;
 
@@ -17,4 +17,5 @@ navLinks.forEach(link => {
     if (linkPage === normalizedCurrentPage) {
         link.classList.add("active");
     }
-});
+}
+

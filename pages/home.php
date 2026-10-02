@@ -6,7 +6,7 @@ $isLoggedIn = isset($_SESSION["user"]);
 ?>
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
     <head>
         <title>MyIAT</title>
         <?php require "../includes/common-head.php" ?>

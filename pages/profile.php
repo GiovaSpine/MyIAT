@@ -38,7 +38,7 @@ try {
 ?>
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
     <head>
         <title>Profile</title>
         <?php require "../includes/common-head.php" ?>

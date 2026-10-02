@@ -54,7 +54,7 @@ if (!isset($_SESSION["currently_working_on"])) {
 ?>
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
     <head>
         <title>Editor</title>
         <?php require "../includes/common-head.php" ?>

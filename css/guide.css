@@ -115,6 +115,12 @@ main section > h2 {
     margin: 0;
 }
 
+/* ========================================================================= */
+/* EDITOR RIGHT COLUMN */
+#editor-right-column > section{
+    padding-left: 2.5rem;
+}
+
 /* ----------------------------------------------------- */
 /* Buttons: a card for each one, with the icons on the left */
 

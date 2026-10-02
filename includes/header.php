@@ -4,7 +4,7 @@
             <img id="logo" src="../images/logo2.png" alt="logo">
         </a>
         <a href="./home.php">Home</a>
-        <a href="./guide.php">Guide</a>
+        <a href="./documentazione.html">Guide</a>
         <?php if (isset($_SESSION["user"])) { ?>
             <a href="./profile.php">Profile</a>
         <?php } else { ?>
