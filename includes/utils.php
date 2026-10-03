@@ -1,14 +1,45 @@
 <?php
+require_once "../config.php";
+
+
+function hexToRgbString($hex) {
+    /*
+     * Converts a HEX string color to a RGB one.
+     */
+
+    if (!is_string($hex) || !preg_match(HEX_COLOR_PATTERN, $hex)) {
+        my_error_log("hexToRgbString: color input not in the hex format");
+        return "rgb(0, 0, 0)";
+    }
+    
+    // Remove the initial #
+    $hexDigits = substr($hex, 1);
+
+    if (strlen($hexDigits) === 3) {
+        // The shortened ABC format --> AABBCC
+        $r = hexdec($hexDigits[0] . $hexDigits[0]);
+        $g = hexdec($hexDigits[1] . $hexDigits[1]);
+        $b = hexdec($hexDigits[2] . $hexDigits[2]);
+    } else {
+        // The normal ABCDEF format
+        $r = hexdec($hexDigits[0] . $hexDigits[1]);
+        $g = hexdec($hexDigits[2] . $hexDigits[3]);
+        $b = hexdec($hexDigits[4] . $hexDigits[5]);
+    }
+    return "rgb($r, $g, $b)";
+}
 
 
 function my_error_log($message) {
     $timestamp = date('Y-m-d H:i:s');
-    error_log("[$timestamp] $message\n", 3, __DIR__ . '/../logs/errors.log');
+    error_log("[$timestamp] $message\n", 3, ERRORS_LOG);
 }
+
 
 function isValidIdFormat($id) {
     return !empty($id) && is_string($id) && ctype_digit($id) && (int)$id >= 1;
 }
+
 
 function errorResponse($statusCode, $message=null) {
     if ($message === null) {
@@ -32,19 +63,22 @@ function errorResponse($statusCode, $message=null) {
 
 
 function deleteDirectory($dir) {
-    /*
-    Deletes recursively a folder and its content.
-    Returns true only if it was able to delete everything.
-    */
+    /**
+     * Deletes recursively a folder and its content.
+     * Returns true if it was able to delete everything.
+     */
+    
+    // unlink(filename) removes a file
+    // rmdir(dirname) removes empty directories
+
     if (!file_exists($dir)) {
         return true;   // It doesn't exits (considered already deleted)
     }
-
     if (!is_dir($dir)) {
         return false;  // It's not a folder
     }
 
-    // Scan the content of the folder
+    // Get the array of files and directories from the directory
     $items = scandir($dir);
     if ($items === false) {
         my_error_log("deleteDirectory: can't read the content of $dir");
@@ -54,6 +88,7 @@ function deleteDirectory($dir) {
     $success = true;
 
     foreach ($items as $item) {
+        // Ignore the special directory entries for the current and parent directories
         if ($item === '.' || $item === '..') {
             continue;
         }
@@ -73,7 +108,7 @@ function deleteDirectory($dir) {
         }
     }
 
-    // If at least one element was not removed rmdir would fail 
+    // If at least one element was not removed rmdir would fail, because it removes empty foldes
     if (!$success) {
         return false;
     }
@@ -87,76 +122,44 @@ function deleteDirectory($dir) {
 }
 
 
-function copyDirectory($source, $destination) {
-    /*
-    Copies recursively the content of $source into $destination.
-    $destination is created if it doesn't already exist.
-    Returns true only if the whole content was copied successfully.
-    */
-    if (!is_dir($source)) {
-        my_error_log("copyDirectory: source is not a folder: $source");
-        return false;
+function registerPendingCleanup($relativeWorkPath, $reason) {
+    /**
+     * Appends an entry to the pending cleanup log.
+     * Each entry corresponds to a work that is not referenced by the database anymore,
+     * but it could not be removed from the filesystem, so it must be deleted later.
+     */
+    $entry = json_encode([
+        "time" => date('Y-m-d H:i:s'),
+        "path" => $relativeWorkPath,
+        "reason" => $reason
+    ]);
+
+    // LOCK_EX acquires an exclusive lock on the file while proceeding to the writing.
+    if (file_put_contents(PENDING_WORK_CLEANUP_FILE, $entry."\n", FILE_APPEND | LOCK_EX) === false) {
+        my_error_log(
+            "PENDING_WORK_CLEANUP_FILE WRITE FAILED, manual cleanup required: " .
+            "$relativeWorkPath ($reason)"
+        );
     }
-
-    if (!is_dir($destination)) {
-        if (!mkdir($destination, 0755, true)) {
-            my_error_log("copyDirectory: can't create destination folder $destination");
-            return false;
-        }
-    }
-
-    $items = scandir($source);
-    if ($items === false) {
-        my_error_log("copyDirectory: can't read the content of $source");
-        return false;
-    }
-
-    $success = true;
-
-    foreach ($items as $item) {
-        if ($item === '.' || $item === '..') {
-            continue;
-        }
-
-        $sourcePath = $source . DIRECTORY_SEPARATOR . $item;
-        $destinationPath = $destination . DIRECTORY_SEPARATOR . $item;
-
-        if (is_dir($sourcePath)) {
-            // Recursion for subfolders
-            if (!copyDirectory($sourcePath, $destinationPath)) {
-                $success = false;
-            }
-        } else {
-            if (!copy($sourcePath, $destinationPath)) {
-                my_error_log("copyDirectory: can't copy file $sourcePath to $destinationPath");
-                $success = false;
-            }
-        }
-    }
-
-    return $success;
 }
 
 
-function hexToRgbString($hex) {
-    /*
-     * Converts a HEX string color to a RGB one.
+function deleteWorkDirectoryOrRegister($relativeWorkPath, $reason) {
+    /**
+     * Deletes the directory of a work that the database does not reference anymore.
+     * If it can't be fully deleted the directory is saved in the PENDING_WORK_CLEANUP_FILE.
+     * Returns true if the directory was deleted, and false otherwise.
      */
-    // Remove the initial #
-    $hexDigits = substr($hex, 1);
+    $absoluteWorkPath = getAbsoluteWorkPath($relativeWorkPath);
 
-    if (strlen($hexDigits) === 3) {
-        // The shortened ABC format --> AABBCC
-        $r = hexdec($hexDigits[0] . $hexDigits[0]);
-        $g = hexdec($hexDigits[1] . $hexDigits[1]);
-        $b = hexdec($hexDigits[2] . $hexDigits[2]);
-    } else {
-        // The normal ABCDEF format
-        $r = hexdec($hexDigits[0] . $hexDigits[1]);
-        $g = hexdec($hexDigits[2] . $hexDigits[3]);
-        $b = hexdec($hexDigits[4] . $hexDigits[5]);
+    if (deleteDirectory($absoluteWorkPath)) {
+        return true;
     }
-    return "rgb($r, $g, $b)";
+
+    my_error_log("Failed to delete $absoluteWorkPath ($reason), registered for later cleanup.");
+    registerPendingCleanup($relativeWorkPath, $reason);
+
+    return false;
 }
 
 ?>

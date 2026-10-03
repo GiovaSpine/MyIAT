@@ -18,48 +18,27 @@ if (!isValidIdFormat($workId)) {
     errorResponse(400);
 }
 
+if (
+    isset($_SESSION["currently_working_on"]) &&
+    (int)$workId === $_SESSION["currently_working_on"])
+{
+    errorResponse(409, "Unable to delete: you are currently working on that work");
+}
+
 $userId = $_SESSION["user"]["id"];
 
-$workRelativePath = "user_$userId/work_$workId";
-$workAbsolutePath = UPLOAD_DIR . "/" . $workRelativePath;
-$workCopyAbsolutePath = "$workAbsolutePath.copy";
+$relativeWorkPath = getRelativeWorkPath($userId, $workId);
 
-// Flag used in catch to know at what state we are
-$deletionAttempted = false;  // Whether deletion of the original work directory was attempted
-
+// ============================================================================
+// 1) database
+// Once the work is deleted from the database it doesn't exist anymore for the user,
+// because they can't access it anymore.
+// If something fails here the filesystem hasn't been touched yet, so the work is still complete,
+// and there is nothing to restore.
 
 try {
     $pdo = new PDO(CONNSTRING, DBUSER, DBPASS);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-    // Check if the work exists and belongs to the user
-    $stmt = $pdo->prepare("SELECT id FROM Work WHERE id = ? AND owner_id = ?");
-    $stmt->bindValue(1, $workId);
-    $stmt->bindValue(2, $userId);
-    $stmt->execute();
-    $work = $stmt->fetch(PDO::FETCH_ASSOC);
-
-    if (!$work) {
-        // Work doesn't exists or does not belong to the user
-        errorResponse(404, "Work not found.");
-    }
-
-    if (!is_dir($workAbsolutePath)) {
-        throw new LogicException("Work directory not found for existing work: $workId");
-    }
-
-    // Create a copy directory of the work, in case deleteDirectory failed
-    if (file_exists($workCopyAbsolutePath)) {
-        throw new RuntimeException("Backup directory already exists: $workCopyAbsolutePath");
-    }
-    if (!mkdir($workCopyAbsolutePath, 0755, true)) {
-        throw new RuntimeException("Failed to create backup directory: $workCopyAbsolutePath");
-    }
-    if (!copyDirectory($workAbsolutePath, $workCopyAbsolutePath)) {
-        throw new RuntimeException("Failed to back up: $workAbsolutePath");
-    }
-
-    $pdo->beginTransaction();
 
     // ON DELETE CASCADE deletes automatically the connected images
     $stmt = $pdo->prepare("DELETE FROM Work WHERE id = ? AND owner_id = ?");
@@ -67,65 +46,30 @@ try {
     $stmt->bindValue(2, $userId);
     $stmt->execute();
 
-    // Delete the work
-    $deletionAttempted = true;
-    if (!deleteDirectory($workAbsolutePath)) {
-        throw new RuntimeException("Failed to delete directory: $workAbsolutePath");
+    if ($stmt->rowCount() === 0) {
+        // Work doesn't exist or does not belong to the user
+        errorResponse(404, "Work not found.");
     }
-
-    $pdo->commit();
-
-    // Delete the copy
-    if (!deleteDirectory($workCopyAbsolutePath)) {
-        // It's not a bad error, since the original work folder was deleted
-        my_error_log("Failed to delete leftover backup: $workCopyAbsolutePath");
-    }
-
-    http_response_code(204);
-    exit;
 
 } catch (Throwable $e) {
-    // There was an error in the database or filesystem
-    // either way we have to undo the changes
-
-    if (isset($pdo) && $pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
-
-    // Clean up the backup
-    if (!$deletionAttempted && is_dir($workCopyAbsolutePath)) {
-        // The copy folder was created, but never used
-        if (!deleteDirectory($workCopyAbsolutePath)) {
-            my_error_log("Failed to delete the backup: $workCopyAbsolutePath");
-        }
-    }
-
-    // Filesystem recovery
-    if ($deletionAttempted) {
-        if (!copyDirectory($workCopyAbsolutePath, $workAbsolutePath)) {
-            my_error_log(
-                "Failed to restore $workAbsolutePath from backup " .
-                "$workCopyAbsolutePath (work id: $workId). Recovery required."
-            );
-        } else {
-            if (!deleteDirectory($workCopyAbsolutePath)) {
-                my_error_log(
-                    "Failed to delete backup after restore: " .
-                    "$workCopyAbsolutePath (work id: $workId)"
-                );
-            }
-        }
-    }
 
     if ($e instanceof PDOException) {
         my_error_log("DB error in delete-work.php: " . $e->getMessage());
-    } elseif ($e instanceof RuntimeException) {
-        my_error_log("File system error in delete-work.php: " . $e->getMessage());
-    } elseif ($e instanceof LogicException) {
-        my_error_log("File system inconsistency in delete-work.php: " . $e->getMessage());
     } else {
         my_error_log("Unexpected error in delete-work.php: " . $e->getMessage());
     }
 
     errorResponse(500, "An error occurred while trying to delete the work. Try again later...");
 }
+
+// ============================================================================
+// 2) filesystem
+// The database is consistent and the user can't access the work anymore,
+// so nobody can reach the files anymore.
+// If they can't currently be deleted, they are saved in the pending cleanup log,
+// and a routine will remove them later.
+
+deleteWorkDirectoryOrRegister($relativeWorkPath, "delete-work request");
+
+http_response_code(204);
+exit;

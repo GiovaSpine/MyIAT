@@ -5,7 +5,38 @@ error_reporting(E_ALL);
 
 // ================================================================================================
 // UPLOADS DIRECTORY
+
+// The uploads directory where a folder for each user, containing their works, will be created
 define("UPLOAD_DIR", str_replace(DIRECTORY_SEPARATOR, "/", __DIR__) . "/uploads");
+
+function getRelativeWorkPath($userId, $workId) {
+    /**
+     * Returns a relative path from the UPLOAD_DIR to the directory
+     * corresponding to the specified user's work.
+     */
+    return "user_$userId/work_$workId";
+}
+
+function getAbsoluteWorkPath($relativeWorkPath) {
+    /**
+     * Returns the absolute path to a work directory from its relative path.
+     */
+    return UPLOAD_DIR . "/" . $relativeWorkPath;
+}
+
+// ================================================================================================
+// LOGS
+
+// Errors log file
+define("ERRORS_LOG", str_replace(DIRECTORY_SEPARATOR, "/", __DIR__) . "/logs/errors.log");
+
+// Log file listing relative work directories that are no longer referenced by the database,
+// and could not be deleted from the filesystem
+// A routine/operator will use this file to clean up the filesystem
+define(
+    "PENDING_WORK_CLEANUP_FILE",
+    str_replace(DIRECTORY_SEPARATOR, "/", __DIR__) . "/logs/pending-work-cleanup.jsonl"
+);
 
 // ================================================================================================
 // WORK LIMITS

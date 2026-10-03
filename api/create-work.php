@@ -142,7 +142,7 @@ function validateImages($files) {
     return [true, $images];
 }
 
-// ------------------------------------------------------------------
+// ============================================================================
 
 if (!isset($_SESSION["user"])) {
     errorResponse(401);
@@ -159,17 +159,12 @@ if (!is_string($workName) || !preg_match(WORK_NAME_PATTERN, $workName)) {
 
 // "classes" is an array formed by array elements in the form: [id, name, color]
 [$valid, $result] = validateClasses($_POST["classes"] ?? null);
-if (!$valid) {
-    errorResponse(400, $result);
-}
+if (!$valid) errorResponse(400, $result);
 $classes = $result;
-
 
 // "images" is an array of images
 [$valid, $result] = validateImages($_FILES["work_images"] ?? null);
-if (!$valid) {
-    errorResponse(400, $result);
-}
+if (!$valid) errorResponse(400, $result);
 $images = $result;
 
 $userId = $_SESSION["user"]["id"];
@@ -212,11 +207,11 @@ try {
     $workId = $pdo->lastInsertId();
 
     // The new work directory
-    // it's a relative path from the "uploads" folder
-    $workRelativePath = "user_$userId/work_$workId";
-    $workAbsolutePath = UPLOAD_DIR . "/" . $workRelativePath;
-    if (!mkdir($workAbsolutePath, 0755, true)) {
-        throw new RuntimeException("Failed to create directory: $workAbsolutePath");
+    $relativeWorkPath = getRelativeWorkPath($userId, $workId);
+    $absoluteWorkPath = getAbsoluteWorkPath($relativeWorkPath);
+
+    if (!mkdir($absoluteWorkPath, 0755, true)) {
+        throw new RuntimeException("Failed to create directory: $absoluteWorkPath");
     }
 
     $stmt = $pdo->prepare("
@@ -228,11 +223,11 @@ try {
         $extension = $image["extension"];
         $randomImageName = bin2hex(random_bytes(16)) . "." . $extension;
         
-        if (move_uploaded_file($image["tmp_name"], "$workAbsolutePath/$randomImageName")) {
+        if (move_uploaded_file($image["tmp_name"], "$absoluteWorkPath/$randomImageName")) {
             $stmt->execute([
                 $workId,
                 $image["name"],
-                "$workRelativePath/$randomImageName",
+                "$relativeWorkPath/$randomImageName",
                 $image["upload_order"],
                 $image["width"],
                 $image["height"]
@@ -255,10 +250,10 @@ try {
         $pdo->rollBack();
     }
 
-    if (isset($workAbsolutePath) && is_dir($workAbsolutePath)) {
-        if (!deleteDirectory($workAbsolutePath)) {
-            my_error_log("Failed to clean up directory: $workAbsolutePath");
-        }
+    // The database doesn't reference the work directory anymore, so we can delete it,
+    // and if that's not possible save it in the pending cleanup log.
+    if (isset($relativeWorkPath)) {
+        deleteWorkDirectoryOrRegister($relativeWorkPath, "create-work filesystem rollback");
     }
 
     if ($e instanceof PDOException) {
