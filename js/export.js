@@ -4,7 +4,7 @@ import { exportWork } from "./api.js";
 
 
 function downloadBlob(blob, filename) {
-    /*
+    /**
      * Makes the browser download the blob as a file with the given name.
      */
     const url = URL.createObjectURL(blob);
@@ -21,8 +21,8 @@ function downloadBlob(blob, filename) {
 
 
 async function exportSubmit(e) {
-    /*
-     * Exports the work through the API in the selected format, and downloads the zip.
+    /**
+     * Exports the work through the API in the selected format and downloads the zip.
      */
     e.preventDefault();
 

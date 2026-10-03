@@ -130,7 +130,7 @@ if (!isset($_SESSION["currently_working_on"])) {
                     <div id="canvas-container">
                         <canvas id="upper-canvas"></canvas>
                         <canvas id="lower-canvas"></canvas>
-                        <p id="canvas-message" class="hide"></p>
+                        <span id="canvas-message" class="hide"></span>
                     </div>
 
                     <div id="right-column">
@@ -148,7 +148,11 @@ if (!isset($_SESSION["currently_working_on"])) {
                 </div>
 
             <?php } else { ?>
-                <p>You are already working on another work</p>
+                <p id="non-valid-work-id">
+                    You are already working on another work.
+                    <br>
+                    Quit the other one to edit this one.
+                </p>
             <?php } ?>
 
         </main>

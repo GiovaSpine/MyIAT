@@ -15,6 +15,7 @@ export async function createWork(formData) {
     return data.work_id
 }
 
+
 export async function deleteWork(workId) {
     const formData = new FormData();
     formData.append("id", workId);
@@ -30,6 +31,7 @@ export async function deleteWork(workId) {
     }
 }
 
+
 export async function exportWork(workId, format) {
     const response = await fetch(`../api/export-work.php?id=${workId}&format=${format}`);
 
@@ -40,6 +42,7 @@ export async function exportWork(workId, format) {
 
     return await response.blob();
 }
+
 
 export async function getWorkIds() {
     const response = await fetch("../api/get-work-ids.php");

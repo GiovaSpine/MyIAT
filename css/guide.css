@@ -1,5 +1,4 @@
 
-/* Background pattern and white sheet of the main: see pattern.css */
 main {
     box-sizing: border-box;
     min-width: 0;
@@ -10,6 +9,10 @@ main {
     line-height: 1.5;
 }
 
+main > h1 {
+    text-align: center;
+}
+
 /* Offset for the anchors of the table of contents */
 section {
     scroll-margin-top: 1rem;
@@ -18,7 +21,7 @@ section {
 main section > h2 {
     margin-top: 2.5rem;
     padding-bottom: 0.3rem;
-    border-bottom: 0.125rem solid #ccc;
+    border-bottom: 0.125rem solid #c4c4c4;
     color: rgb(200, 100, 0);
 }
 
@@ -45,7 +48,7 @@ main section > h2 {
 }
 
 /* ========================================================================= */
-/* WORKS: text on the left, screenshot on the right */
+/* WORKS */
 
 #works-content {
     display: grid;
@@ -74,7 +77,7 @@ main section > h2 {
 }
 
 /* ========================================================================= */
-/* EDITOR PARTS: text, then screenshot, then the buttons */
+/* EDITOR PARTS */
 
 .editor-part {
     display: flex;
@@ -101,28 +104,29 @@ main section > h2 {
     border-radius: 0.5rem;
 }
 
-/* Subparts of an editor part (e.g. the right column) */
-.editor-subpart {
-    display: flex;
-    flex-direction: column;
-    gap: 0.8rem;
-}
-.editor-subpart > h4 {
-    margin: 1rem 0 0 0;
-    color: rgb(200, 100, 0);
-}
-.editor-subpart > p {
-    margin: 0;
-}
-
-/* ========================================================================= */
+/* ----------------------------------------------------- */
 /* EDITOR RIGHT COLUMN */
+
 #editor-right-column > section{
     padding-left: 2.5rem;
 }
 
+.editor-right-column-part {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+.editor-right-column-part > h4 {
+    margin: 1rem 0 0 0;
+    color: rgb(200, 100, 0);
+}
+.editor-right-column-part > p {
+    margin: 0;
+}
+
+
 /* ----------------------------------------------------- */
-/* Buttons: a card for each one, with the icons on the left */
+/* TOOL LIST FOR EACH PART */
 
 .tool-list {
     margin: 0;
@@ -180,6 +184,14 @@ select.tool-sample {
 }
 
 /* ========================================================================= */
+/* EXPORT */
+#export-yolo ul {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+/* ========================================================================= */
 /* CODE */
 
 code {
@@ -208,17 +220,24 @@ kbd {
 /* ========================================================================= */
 /* Responsive design */
 
-/* Medium page: the buttons become a single column */
+/*
+Medium page:
+    - the tool items become a single column
+    - the screenshot of the works goes under the text
+*/
 @media (max-width: 50rem) {
     .tool-list {
         grid-template-columns: minmax(0, 1fr);
     }
-    /* The screenshot of the works goes under the text */
     #works-content {
         grid-template-columns: minmax(0, 1fr);
     }
 }
 
+/*
+Very narrow page:
+    - main and tool items padding are reduced
+*/
 @media (max-width: 30rem) {
     main {
         padding: 0 1rem 2rem 1rem;

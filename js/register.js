@@ -1,17 +1,15 @@
 "use strict";
 
-import * as config from "./config.js";
+import { USERNAME_PATTERN, PASSWORD_PATTERN, INVALID_PASSWORD_MESSAGE, INVALID_USERNAME_MESSAGE } from "./config.js";
 
 document.addEventListener("DOMContentLoaded", () => {
-    // Add the regexp pattern specified in the config file
     const username = document.getElementById("username");
-    username.pattern = config.USERNAME_PATTERN.source;
+    username.pattern = USERNAME_PATTERN.source;
     const password = document.getElementById("password");
-    password.pattern = config.PASSWORD_PATTERN.source;
+    password.pattern = PASSWORD_PATTERN.source;
     const passwordConfirm = document.getElementById("password-confirm");
-    passwordConfirm.pattern = config.PASSWORD_PATTERN.source;
+    passwordConfirm.pattern = PASSWORD_PATTERN.source;
 
-    // Error message elements
     const usernameError = document.getElementById("username-error");
     const passwordError = document.getElementById("password-error");
     const passwordConfirmError =  document.getElementById("password-confirm-error");
@@ -37,7 +35,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function validatePassword(passwordElement, passwordErrorElement) {
         if (!passwordElement.validity.valid) {
             passwordElement.classList.add("wrong");
-            passwordErrorElement.textContent = config.INVALID_PASSWORD_MESSAGE;
+            passwordErrorElement.textContent = INVALID_PASSWORD_MESSAGE;
         } else {
             passwordElement.classList.remove("wrong");
             passwordErrorElement.textContent = "";
@@ -56,7 +54,7 @@ document.addEventListener("DOMContentLoaded", () => {
     username.addEventListener("change", () => {
         if (!username.validity.valid) {
             username.classList.add("wrong");
-            usernameError.textContent = config.INVALID_USERNAME_MESSAGE;
+            usernameError.textContent = INVALID_USERNAME_MESSAGE;
         } else {
             username.classList.remove("wrong");
             usernameError.textContent = "";

@@ -23,7 +23,7 @@ $isLoggedIn = isset($_SESSION["user"]);
                 <h1>MyIAT</h1>
                 <p id="subtitle">My Image Annotation Tool</p>
                 <p>
-                    Annotate your images with bounding boxes and export them
+                    Annotate your images and export them
                     to train your object detection models.
                 </p>
             </section>
@@ -34,17 +34,19 @@ $isLoggedIn = isset($_SESSION["user"]);
                 <div id="about-content">
                     <div id="about-text">
                         <p>
-                            MyIAT is a web application to create datasets for <strong>object detection</strong>,
+                            MyIAT is a web application for creating datasets for <strong>object detection</strong>,
                             the computer vision task where an AI model has to find instances of objects in an image,
                             in terms of position (the bounding box) and classification (the class).
                         </p>
                         <p>
-                            To train such models, a lot of labeld images are needed, but the proccess of labelling by hand
-                            can be very tedious and messy. MyIAT makes this work simple, intuitive and organized, directly from the browser.
+                            To train such models, a lot of labeld images are needed, but manually labeling
+                            can be a tedious and messy process
+                            <br>
+                            MyIAT makes this task simple, intuitive and organized, directly from your browser.
                         </p>
                     </div>
                     <!-- TODO: an example image with some annotated bounding boxes -->
-                    <img src="../images/home/about.png" alt="An image annotated with bounding boxes">
+                    <img src="../images/home/about.png" alt="An object detection example">
                 </div>
             </section>
 

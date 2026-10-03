@@ -7,7 +7,6 @@ error_reporting(E_ALL);
 // UPLOADS DIRECTORY
 define("UPLOAD_DIR", str_replace(DIRECTORY_SEPARATOR, "/", __DIR__) . "/uploads");
 
-
 // ================================================================================================
 // WORK LIMITS
 define("MAX_WORKS", 50);
@@ -74,7 +73,7 @@ define("MAX_BOUNDING_BOXES", 50);
 // the max annotation size in bytes is:
 define("MAX_ANNOTATION_SIZE", MAX_BOUNDING_BOXES * 200);  // bytes
 
-// valid keys
+// Valid keys for an annotation array
 define("ANNOTATION_KEYS", [
     "imageId", "imageIndex", "canvasImage", "boundingBoxId", "boundingBoxes", "canvasDim"
 ]);
@@ -91,7 +90,7 @@ define("CLASS_KEYS", [
 // ================================================================================================
 // EXPORT FORMATS
 
-// available formats for the labels when exporting
+// Available formats for the labels when exporting
 define("EXPORT_FORMATS", ["yolo", "coco"]);
 
 ?>

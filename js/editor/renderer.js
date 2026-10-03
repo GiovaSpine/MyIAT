@@ -7,7 +7,7 @@ import { MAX_IMAGE_SCALE, MIN_IMAGE_SCALE } from "../config.js";
 
 /**
  * Identifies the mode used to move the image.
- * Used to ensure mutual exclusion between the different ways of moving the image.
+ * Used avoid conflicts between the different ways of moving the image.
  */
 export const ImageMoveMode  = Object.freeze({
     NONE: "none",
@@ -41,20 +41,24 @@ export const renderer = {
     lctx: null,
     canvasMessage: null,
 
-    // ...
+    // Bound event handler references.
+    // Stored so the same function reference can be used with
+    // addEventListener() and removeEventListener().
     bound: {},
 
     // Page coordinates of the previous mouse position during image movement
     oldPageX: 0,
     oldPageY: 0,
 
-    // Currently active image movement mode
+    // Currently active image movement mode (NONE, MIDDLE_MOUSE, MOVE_BUTTON),
+    // used to avoid conflicts between types of movement
     imageMoveMode: ImageMoveMode.NONE,
 
-    // ...
+    // A temporary bounding box used to show graphically the result of an action,
+    // without having to save anything in the annotation
     temporaryBoundingBox: null,
 
-    // ...
+    // Callback called when the mouse is above a bounding box
     onBoundingBoxHover: null,
 
     init() {
@@ -66,7 +70,6 @@ export const renderer = {
         this.lctx = this.lowerCanvas.getContext("2d");
         this.canvasMessage = document.getElementById("canvas-message");
 
-        // POSITION CONTROL
         this.bound.startMoveImage = (e) => {
             if (e.button === 1) {  // middle click
                 this.startMoveImage(ImageMoveMode.MIDDLE_MOUSE, e.pageX, e.pageY);
@@ -79,7 +82,6 @@ export const renderer = {
         }
         this.bound.moveImage = (e) => this.moveImage(e);
 
-        // ZOOM AND SCALE CONTROL
         this.bound.zoomImage =  (e) => {
             e.preventDefault();
             if (e.deltaY < 0) {
@@ -91,24 +93,21 @@ export const renderer = {
             }
         }
 
-        // PREVENT RIGHT MOUSE CLICK
         this.canvasContainer.addEventListener("contextmenu", (e) => {
             e.preventDefault();
         });
         
-        // RESIZE
         const observer = new ResizeObserver(() => this.resize());
         observer.observe(this.canvasContainer);
 
-        // SHOW ANNOTATION NAMES
         this.bound.showAnnotationNames = (e) => this.showAnnotationNames(e);
     },
 
     resize() {
-        /*
-        Resizes the canvas width and height (as buffer dimensions) to the phisical pixel
-        dimensions of the canvas
-        */
+        /**
+         * Resizes the canvas width and height (as buffer dimensions) to the phisical pixel
+         * dimensions of the canvas, and draws.
+         */
         const rect = this.canvasContainer.getBoundingClientRect();
         const w = Math.round(rect.width * this.dpr);
         const h =  Math.round(rect.height * this.dpr);
@@ -138,7 +137,13 @@ export const renderer = {
         }
     },
 
-    pagePosToCanvasPos(pageX, pageY, clamp=true) { 
+    pagePosToCanvasPos(pageX, pageY, clamp=true) {
+        /**
+         * Converts a point from page coordinates to canvas coordinates.
+         * If the point is outside the canvas:
+         * - if clamp is true, the coordinates are clamped to the canvas boundaries
+         * - if clamp is false, null is returned
+         */
         const rect = this.canvasContainer.getBoundingClientRect();
         let canvasX = (pageX - rect.left - window.scrollX) * this.dpr;
         let canvasY = (pageY - rect.top - window.scrollY) * this.dpr;
@@ -158,6 +163,9 @@ export const renderer = {
     },
 
     canvasPosToImagePos(canvasX, canvasY, canvasImage, allowOutside=false) {
+        /**
+         * 
+         */
         const imageX = (canvasX - canvasImage.x) / canvasImage.scale;
         const imageY = (canvasY - canvasImage.y) / canvasImage.scale;
         if (allowOutside) return [imageX, imageY];
@@ -212,6 +220,9 @@ export const renderer = {
     },
 
     zoomImage(direction, zoomFactor, pageX, pageY) {
+        /**
+         * 
+         */
         const annotation = editorState.getCurrentAnnotation();
         const canvasImage = annotation.canvasImage;
 
@@ -252,6 +263,9 @@ export const renderer = {
     },    
     
     draw() {
+        /**
+         * 
+         */
         const annotation = editorState.getCurrentAnnotation();
         if (!annotation) {
             // In case the ResizeObserver fires before the annotation is ready
@@ -307,6 +321,9 @@ export const renderer = {
     },
 
     showAnnotationNames(e) {
+        /**
+         * 
+         */
         const annotation = editorState.getCurrentAnnotation();
         const canvasImage = annotation.canvasImage;
         const [canvasX, canvasY] = this.pagePosToCanvasPos(e.pageX, e.pageY);

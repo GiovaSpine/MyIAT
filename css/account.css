@@ -120,6 +120,10 @@ main {
 /* ========================================================================= */
 /* Responsive design */
 
+/*
+Very narrow page:
+    - decrease the padding of the forms to make more room
+*/
 @media (max-width: 30rem) {
     #login-form,
     #register-form,

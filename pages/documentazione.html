@@ -122,8 +122,9 @@
                 <section id="editor-topbar" class="editor-part">
                     <h3>Top bar</h3>
                     <p>
-                        The topbar, located at the top of the editor, contains different commands to save,
-                        leave the editor, navigate through the images or reset the view.
+                        The top bar is located at the top of the editor and provides quick access
+                        to the main editor control commands.
+                    </p>
 
                     <figure class="editor-screenshot">
                         <img src="../images/guide/editor-topbar.png" alt="The top bar of the editor">
@@ -136,7 +137,7 @@
                             </div>
                             <div class="tool-text">
                                 <h4>Quit</h4>
-                                <p>Closes the editor and goes back to the works.</p>
+                                <p>Closes the editor and returns to the works page.</p>
                             </div>
                         </li>
                         <li class="tool-item">
@@ -156,7 +157,7 @@
                             <div class="tool-text">
                                 <h4>Navigation</h4>
                                 <p>
-                                    Moves to the previous or next image. You can also write
+                                    Moves to the previous or next image. You can also enter
                                     the number of an image to jump directly to it.
                                 </p>
                             </div>
@@ -167,7 +168,7 @@
                             </div>
                             <div class="tool-text">
                                 <h4>Reset View</h4>
-                                <p>Brings the image back to its original position and zoom.</p>
+                                <p>Reset the image back to its original position and zoom.</p>
                             </div>
                         </li>
                     </ul>
@@ -176,7 +177,7 @@
                 <section id="editor-left-toolbar" class="editor-part">
                     <h3>Left toolbar</h3>
                     <p>
-                        On the left side there action tools to interact with the image.
+                        On the left side there are action tools to interact with the image.
                     </p>
                     <p>
                         Once one action is selected, it will be highlighted until the action is finished,
@@ -218,9 +219,10 @@
                             <div class="tool-text">
                                 <h4>Add bounding box</h4>
                                 <p>
-                                    Click on the image to set the first vertex of the bounding box, 
+                                    
+                                    Click on the image to place the first corner of the bounding box, 
                                     and click again to set the second one, or press <kbd>Esc</kbd>
-                                    to undo the operation
+                                    to cancel the operation.
                                 </p>
                             </div>
                         </li>
@@ -231,8 +233,8 @@
                             <div class="tool-text">
                                 <h4>Edit bounding box</h4>
                                 <p>
-                                    Click near a vertex of an existing box to modify it.
-                                    You can undo the operation by pressing <kbd>Esc</kbd>.
+                                    Click near a corner of an existing bounding box to modify it.
+                                    You can cancel the operation by pressing <kbd>Esc</kbd>.
                                 </p>
                             </div>
                         </li>
@@ -270,27 +272,29 @@
                         <img src="../images/guide/editor-right-column.png" alt="The right column of the editor">
                     </figure>
 
-                    <section id="editor-messages" class="editor-subpart">
+                    <section id="editor-messages" class="editor-right-column-part">
                         <h4>Editor messages</h4>
                         <p>
-                            A message space, where the editor will inform you on how to complete an operation,
-                            the result of the operations or if some limit was reached.
+                            A message area where the editor provides instructions on how to complete
+                            an operation, reports its result, or notifies you when a limit has been reached.
                         </p>
                     </section>
 
-                    <section id="editor-class-select" class="editor-subpart">
+                    <section id="editor-class-select" class="editor-right-column-part">
                         <h4>Class selection</h4>
                         <p>
                             A selection element to choose the <strong>class</strong> of the next bounding boxes you draw.
+                            <br>
                             You can change the class of an existing bounding box from the annotation list.
                         </p>
                     </section>
 
-                    <section id="editor-annotation-list" class="editor-subpart">
+                    <section id="editor-annotation-list" class="editor-right-column-part">
                         <h4>Annotation list</h4>
                         <p>
-                            The list of bounding box items, each corresponding to one in the image,
-                            that shows:
+                            The list of bounding box items, each corresponding to a bounding box in the image.
+                            <br>
+                            It provides controls to manage the bounding boxes.
                         </p>
 
                         <figure class="editor-screenshot">
@@ -350,9 +354,9 @@
                 <h2>Export</h2>
                 <p>
                     Once you are happy with your annotations, go to the <a href="./works.php">Works</a>
-                    page, and press the <strong>Export</strong> button on the work item you're interested in exporting.
+                    page, and press the <strong>Export</strong> button on the work you're interested in exporting.
                     <br>
-                    On the export interface choose the labels format and press <strong>Export</strong> again:
+                    In the export interface choose the desired label format and press <strong>Export</strong> again:
                     a zip file with the labels will be downloaded.
                 </p>
 
@@ -362,7 +366,7 @@
                     <ul>
                         <li>
                             <code>labels/&lt;image name&gt;.txt</code>: one file per image,
-                            with a line per bounding box:
+                            with a line per bounding box, in the following format:
                             <pre><code>class_id x_center y_center width height</code></pre>
                             All values are normalized between 0 and 1 by the image dimensions.
                         </li>

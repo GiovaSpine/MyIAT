@@ -254,7 +254,7 @@ session_start();
                         <img src="../images/guide/editor-right-column.png" alt="The right column of the editor">
                     </figure>
 
-                    <section id="editor-messages" class="editor-subpart">
+                    <section id="editor-messages" class="editor-right-column-part">
                         <h4>Editor messages</h4>
                         <p>
                             A message space, where the editor will inform you on how to complete an operation,
@@ -262,7 +262,7 @@ session_start();
                         </p>
                     </section>
 
-                    <section id="editor-class-select" class="editor-subpart">
+                    <section id="editor-class-select" class="editor-right-column-part">
                         <h4>Class selection</h4>
                         <p>
                             A selection element to choose the <strong>class</strong> of the next bounding boxes you draw.
@@ -270,7 +270,7 @@ session_start();
                         </p>
                     </section>
 
-                    <section id="editor-annotation-list" class="editor-subpart">
+                    <section id="editor-annotation-list" class="editor-right-column-part">
                         <h4>Annotation list</h4>
                         <p>
                             The list of bounding box items, each corresponding to one in the image,

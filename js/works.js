@@ -1,6 +1,7 @@
 "use strict";
 
-import * as config from "./config.js";
+import { MIN_CLASS_ID, MAX_CLASS_ID, CLASS_COLORS, MAX_CLASSES, CLASS_NAME_PATTERN, MAX_IMAGES,
+         MAX_IMAGE_SIZE, VALID_EXTENSIONS, VALID_MIME_TYPES, WORK_NAME_PATTERN } from "./config.js";
 import { createWork, deleteWork, getWorkIds, getWork, loadImage } from "./api.js"
 
 
@@ -8,7 +9,7 @@ import { createWork, deleteWork, getWorkIds, getWork, loadImage } from "./api.js
 // WORK CREATION FORM
 
 function getFirstFreeClassId() {
-    /*
+    /**
      * Returns the smallest valid class id not already used in the form.
      */
     const usedIds = new Set();
@@ -18,26 +19,24 @@ function getFirstFreeClassId() {
             usedIds.add(Number(inputId.value));
         }
     }
-    for (let id = config.MIN_CLASS_ID; id <= config.MAX_CLASS_ID; id++) {
-        if (!usedIds.has(id))
-            return id;
+    for (let id = MIN_CLASS_ID; id <= MAX_CLASS_ID; id++) {
+        if (!usedIds.has(id)) return id;
     }
     return "";
 }
 
 
 function getRandomHexColor(classesContainer) {
-    /*
+    /**
      * Returns a random unused color in the hex format.
      */
-
     const colorInputs = classesContainer.querySelectorAll(".class-color-input");
 
     // Convert both to upper case for confrontation
     const usedColors = new Set(
         [...colorInputs].map(input => input.value.toUpperCase())
     );
-    const availableColors = config.CLASS_COLORS.filter(
+    const availableColors = CLASS_COLORS.filter(
         color => !usedColors.has(color.toUpperCase())
     );
 
@@ -52,7 +51,7 @@ function getRandomHexColor(classesContainer) {
 
 
 function updateClassInputNames() {
-    /*
+    /**
      * Updates the names of the class array in case of class deletion,
      * to respect the order: classes[0], classes[1], classes[2], ...
      */
@@ -68,15 +67,15 @@ function updateClassInputNames() {
 
 
 function addNewClass() {
-    /*
+    /**
      * Adds a new class input (id, name, color, delete button) to the form.
      */
     const classesContainer = document.querySelector("#classes-container");
     const message = document.querySelector("#work-form-message");
     let n = classesContainer.children.length;
 
-    if (n >= config.MAX_CLASSES) {
-        message.textContent = `Warning: max amount of classes (${config.MAX_CLASSES}) was reached`;
+    if (n >= MAX_CLASSES) {
+        message.textContent = `Warning: max amount of classes (${MAX_CLASSES}) was reached`;
         return;
     }
 
@@ -87,8 +86,8 @@ function addNewClass() {
     classId.classList.add("class-id-input");
     classId.type = "number";
     classId.name = `classes[${n}][id]`;
-    classId.min = config.MIN_CLASS_ID;
-    classId.max = config.MAX_CLASS_ID;
+    classId.min = MIN_CLASS_ID;
+    classId.max = MAX_CLASS_ID;
     classId.placeholder = "Id";
     classId.required = true;
     classId.value = getFirstFreeClassId();
@@ -98,7 +97,7 @@ function addNewClass() {
     className.classList.add("class-name-input");
     className.type = "text";
     className.name = `classes[${n}][name]`;
-    className.pattern = config.CLASS_NAME_PATTERN.source;
+    className.pattern = CLASS_NAME_PATTERN.source;
     className.placeholder = "Class Name";
     className.required = true;
 
@@ -124,9 +123,8 @@ function addNewClass() {
     classInput.appendChild(classId);
     classInput.appendChild(className);
     classInput.appendChild(classColor);
-    if (n !== 0) { 
-        // At least a class is required, and serves as an indication to the user
-        // (can't be deleted)
+    if (n !== 0) {
+        // Prevent the user to delete the only class, because at least one is required
         classInput.appendChild(classDelete);
     }
 
@@ -135,7 +133,7 @@ function addNewClass() {
 
 
 function validateClasses(classesContainer) {
-    /*
+    /**
      * Checks if every class input has a different id and name.
      * Returns the error message if the classes are not valid, null otherwise.
      */
@@ -162,36 +160,35 @@ function validateClasses(classesContainer) {
 
 
 function validateImageFiles(files) {
-    /*
+    /**
      * Checks the number, extension, mime type and size of the selected image files.
-     * Returns the error message if the files are not valid, null otherwise.
+     * Returns an error message if the files are not valid or null otherwise.
      */
     if (files.length === 0) {
         return "At least one image is required.";
     }
-    if (files.length > config.MAX_IMAGES) {
-        return `You can upload at most ${config.MAX_IMAGES} images.`;
+    if (files.length > MAX_IMAGES) {
+        return `You can upload at most ${MAX_IMAGES} images.`;
     }
-
-    // Convert from bytes to MB
-    const maxImageSizeMB = config.MAX_IMAGE_SIZE / (1024 * 1024);
 
     for (const file of files) {
         const extension = file.name.includes(".")
             ? file.name.split(".").pop().toLowerCase()
             : "";
 
-        if (!config.VALID_EXTENSIONS.includes(extension)) {
+        if (!VALID_EXTENSIONS.includes(extension)) {
             return `Invalid image extension for '${file.name}'. ` +
-                `Valid extensions: ${config.VALID_EXTENSIONS.join(", ")}.`;
+                `Valid extensions: ${VALID_EXTENSIONS.join(", ")}.`;
         }
 
-        if (!config.VALID_MIME_TYPES.includes(file.type)) {
+        if (!VALID_MIME_TYPES.includes(file.type)) {
             return `Invalid image MIME type for '${file.name}'. ` +
-                `Valid MIME types: ${config.VALID_MIME_TYPES.join(", ")}.`;
+                `Valid MIME types: ${VALID_MIME_TYPES.join(", ")}.`;
         }
 
-        if (file.size > config.MAX_IMAGE_SIZE) {
+        // Convert from bytes to MB
+        const maxImageSizeMB = MAX_IMAGE_SIZE / (1024 * 1024);
+        if (file.size > MAX_IMAGE_SIZE) {
             return `Image '${file.name}' is too large (max ${maxImageSizeMB} MB).`;
         }
     }
@@ -201,7 +198,7 @@ function validateImageFiles(files) {
 
 
 function onImageFilesChange(e) {
-    /*
+    /**
      * Validates the image files and shows an error message if they are not valid.
      */
     const message = document.getElementById("work-form-message");
@@ -312,7 +309,7 @@ async function handleDeleteWork(workItem, workId) {
 
 
 function createInfoField(label, value=null) {
-    /*
+    /**
      * Creates a highlighted label followed by the value.
      */
     const field = document.createElement("div");
@@ -334,10 +331,9 @@ function createInfoField(label, value=null) {
 
 
 async function createWorkItem(work) {
-    /*
-     * Creates and returns a singole work item based of the work input.
+    /**
+     * Creates and returns a single work item based of the work input.
      */
-
     const workItem = document.createElement("li");
     workItem.classList.add("work-item");
 
@@ -458,9 +454,8 @@ async function createWorkList(workIds) {
 
 document.addEventListener("DOMContentLoaded", async () => {
 
-    // Add the regexp pattern specified in the config file
     const workName = document.getElementById("work-name");
-    workName.pattern = config.WORK_NAME_PATTERN.source;
+    workName.pattern = WORK_NAME_PATTERN.source;
     
     // Create the first class-input of the form, as an indication for the user
     addNewClass();
@@ -469,7 +464,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     addClassButton.addEventListener("click", addNewClass);
 
     const workImages = document.getElementById("work-images");
-    workImages.accept = config.VALID_MIME_TYPES.join(",");
+    workImages.accept = VALID_MIME_TYPES.join(",");
     workImages.addEventListener("change", onImageFilesChange);
 
     const workCreationForm = document.getElementById("work-creation-form");

@@ -321,11 +321,27 @@ main {
     background-color: rgb(210, 210, 210);
 }
 
+/* ========================================================================= */
+/*
+LOGIN REQUIREMENT
+in case the user is not logged in
+*/
+
+#login-requirement {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
 
 /* ========================================================================= */
 /* Responsive design */
 
-/* Vertical page: form and user-work-section one under the other */
+/*
+Vertical page:
+    - form and user-work-section one under the other
+    - decrease height of the work list
+*/
 @media (max-width: 75rem) {
     #works-content {
         grid-template-columns: minmax(0, 1fr);
@@ -334,7 +350,12 @@ main {
         height: 35rem;
     }
 }
-/* Very narrow page: the image of the work item goes under the info */
+
+/*
+Very narrow page:
+    - the image of each work item goes under the info
+    - the class id and color input become thinner
+*/
 @media (max-width: 40rem) {
     .work-item {
         grid-template-columns: minmax(0, 1fr);
@@ -345,12 +366,4 @@ main {
     }
 }
 
-/* ========================================================================= */
-/* LOGIN REQUIREMENT */
 
-#login-requirement {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-}

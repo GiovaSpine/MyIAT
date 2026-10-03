@@ -1,5 +1,9 @@
 "use strict";
 
+/**
+ * Highlights the link in the header corresponding to the current page.
+ */
+
 const currentPage = window.location.pathname;
 
 const navLinks = document.querySelectorAll("#main-header > nav > a");

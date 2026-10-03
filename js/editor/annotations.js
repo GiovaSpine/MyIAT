@@ -156,11 +156,19 @@ class CanvasImage {
 
     resetTransform(canvasWidth, canvasHeight) {
         if (this.state != LoadState.LOADED) return;
-        this.scale = Math.min(
-            1.0,
-            canvasWidth / this.image.width,
-            canvasHeight / this.image.height
-        );
+        if (this.image.width > canvasWidth || this.image.height > canvasHeight) {
+            this.scale = Math.min(
+                1.0,
+                canvasWidth / this.image.width,
+                canvasHeight / this.image.height
+            );
+        } else {
+            this.scale = Math.min(
+                canvasWidth / this.image.width,
+                canvasHeight / this.image.height
+            );
+        }
+        
         this.x = (canvasWidth - this.image.width * this.scale) / 2;
         this.y = (canvasHeight - this.image.height * this.scale) / 2;
     }

@@ -1,24 +1,22 @@
-/* Pages with a repeated pattern in the background and the content on a white sheet above it */
-
 :root {
     /*
      * Color layer drawn over the pattern, to change its tone without editing the image
      * The higher the opacity, the stronger the effect.
      */
-    --pattern-overlay: rgba(255, 255, 255, 0.9);
+    --pattern-overlay: rgba(255, 255, 255, 0.96);
 }
 
 body {
     background-color: rgb(245, 245, 245);  /* fallback */
     background-image:
         linear-gradient(var(--pattern-overlay), var(--pattern-overlay)),
-        url("../images/pattern1.png");
+        url("../images/pattern2.png");
     background-repeat: repeat;
     background-size: auto, 8rem;
     background-attachment: fixed;
 }
 
-/* White sheet above the pattern, to keep the content readable */
+/* White sheet above the pattern to keep the content readable */
 .pattern-sheet {
     background-color: white;
     box-shadow: 0 0 1rem rgba(0, 0, 0, 0.15);

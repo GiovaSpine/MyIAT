@@ -115,7 +115,10 @@ main {
 /* ========================================================================= */
 /* Responsive design */
 
-/* Very narrow page: the image of the work item goes under the info */
+/*
+Very narrow page:
+    - the padding of the buttons are decreaded and are able to wrap
+*/
 @media (max-width: 30rem) {
     #export-submit-buttons * {
         padding: 0.2rem 1rem;

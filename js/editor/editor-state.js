@@ -32,17 +32,24 @@ export let editorState = {
     half: 0,
     annotationWindow: [],
 
-    // ...
+    // Bound event handler references.
+    // Stored so the same function reference can be used with
+    // addEventListener() and removeEventListener().
     boundAutoSessionSave: null,
 
     // Callback called when the annotation and its image have finished loading.
     onLoadComplete: null,
     
-    // ...
+    // Map in the form (workId => annotation), that rapresents the annotations that are loading,
+    // used to avoid sending more request for a same resource that is already being served.
     annotationsLoading: new Map(),
 
-    // ...
+    // Amount ot annotations that are in the session storage,
+    // used to prevent from having to many annotations in the session
     sessionAnnotationCount: 0,
+
+    // Callback called when sessionSave fails because sessionStorage
+    // has reached its storage limit.
     onSessionOverflow: null,
 
     init() {
@@ -50,9 +57,7 @@ export let editorState = {
         this.half = Math.floor(this.windowSize / 2);
 
         this.boundAutoSessionSave = () => {
-            /*
-            Saves the editorState and annotations from the annotationWindow in the session 
-            */
+            // Saves the editorState and annotations from the annotationWindow in the session 
             sessionStorage.setItem("editorState", JSON.stringify(this));
             for (const annotation of this.annotationWindow) {
                 if (annotation.state === LoadState.LOADED) {
@@ -100,24 +105,32 @@ export let editorState = {
     },
 
     mod(n, m) {
-        // Modulo operation that handles correctly negative numbers.
-        // for instance:
-        //     -1 % 8 = -1
-        //     mod(-1, 8) = 7
+        /**
+         * Modulo operation that handles correctly negative numbers.
+         * For instance:
+         *      -1 % 8 = -1
+         *      mod(-1, 8) = 7 
+         */
         return ((n % m) + m) % m;
     },
 
-    getWindowIndices(imageIndex) {      
+    getWindowIndices(imageIndex) {
+        /**
+         * 
+         */    
         const indices = [];
-
         for (let offset = -this.half; offset <= this.half; offset++) {
             indices.push(this.mod(imageIndex + offset, this.work.number_of_images));
         } 
-
         return indices;
     },
 
     async jumpToImage(imageIndex) {
+        /**
+         * Moves the annotation window to the new imageIndex position.
+         * 
+         */
+
         // The index can be outside from [0, number_of_images]
         imageIndex = this.mod(imageIndex, this.work.number_of_images);
 
@@ -195,6 +208,9 @@ export let editorState = {
     },
 
     async sessionSave(annotation) {
+        /**
+         * 
+         */
         const key = annotation.storageKey();
         const isNew = sessionStorage.getItem(key) === null;
 
@@ -258,7 +274,10 @@ export let editorState = {
     },
 
     sortAnnotations(annotations) {
-        // Sort annotations based on how close they are to the current annotation
+        /**
+         * Sort annotations based on how close they are to the current annotation.
+         * The further awaw, the ...
+         */
         const sorted = [...annotations].sort((a, b) => {
             const distA = Math.abs(a.imageIndex - this.currentImageIndex);
             const distB = Math.abs(b.imageIndex - this.currentImageIndex);
@@ -268,6 +287,9 @@ export let editorState = {
     },
 
     async handleSessionOverflow() {
+        /**
+         * 
+         */
         const numberToRemove = Math.round(this.sessionAnnotationCount / 2);
 
         const [sessionSaved, sessionUnsaved] = this.getSessionAnnotations();
@@ -310,6 +332,9 @@ export let editorState = {
     },
 
     async onSaveClick() {
+        /**
+         * 
+         */
         const [sessionSaved, sessionUnsaved] = this.getSessionAnnotations();
         try {
             for (const annotation of this.annotationWindow) {
@@ -344,5 +369,4 @@ export let editorState = {
         }
     },
 
-    
 }
