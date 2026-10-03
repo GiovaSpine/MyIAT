@@ -94,10 +94,7 @@ try {
     } else {
         my_error_log("Unexpected error in get-work.php: " . $e->getMessage());
     }
-    errorResponse(
-        500,
-        "An error occurred while loading the work: " . $workId . " Try again later..."
-    );
+    errorResponse(500, "An error occurred while loading the work. Try again later...");
 }
 
 ?>

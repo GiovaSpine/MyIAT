@@ -41,7 +41,7 @@ try {
 
     if (!$image) {
         // Image does not exist or does not belong to the user.
-        errorResponse(404);
+        errorResponse(404, "Image not found");
     }
 
     // Leggiamo il file vero
@@ -50,7 +50,7 @@ try {
         my_error_log(
             "Image file missing or unreadable: " . $absolutePath . " (image id: $imageId)"
         );
-        errorResponse(404);
+        errorResponse(404, "Image not found");
     }
 
     $mimeType = mime_content_type($absolutePath);

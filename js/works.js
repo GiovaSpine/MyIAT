@@ -459,7 +459,6 @@ async function createWorkList(workIds) {
 
     // Some works might fail to load
     let failed = 0;
-    let errorMessage;
 
     for (const workId of workIds) {
         try {
@@ -469,12 +468,11 @@ async function createWorkList(workIds) {
             workList.appendChild(workItem);
         } catch (error) {
             failed++;
-            errorMessage = error.message;
         }
     }
     if (failed > 0) {
         if (failed === 1) {
-            throw new Error(`Unable to load a work: ${errorMessage}. Try again later.`);
+            throw new Error(`Unable to load a work. Try again later.`);
         } else {
             throw new Error(`Unable to load ${failed}/${workIds.length} works. Try again later.`);
         }
