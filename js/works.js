@@ -1,7 +1,8 @@
 "use strict";
 
 import { MIN_CLASS_ID, MAX_CLASS_ID, CLASS_COLORS, MAX_CLASSES, CLASS_NAME_PATTERN, MAX_IMAGES,
-         MAX_IMAGE_SIZE, VALID_EXTENSIONS, VALID_MIME_TYPES, WORK_NAME_PATTERN } from "./config.js";
+         MAX_IMAGE_SIZE, VALID_EXTENSIONS, VALID_MIME_TYPES, WORK_NAME_PATTERN, FILENAME_PATTERN,
+         INVALID_FILENAME_MESSAGE, INVALID_CLASS_NAME_MESSAGE, INVALID_WORK_NAME_MESSAGE} from "./config.js";
 import { createWork, deleteWork, getWorkIds, getWork, loadImage } from "./api.js"
 
 
@@ -92,6 +93,12 @@ function addNewClass() {
     classId.required = true;
     classId.value = getFirstFreeClassId();
     classId.title = "Class ID";
+    classId.addEventListener("change", () => {
+        const classIdValue = Number(classId.value);
+        if (classIdValue < MIN_CLASS_ID) classId.value = MIN_CLASS_ID;
+        else if (classIdValue > MAX_CLASS_ID) classId.value = MAX_CLASS_ID;
+        message.textContent = validateClassIds(classesContainer);
+    });
 
     const className = document.createElement("input");
     className.classList.add("class-name-input");
@@ -100,6 +107,14 @@ function addNewClass() {
     className.pattern = CLASS_NAME_PATTERN.source;
     className.placeholder = "Class Name";
     className.required = true;
+    className.addEventListener("change", () => {
+        if (!className.validity.valid) {
+            message.textContent = INVALID_CLASS_NAME_MESSAGE;
+        } else {
+            message.textContent = validateClassNames(classesContainer);
+        }
+    });
+
 
     const classColor = document.createElement("input");
     classColor.classList.add("class-color-input");
@@ -131,30 +146,46 @@ function addNewClass() {
     classesContainer.appendChild(classInput);
 }
 
+function validateClassIds(classesContainer) {
+    /**
+     * 
+     */
+    const usedIds = new Set();
+    for (const classInput of classesContainer.children) {
+        let classId = classInput.querySelector(".class-id-input").value;
+        if (classId === "") continue;
+        if (usedIds.has(classId)) {
+            return `Class ID: ${classId} has been used more than once.`;
+        }
+        usedIds.add(classId);
+    }
+    return null;
+}
+function validateClassNames(classesContainer) {
+    /**
+     * 
+     */
+    const usedNames = new Set();
+    for (const classInput of classesContainer.children) {
+        const className = classInput.querySelector(".class-name-input").value;
+        if (className === "") continue;
+        if (usedNames.has(className)) {
+            return `Class name: '${className}' has been used more than once.`;
+        }
+        usedNames.add(className);
+    }
+    return null;
+}
 
 function validateClasses(classesContainer) {
     /**
      * Checks if every class input has a different id and name.
      * Returns the error message if the classes are not valid, null otherwise.
      */
-    const usedIds = new Set();
-    const usedNames = new Set();
-
-    for (const classInput of classesContainer.children) {
-        const classId = Number(classInput.querySelector(".class-id-input").value);
-        const className = classInput.querySelector(".class-name-input").value;
-
-        if (usedIds.has(classId)) {
-            return `Class ID: ${classId} has been used more than once.`;
-        }
-        if (usedNames.has(className)) {
-            return `Class name: ${className} has been used more than once.`;
-        }
-
-        usedIds.add(classId);
-        usedNames.add(className);
-    }
-
+    const error1 = validateClassIds(classesContainer);
+    if (error1 !== null) return error1;
+    const error2 = validateClassNames(classesContainer);
+    if (error2 !== null) return error2;
     return null;
 }
 
@@ -172,10 +203,13 @@ function validateImageFiles(files) {
     }
 
     for (const file of files) {
+        if (!FILENAME_PATTERN.test(file.name)) {
+            return `${INVALID_FILENAME_MESSAGE} '${file.name}' provided. `;
+        }
+
         const extension = file.name.includes(".")
             ? file.name.split(".").pop().toLowerCase()
             : "";
-
         if (!VALID_EXTENSIONS.includes(extension)) {
             return `Invalid image extension for '${file.name}'. ` +
                 `Valid extensions: ${VALID_EXTENSIONS.join(", ")}.`;
@@ -453,9 +487,6 @@ async function createWorkList(workIds) {
 // ============================================================================
 
 document.addEventListener("DOMContentLoaded", async () => {
-
-    const workName = document.getElementById("work-name");
-    workName.pattern = WORK_NAME_PATTERN.source;
     
     // Create the first class-input of the form, as an indication for the user
     addNewClass();
@@ -470,12 +501,24 @@ document.addEventListener("DOMContentLoaded", async () => {
     const workCreationForm = document.getElementById("work-creation-form");
     workCreationForm.addEventListener("submit", workCreationSubmit);
 
+    const formMessage = document.getElementById("work-form-message");
+
+    const workName = document.getElementById("work-name");
+    workName.pattern = WORK_NAME_PATTERN.source;
+    workName.addEventListener("change", () => {
+        if (!workName.validity.valid) {
+            formMessage.textContent = INVALID_WORK_NAME_MESSAGE;
+        } else {
+            formMessage.textContent = "";
+        }
+    });
+
     try {
         const workIds = await getWorkIds();
         await createWorkList(workIds);
     } catch (error) {
         console.error(error);
-        const message = document.getElementById("work-list-message");
-        message.textContent = error.message || "An error occurred. Try later.";
+        const listMessage = document.getElementById("work-list-message");
+        listMessage.textContent = error.message || "An error occurred. Try later.";
     }
 });

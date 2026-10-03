@@ -63,27 +63,22 @@ define("VALID_MIME_TYPES", [
 // ================================================================================================
 // REGULAR EXPRESSION FOR VALIDATION WITH ERROR MESSAGES
 
-define("USERNAME_MIN_LENGTH", 3);
-define("USERNAME_MAX_LENGTH", 20);
 define("USERNAME_PATTERN", '/^[\w\-]{3,20}$/');
 define(
     "INVALID_USERNAME_MESSAGE",
-    "Username must be " . USERNAME_MIN_LENGTH . "-" . USERNAME_MAX_LENGTH .
-        " characters long, and contain only letters, numbers, underscores and dashes."
+    "Username must be 3-20 characters long, and contain only letters, numbers, underscores and dashes."
 );
 
-define("PASSWORD_MIN_LENGTH", 5);
-define("PASSWORD_MAX_LENGTH", 64);
 define('PASSWORD_PATTERN', '/^.{5,64}$/');
 define(
     "INVALID_PASSWORD_MESSAGE",
-    "Password must be " . PASSWORD_MIN_LENGTH . "-" . PASSWORD_MAX_LENGTH . " characters long."
+    "Password must be 5-64 characters long."
 );
 
 define('CLASS_NAME_PATTERN', '/^[\w\-]{1,15}$/');
-define('WORK_NAME_PATTERN', '/^[\w\-]{1,30}$/');
+define('WORK_NAME_PATTERN', '/^[\w\-]{4,30}$/');
 
-define("FILENAME_PATTERN", '/^[\w.\- ]{1,60}$/');
+define("FILENAME_PATTERN", '/^[\w.\- ]{4,60}$/');
 
 define("HEX_COLOR_PATTERN", '/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/');
 

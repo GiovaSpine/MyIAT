@@ -1,7 +1,7 @@
 <header id="main-header">
     <nav>
         <a href="./home.php">
-            <img id="logo" src="../images/logo2.png" alt="logo">
+            <img id="logo" src="../images/logo2.png" alt="MyIAT logo">
         </a>
         <a href="./home.php">Home</a>
         <a href="./documentazione.html">Guide</a>

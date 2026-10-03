@@ -87,7 +87,7 @@ if (!isset($_SESSION["currently_working_on"])) {
 
                     <nav id="navigation-topbar">
                         <button id="prev-image" type="button">
-                            <img src="../images/icons/left-arrow.svg" alt="&larr;">
+                            <img src="../images/icons/left-arrow.svg" alt="Previous image">
                         </button>
 
                         <input id="image-index" type="number">
@@ -95,7 +95,7 @@ if (!isset($_SESSION["currently_working_on"])) {
                         <span id="image-count">/ </span>
 
                         <button id="next-image" type="button">
-                            <img src="../images/icons/right-arrow.svg" alt="&rarr;">
+                            <img src="../images/icons/right-arrow.svg" alt="Next image;">
                         </button>
 
                         <span id="image-name">
@@ -103,7 +103,7 @@ if (!isset($_SESSION["currently_working_on"])) {
                     
 
                     <button type="button" id="reset-view">
-                        <img src="../images/icons/reset-view.svg" alt="Save">
+                        <img src="../images/icons/reset-view.svg" alt="Reset view">
                         <span>Reset View</span>
                     </button>
                 </div>
