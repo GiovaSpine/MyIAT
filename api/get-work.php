@@ -17,7 +17,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "GET") {
     errorResponse(405);
 }
 
-$workId = $_GET["id"] ?? null;
+$workId = $_GET["work_id"] ?? null;
 if (!isValidIdFormat($workId)) {
     errorResponse(400);
 }

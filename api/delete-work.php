@@ -13,7 +13,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     errorResponse(405);
 }
 
-$workId = $_POST["id"] ?? null;
+$workId = $_POST["work_id"] ?? null;
 if (!isValidIdFormat($workId)) {
     errorResponse(400);
 }

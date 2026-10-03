@@ -13,7 +13,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "GET") {
     errorResponse(405);
 }
 
-$imageId = $_GET["id"] ?? null;
+$imageId = $_GET["image_id"] ?? null;
 if (!isValidIdFormat($imageId)) {
     errorResponse(400);
 }

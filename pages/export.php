@@ -41,7 +41,7 @@ try {
     $workName = htmlspecialchars($work["name"]);
 
 } catch (PDOException $e) {
-    my_error_log("DB error in export-work.php: " . $e->getMessage());
+    my_error_log("DB error in export.php: " . $e->getMessage());
     http_response_code(500);
     exit("An error occurred. Try again later...");
 }

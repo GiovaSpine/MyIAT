@@ -18,7 +18,7 @@ export async function createWork(formData) {
 
 export async function deleteWork(workId) {
     const formData = new FormData();
-    formData.append("id", workId);
+    formData.append("work_id", workId);
 
     const response = await fetch("../api/delete-work.php", {
         method: "POST",
@@ -33,7 +33,7 @@ export async function deleteWork(workId) {
 
 
 export async function exportWork(workId, format) {
-    const response = await fetch(`../api/export-work.php?id=${workId}&format=${format}`);
+    const response = await fetch(`../api/export-work.php?work_id=${workId}&format=${format}`);
 
     if (!response.ok) {
         const data = await response.json();
@@ -57,7 +57,7 @@ export async function getWorkIds() {
 
 
 export async function getWork(workId) {
-    const response = await fetch(`../api/get-work.php?id=${workId}`);
+    const response = await fetch(`../api/get-work.php?work_id=${workId}`);
     const data = await response.json();
 
     if (!response.ok) {
@@ -69,7 +69,7 @@ export async function getWork(workId) {
 
 
 export async function getImagesMetadata(workId) {
-    const response = await fetch(`../api/get-images-metadata.php?id=${workId}`);
+    const response = await fetch(`../api/get-images-metadata.php?work_id=${workId}`);
     const data = await response.json();
 
     if (!response.ok) {
@@ -81,7 +81,7 @@ export async function getImagesMetadata(workId) {
 
 
 export async function getImage(imageId) {
-    const response = await fetch(`../api/get-image.php?id=${imageId}`);
+    const response = await fetch(`../api/get-image.php?image_id=${imageId}`);
 
     if (!response.ok) {
         throw new Error("Unable to load the image. Try again later.");
@@ -111,7 +111,7 @@ export async function loadImage(image, imageId) {
 
 
 export async function getAnnotation(imageId) {
-    const response = await fetch(`../api/get-annotation.php?id=${imageId}`);
+    const response = await fetch(`../api/get-annotation.php?image_id=${imageId}`);
 
     if (!response.ok) {
         throw new Error("Unable to load the annotation. Try again later.");
