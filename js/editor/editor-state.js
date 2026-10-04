@@ -44,13 +44,17 @@ export let editorState = {
     // used to avoid sending more request for a same resource that is already being served.
     annotationsLoading: new Map(),
 
-    // Amount ot annotations that are in the session storage,
-    // used to prevent from having to many annotations in the session
-    sessionAnnotationCount: 0,
+    // Callback called when the editor navigation must be blocked or unblocked,
+    // with an optional message for the user
+    onEditorNavigationBlockedChange: null,
 
-    // Callback called when sessionSave fails because sessionStorage
-    // has reached its storage limit.
-    onSessionOverflow: null,
+    // Flag indicating that a manual save is required.
+    // True when the autosave failed and the editor stays blocked until a manual save succeeds
+    manualSaveRequired: false,
+
+    // True while the annotations are being saved on the server (manual save or autosave),
+    // used to avoid two saves at the same time
+    saving: false,
 
     init() {
         if (this.windowSize % 2 === 0) this.windowSize += 1;
@@ -83,7 +87,7 @@ export let editorState = {
             currentImageIndex: this.currentImageIndex,
             imagesMetadata: this.imagesMetadata,
             windowSize: this.windowSize,
-            half: this.half
+            half: this.half,
         }
     },
 
@@ -161,7 +165,7 @@ export let editorState = {
                 !newWindowsIndicesSet.has(annotation.imageIndex) &&
                 annotation.state === LoadState.LOADED
             ) {
-                this.sessionSave(annotation);
+                await this.sessionSave(annotation);
             }
         }
 
@@ -174,7 +178,6 @@ export let editorState = {
                 newAnnotationWindow.push(oldAnnotationsByImageId.get(id));
                 continue;
             }
-            //console.log("len:", this.annotationsLoading.size);
             // A new annotation from the session, server or from scratch has to be created
             if (this.annotationsLoading.has(id)) {
                 const annotation = this.annotationsLoading.get(id);
@@ -217,32 +220,36 @@ export let editorState = {
 
     async sessionSave(annotation) {
         /**
-         * Saves the annotation in the session storage, updating sessionAnnotationCount if it
-         * was not already stored.
+         * Saves the annotation in the session storage.
          * Since the size of the session storage is limited and differs between browsers
-         * (usually around 5 MB), if it is full handleSessionOverflow is called to free some
+         * (around 5 MB), if it is full handleSessionOverflow is called to free some
          * space, and then the save is tried again.
          */
         const key = annotation.storageKey();
-        const isNew = sessionStorage.getItem(key) === null;
 
         try {
             sessionStorage.setItem(key, JSON.stringify(annotation.toSessionJSON()));
+
         } catch (e) {
             if (e.name === 'QuotaExceededError') {
                 // No space left in the session
                 await this.handleSessionOverflow();
-                sessionStorage.setItem(key, JSON.stringify(annotation.toSessionJSON()));
+                
+                // The autosave might fail, and so the session is still full
+                try {
+                    sessionStorage.setItem(key, JSON.stringify(annotation.toSessionJSON()));
+                } catch {
+                    // we will lose this annotation, but if we are here
+                    // there are a lot of unsaved annotations, so it's negligible losing one
+                }
             }
         }
-        if (isNew) this.sessionAnnotationCount += 1;
+        
     },
 
     sessionRemove(annotation) {
         const key = annotation.storageKey();
-        const exists = sessionStorage.getItem(key) !== null;
         sessionStorage.removeItem(key);
-        if (exists) this.sessionAnnotationCount -= 1;
     },
 
     getSessionAnnotations() {
@@ -299,17 +306,16 @@ export let editorState = {
 
     async handleSessionOverflow() {
         /**
-         * Frees space in the session storage when it is full, removing about half of the
-         * stored annotations, starting from the furthest from the current one:
-         *  - if there are enough saved annotations, they are removed silently
-         *  - otherwise an autosave is needed: all the unsaved annotations (in the window and
-         *    in the session storage) are saved on the server, then the furthest ones are
-         *    removed from the session storage and the others are kept as saved
-         * The user is notified of the autosave through onSessionOverflow.
+         * Frees space in the session storage when it is full, removing half of the stored annotations.
+         *  - if there are enough saved annotations, they are removed silently (without autosaving)
+         *  - otherwise an autosave is needed: the navigation of the user is blocked to prevent new
+         *    annotations to be saved in an already full session, and a message is shown to the user.
+         *    All the unsaved annotations are saved on the server, then the furthest ones are removed
+         *    from the session storage, while the others are kept as saved.
+         *    If a manual save is in progress, the navigation is blocked until it finishes
          */
-        const numberToRemove = Math.round(this.sessionAnnotationCount / 2);
-
         const [sessionSaved, sessionUnsaved] = this.getSessionAnnotations();
+        const numberToRemove = Math.ceil((sessionSaved.length + sessionUnsaved.length) / 2);
 
         if (sessionSaved.length >= numberToRemove) {
             // We can remove the annotations silently
@@ -319,10 +325,23 @@ export let editorState = {
             }
         } else {
             // We need an autosave
+            if (this.saving) {
+                // A manual save is in progress: it will save everything and unblock the navigation
+                this.onEditorNavigationBlockedChange(true,
+                    "Warning: annotation storage is full.\nWait for the save in progress to finish.");
+                this.manualSaveRequired = true;
+                return;
+            }
+            
             const sortedAnnotations = this.sortAnnotations(sessionUnsaved);
             let removed = 0;
 
-            this.onSessionOverflow?.("Autosaving...");
+            this.onEditorNavigationBlockedChange(true,
+                "Warning: annotation storage is full.\nAttempting to autosave your work...\n" +
+                "Do not leave this page or your annotations may be lost."
+            );
+
+            this.saving = true;
             try {
                 for (const annotation of this.annotationWindow) {
                     if (!annotation.hasUnsavedChanges) continue;
@@ -339,24 +358,35 @@ export let editorState = {
                         this.sessionSave(annotation);
                     }
                 }
-                this.onSessionOverflow?.("Autosaved");
+                this.onEditorNavigationBlockedChange(false, "Autosaved");
+
             } catch (error) {
                 console.error(error);
-                this.onSessionOverflow?.("Autosave failed");
+                this.onEditorNavigationBlockedChange(true,
+                    "Autosave failed.\nPlease check your internet connection " +
+                    "and try to save your work manually.\n" + 
+                    "Do not leave this page or your annotations may be lost.");
+                this.manualSaveRequired = true;
                 return;
+            } finally {
+                this.saving = false;
             }
         }
     },
 
     async onSaveClick() {
         /**
-         * Saves on the server all the unsaved annotations, both in the window and in the
-         * session storage, and updates the last image worked on.
+         * Saves on the server all the unsaved annotations and updates the last image worked on.
          * If the session storage contains at least SESSION_FLUSH_THRESHOLD annotations,
-         * the furthest ones are removed, down to SESSION_TARGET_SIZE.
+         * the furthest ones are removed down to SESSION_TARGET_SIZE.
+         * If this.manualSaveRequired = true, it means that this is the manual save that should
+         * unblock the user navigation in case of success.
          * Returns the message to show to the user ("Saved" or "Save failed").
          */
         const [sessionSaved, sessionUnsaved] = this.getSessionAnnotations();
+        const sessionAnnotationCount = sessionSaved.length + sessionUnsaved.length;
+
+        this.saving = true;
         try {
             for (const annotation of this.annotationWindow) {
                 if (!annotation.hasUnsavedChanges) continue;
@@ -374,19 +404,27 @@ export let editorState = {
                 this.getCurrentAnnotation().imageId
             );
 
-            if (this.sessionAnnotationCount >= SESSION_FLUSH_THRESHOLD) {
+            if (sessionAnnotationCount >= SESSION_FLUSH_THRESHOLD) {
                 // Remove some old annotations to make room for others
-                const numberToRemove = this.sessionAnnotationCount - SESSION_TARGET_SIZE;
+                const numberToRemove = sessionAnnotationCount - SESSION_TARGET_SIZE;
                 const sortedAnnotations = this.sortAnnotations([...sessionSaved, ...sessionUnsaved]);
                 for (const annotation of sortedAnnotations.slice(0, numberToRemove)) {
                     this.sessionRemove(annotation);
                 }
             }
 
+            if (this.manualSaveRequired) {
+                // The manual save had success: we can unblock the editor
+                this.manualSaveRequired = false;
+                this.onEditorNavigationBlockedChange(false);
+            }
+
             return "Saved";
         } catch (error) {
             console.error(error);
             return "Save failed";
+        } finally {
+            this.saving = false;
         }
     },
 

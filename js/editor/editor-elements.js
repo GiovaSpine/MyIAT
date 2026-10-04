@@ -89,7 +89,8 @@ export const editorElements = {
         document.getElementById("save").addEventListener("click", (e) => this.serverSave(e));
 
         document.getElementById("quit").addEventListener("click", (e) => this.quitEditor(e));
-        editorState.onSessionOverflow = (message) => this.savingMessage.textContent = message;
+
+        editorState.onEditorNavigationBlockedChange = (blocked, message) => this.setEditorNavigationBlocked(blocked, message);
     },
 
     async runLeftButtonAction(action, button) {
@@ -441,7 +442,21 @@ export const editorElements = {
         }
     },
 
+    setEditorNavigationBlocked(blocked, message=null) {
+        /**
+         * Blocks or unblocks the editor ability to navigate through the images,
+         * showing the message (if given) in the saving message.
+         */
+        document.getElementById("navigation-topbar").querySelectorAll("input, button").forEach(element => {
+            element.disabled = blocked;
+        });
+        this.savingMessage.classList.toggle("blocking-message", blocked);
+        if (message) this.savingMessage.textContent = message;
+    },
+
     async serverSave(e) {
+        if (editorState.saving) return;
+        
         const button = e.currentTarget;
         button.disabled = true;
 
