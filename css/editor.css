@@ -2,6 +2,8 @@
 
 main {
     flex-grow: 1;
+    flex-basis: 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
 }
@@ -19,12 +21,15 @@ main {
 #editor-main {
     display: flex;
     width: 100%;
-    height: 100%;
     flex-grow: 1;
+    flex-basis: 0;
     overflow-x: auto;
     min-width: 0;
+    min-height: 0;
 }
 
+/* ========================================================================= */
+/* NAVIGATION TOPBAR */
 
 #navigation-topbar {
     display: flex;
@@ -88,6 +93,9 @@ main {
     font-weight: bold;
 }
 
+/* ========================================================================= */
+/* BUTTONS */
+
 #editor-topbar button,
 #left-toolbar button,
 #annotation-list button {
@@ -112,6 +120,8 @@ main {
     cursor: default;
 }
 
+/* ========================================================================= */
+/* MAIN ELEMENTS */
 
 #left-toolbar {
     flex-grow: 0;
@@ -142,6 +152,8 @@ main {
     padding: 0.6rem;
 }
 
+/* ========================================================================= */
+/* CANVAS */
 
 #lower-canvas,
 #upper-canvas,
@@ -173,7 +185,8 @@ main {
     display: none;
 }
 
-
+/* ========================================================================= */
+/* RIGHT COLUMN */
 
 #right-column-message {
     box-sizing: border-box;
@@ -181,10 +194,18 @@ main {
     flex-grow: 0;
     flex-shrink: 0;
     flex-basis: auto;
+    overflow-y: auto;
     width: 100%;
-    height: 25%;
+    height: 7rem;
     border: 0.125rem solid rgb(180, 180, 180);
     background-color: rgb(255, 255, 255);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+#right-column-message p {
+    margin: 0;
+    font-size: 0.9rem;
 }
 #class-menu {
     display: flex;
@@ -262,7 +283,8 @@ main {
     width: 100%;
 }
 
-
+/* ========================================================================= */
+/* LEFT TOOLBAR */
 
 #left-toolbar > button {
     background: transparent;
@@ -286,6 +308,8 @@ main {
     padding: 0.4rem;
 }
 
+/* ========================================================================= */
+/* When the user is working on another work */
 
 #non-valid-work-id {
     width: 100%;
@@ -294,4 +318,35 @@ main {
     display: flex;
     justify-content: center;
     align-items: center;
+}
+
+/* ========================================================================= */
+/* Responsive design */
+
+/*
+Very short page:
+    - editor main keeps a minimum height
+    - left toolbar with its button are reduced
+    - right column message and annotation items are reduced
+*/
+@media (max-height: 30rem) {
+    #editor-main {
+        min-height: 20rem;
+    }
+    #left-toolbar {
+        flex-basis: 3rem;
+    }
+    #left-toolbar button {
+        padding: 0;
+    }
+    #right-column-message {
+        height: 3.5rem;
+    }
+    .annotation-item {
+        padding: 0.3rem;
+        gap: 0.3rem;
+    }
+    .annotation-item-actions button {
+        width: 2rem;
+    }
 }

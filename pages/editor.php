@@ -135,7 +135,6 @@ if (!isset($_SESSION["currently_working_on"])) {
 
                     <div id="right-column">
                         <div id="right-column-message">
-                            aaa
                         </div>
                         <div id="class-menu">
                             <label for="class-select">Class</label>

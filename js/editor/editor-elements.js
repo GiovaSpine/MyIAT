@@ -10,12 +10,13 @@ import { cancelWaitForClick, move, zoomIn, zoomOut,addBoundingBox,
 export const editorElements = {
     imageIndex: null,
     imageName: null,
+    rightColumnMessage: null,
     annotationItemList: null,
 
     // The chosen class that will be used for the next add bounding box action
     chosenClass: null,
 
-    // the actions of the left toolbar:
+    // Functions for the actions of the left toolbar:
     //  - move
     //  - zoom in/out
     //  - add bounding box
@@ -34,6 +35,7 @@ export const editorElements = {
         this.imageName = document.getElementById("image-name");
         this.imageName.textContent = editorState.getCurrentImageName();
 
+        this.rightColumnMessage = document.getElementById("right-column-message");
         this.annotationItemList = document.getElementById("annotation-list");
 
         document.getElementById("image-count").textContent += editorState.work.number_of_images;
@@ -102,11 +104,16 @@ export const editorElements = {
     },
 
     async addBoundingBoxAction() {
+        /**
+         * Adds a bounding box to the annotation
+         */
         const annotation = editorState.getCurrentAnnotation();
         if (annotation.isBoundingBoxesFull()) {
-            // display message
+            this.appendRightColumnMessage("Warning: the max amount of bounding boxes was reached.");
             return;
         }
+        this.appendRightColumnMessage("Click on the image to set the first and second corner.");
+
         const boundingBox = await addBoundingBox(
             renderer,
             annotation.canvasImage,
@@ -116,6 +123,7 @@ export const editorElements = {
             annotation.pushBoundingBox(boundingBox);
             const annotationItem = this.createBoundingBoxItem(annotation, boundingBox);
             this.annotationItemList.appendChild(annotationItem);
+            this.appendRightColumnMessage("Bounding box added.");
             renderer.draw();
         }
     },
@@ -128,6 +136,8 @@ export const editorElements = {
          *     the buttons of the corresponding annotation item of the right column
          */
         const annotation = editorState.getCurrentAnnotation();
+
+        this.appendRightColumnMessage("Click near the corner of an existing bounding box to edit it.");
         while (true) {
             const choice = await chooseBoundingBox(
                 renderer,
@@ -135,6 +145,8 @@ export const editorElements = {
                 annotation.boundingBoxes
             );
             if (choice === null) return;
+
+            this.appendRightColumnMessage(`Bounding box ${choice.boundingBox.id} chosen for editing.`);
 
             choice.boundingBox.hide = true;
             this.setItemInputsEnabled(false, choice.boundingBox.id);
@@ -209,6 +221,9 @@ export const editorElements = {
         // Clear the annotation item list
         this.annotationItemList.replaceChildren();
 
+        // Clear the message space
+        this.rightColumnMessage.replaceChildren();
+
         await changeMethod();
         
         // The new annotation and image can be already LOADED
@@ -225,6 +240,28 @@ export const editorElements = {
 
         this.imageIndex.value = editorState.currentImageIndex + 1;
         this.imageName.textContent = editorState.getCurrentImageName();
+    },
+
+    appendRightColumnMessage(message) {
+        /**
+         * 
+         */
+        const box = this.rightColumnMessage;
+
+        // Distance between the bottom of the element and the bottom of the content
+        //  - clientHeight is the height of the element rightColumnMessage
+        //  - scrollHeight is the total height of the content, that can be > clientHeight
+        //  - scrollTop is the distance between the top of the content and the top of the element
+        const distanceFromBottom = box.scrollHeight - box.scrollTop - box.clientHeight;
+
+        // Scroll automatically if the user has not scrolled up more than the height of the element
+        const shouldScroll = distanceFromBottom <= box.clientHeight;
+
+        const p = document.createElement("p");
+        p.textContent = "> " + message;
+        box.appendChild(p);
+
+        if (shouldScroll) box.scrollTop = box.scrollHeight;
     },
 
     getHtmlItemId(id) {
@@ -274,7 +311,11 @@ export const editorElements = {
         );
         item.style.backgroundColor = classObj.color;
         item.style.borderColor = darkenRgbColor(classObj.color);
+        const oldClassName = boundingBox.classObj.name;
+        const newClassName = classObj.name;
         annotation.changeBoundingBoxClass(boundingBox, classObj);
+        this.appendRightColumnMessage(`Class changed for bounding box ${boundingBox.id}: 
+            from '${oldClassName}' to '${newClassName}.'`);
         renderer.draw();
     },
 
@@ -291,6 +332,7 @@ export const editorElements = {
     deleteBoundingBox(annotation, boundingBox, annotationItem) {
         annotation.removeBoundingBox(boundingBox);
         this.annotationItemList.removeChild(annotationItem);
+        this.appendRightColumnMessage(`Bounding box ${boundingBox.id} deleted.`);
         renderer.draw();
     },
 
