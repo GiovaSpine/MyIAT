@@ -10,7 +10,7 @@ body {
     background-color: rgb(245, 245, 245);  /* fallback */
     background-image:
         linear-gradient(var(--pattern-overlay), var(--pattern-overlay)),
-        url("../images/pattern2.png");
+        url("../images/pattern.png");
     background-repeat: repeat;
     background-size: auto, 8rem;
     background-attachment: fixed;

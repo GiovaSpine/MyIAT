@@ -61,23 +61,32 @@ define("VALID_MIME_TYPES", [
 // REGULAR EXPRESSION FOR VALIDATION WITH ERROR MESSAGES
 
 define("USERNAME_PATTERN", '/^[\w\-]{3,20}$/');
-define(
-    "INVALID_USERNAME_MESSAGE",
-    "Username must be 3-20 characters long, and contain only letters, numbers, underscores and dashes."
-);
+define("INVALID_USERNAME_MESSAGE",
+    "Username must be 3-20 characters long, and contain only letters, " .
+    "numbers, underscores and dashes.");
 
-define('PASSWORD_PATTERN', '/^.{5,64}$/');
-define(
-    "INVALID_PASSWORD_MESSAGE",
-    "Password must be 5-64 characters long."
-);
+define('PASSWORD_PATTERN', '/^\S{5,64}$/');
+define("INVALID_PASSWORD_MESSAGE",
+    "Password must be 5-64 characters long and not contain whitespace.");
 
 define('CLASS_NAME_PATTERN', '/^[\w\-]{1,15}$/');
+define("INVALID_CLASS_NAME_MESSAGE",
+    "Invalid class name: class name must be 1-15 characters long, " .
+    "and contain only letters, numbers, underscores and dashes.");
+
 define('WORK_NAME_PATTERN', '/^[\w\-]{4,30}$/');
+define("INVALID_WORK_NAME_MESSAGE",
+    "Invalid work name: work name must be 4-30 characters long, " .
+    "and contain only letters, numbers, underscores and dashes.");
 
 define("FILENAME_PATTERN", '/^[\w.\- ]{4,60}$/');
+define("INVALID_FILENAME_MESSAGE",
+    "Invalid filename: filename must be 4-60 characters long, " .
+    "and contain only letters, numbers, spaces, dots, underscores and dashes.");
 
 define("HEX_COLOR_PATTERN", '/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/');
+define("INVALID_CLASS_COLOR_MESSAGE",
+    "Invalid class color: must be a hex #ABC or #ABCDEF.");
 
 // ================================================================================================
 // MIN AND MAX IMAGE SCALE (ZOOM)

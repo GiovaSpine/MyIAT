@@ -42,6 +42,9 @@ function isValidIdFormat($id) {
 
 
 function errorResponse($statusCode, $message=null) {
+    /**
+     * 
+     */
     if ($message === null) {
         $message = match ($statusCode) {
             400 => "Bad request.",

@@ -146,9 +146,11 @@ function addNewClass() {
     classesContainer.appendChild(classInput);
 }
 
+
 function validateClassIds(classesContainer) {
     /**
-     * 
+     * Checks if every class input has a different id.
+     * Returns the error message if an id has been used more than once.
      */
     const usedIds = new Set();
     for (const classInput of classesContainer.children) {
@@ -163,7 +165,8 @@ function validateClassIds(classesContainer) {
 }
 function validateClassNames(classesContainer) {
     /**
-     * 
+     * Checks if every class input has a different name.
+     * Returns the error message if a name has been used more than once.
      */
     const usedNames = new Set();
     for (const classInput of classesContainer.children) {
@@ -177,10 +180,11 @@ function validateClassNames(classesContainer) {
     return null;
 }
 
+
 function validateClasses(classesContainer) {
     /**
      * Checks if every class input has a different id and name.
-     * Returns the error message if the classes are not valid, null otherwise.
+     * Returns an error message if a name or id has been used more than once.
      */
     const error1 = validateClassIds(classesContainer);
     if (error1 !== null) return error1;
@@ -192,7 +196,7 @@ function validateClasses(classesContainer) {
 
 function validateImageFiles(files) {
     /**
-     * Checks the number, extension, mime type and size of the selected image files.
+     * Checks the filename, number, extension, mime type and size of the selected image files.
      * Returns an error message if the files are not valid or null otherwise.
      */
     if (files.length === 0) {
@@ -325,12 +329,14 @@ function updateWorkListMessage(workCount) {
     }
 }
 
-async function handleDeleteWork(workItem, workId) {
+
+async function handleDeleteWork(workItem, workId, deleteButton) {
     /**
      * Deletes the work through the API and removes its HTML item.
      */
     const message = document.getElementById("work-list-message");
 
+    deleteButton.disabled = true;
     try {
         await deleteWork(workId);
         workItem.remove();
@@ -338,6 +344,8 @@ async function handleDeleteWork(workItem, workId) {
     } catch (error) {
         console.error(error);
         message.textContent = error.message;
+    } finally {
+        deleteButton.disabled = false;
     }
 }
 
@@ -416,7 +424,7 @@ async function createWorkItem(work) {
 
     const deleteButton = document.createElement("button");
     deleteButton.textContent = "Delete";
-    deleteButton.addEventListener("click", () => handleDeleteWork(workItem, work.id));
+    deleteButton.addEventListener("click", () => handleDeleteWork(workItem, work.id, deleteButton));
 
     const exportForm = document.createElement("form");
     exportForm.method = "GET";

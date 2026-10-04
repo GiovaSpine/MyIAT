@@ -4,16 +4,27 @@ import { LoadState } from "./annotations.js";
 import { editorState } from "./editor-state.js";
 import { renderer } from "./renderer.js";
 import { darkenRgbColor } from "../utils.js";
-import { cancelWaitForClick, move, zoomIn, zoomOut, addBoundingBox, chooseBoundingBox, editBoundingBox } from "./editor-actions.js";
+import { cancelWaitForClick, move, zoomIn, zoomOut,addBoundingBox,
+         chooseBoundingBox, editBoundingBox } from "./editor-actions.js";
 
 export const editorElements = {
     imageIndex: null,
     imageName: null,
     annotationItemList: null,
 
+    // The chosen class that will be used for the next add bounding box action
     chosenClass: null,
 
+    // the actions of the left toolbar:
+    //  - move
+    //  - zoom in/out
+    //  - add bounding box
+    //  - edit bounding box
     actions: null,
+
+    // Bound event handler references.
+    // Stored so the same function reference can be used with
+    // addEventListener() and removeEventListener().
     bound: null,
 
     init() {
@@ -80,6 +91,9 @@ export const editorElements = {
     },
 
     async runLeftButtonAction(action, button) {
+        /**
+         * Highlights the action button on the left toolbar and performs the action.
+         */
         button.disabled = true;
         button.classList.add("selected-left-button");
         await action();
@@ -107,6 +121,12 @@ export const editorElements = {
     },
 
     async editBoundingBoxAction() {
+        /**
+         * Performs the edit bounding box action in 2 phases:
+         *  1) Chooses a bounding box by waiting for a click near the corner of a bounding box
+         *  2) Edits the chosen bounding box, showing the modifications in real time, disabling
+         *     the buttons of the corresponding annotation item of the right column
+         */
         const annotation = editorState.getCurrentAnnotation();
         while (true) {
             const choice = await chooseBoundingBox(
@@ -153,10 +173,10 @@ export const editorElements = {
     },
 
     onLoadComplete(annotation) {
-        /*
-        Handles the annotation and its image when they have both finished loading.
-        At this point annotation.state and annotation.canvasImage.state are either LOADED or ERROR.
-        */
+        /**
+         * Handles the annotation and its image when they have both finished loading.
+         * At this point annotation.state and annotation.canvasImage.state are either LOADED or ERROR.
+         */
         if (editorState.getCurrentAnnotation() === annotation) {
             if (annotation.getLoadState() === LoadState.ERROR) {
                 this.setActionButtonsEnabled(false);
@@ -222,12 +242,22 @@ export const editorElements = {
     },
 
     setBoundingBoxHighlighted(highlighted, boundingBox) {
+        /**
+         * Highlights the bounding box on the canvas, as well as the corresponding annotation item,
+         * on the right column.
+         */
         boundingBox.highlight = highlighted;
         this.setItemHighlighted(boundingBox.id, highlighted);
         renderer.draw();
     },
 
     setItemHighlighted(id, highlighted) {
+        /**
+         * Highlights an annotation item with a specific id, on the annotation list
+         * of the right column.
+         * This function is also passed to the rendere as onBoundingBoxOver, to highlight the item,
+         * when the mouse in on top the corresponding bounding box.
+         */
         const item = document.querySelector(`#${this.getHtmlItemId(id)}`);
         if (item === null) return;
         if (highlighted) {
@@ -353,24 +383,32 @@ export const editorElements = {
     },
 
     quitEditor(e) {
+        /**
+         * Quits the editor checking if there are unsaved annotations, and if so alerts the
+         * user, asking permission to quit or cancel the operation.
+         * Clears the session storage e redirects to quit-work.php page.
+         */
         const button = e.currentTarget;
         button.disabled = true;
 
         const unsavedAnnotations = editorState.getAllUnsavedAnnotations();
-
-        if (unsavedAnnotations.length > 0) {
-            const count = unsavedAnnotations.length;
-            const annotationWord = count === 1 ? "annotation" : "annotations";
-
-            const proceed = window.confirm(
-                `There are ${count} unsaved ${annotationWord}. ` +
+        
+        let proceed = false;
+        if (unsavedAnnotations.length > 1) {
+            proceed = window.confirm(
+                `There are ${unsavedAnnotations.length} unsaved annotations. ` +
                 "Do you want to continue and lose these changes?"
             );
-
-            if (!proceed) {
-                button.disabled = false;
-                return;
-            }
+        } else if (unsavedAnnotations.length === 1) {
+            proceed = window.confirm(
+                "There is an unsaved annotation. Do you want to continue and lose these changes?"
+            );
+        } else {
+            proceed = true;
+        }
+        if (!proceed) {
+            button.disabled = false;
+            return;
         }
         
         // Prevent the editorState from auto saving in the session when leaving

@@ -11,7 +11,6 @@ function validateClasses($classesInput) {
     if (empty($classesInput) || !is_array($classesInput)) {
         return [false, "At least one class is required."];
     }
-
     if (count($classesInput) > MAX_CLASSES) {
         return [false, "You can have at most " . MAX_CLASSES . " classes."];
     }
@@ -34,31 +33,25 @@ function validateClasses($classesInput) {
 
         // Check that the ID is a valid integer.
         if (!is_string($class["id"]) || !ctype_digit($class["id"])) {
-            return [false, "Invalid class ID."];
+            return [false, "Invalid class ID: must be a positive integer."];
         }
         $classId = (int)$class["id"];
-
-        // Check that the ID is within the allowed range.
         if ($classId < MIN_CLASS_ID || $classId > MAX_CLASS_ID) {
             return [false, "Class ID must be between ".MIN_CLASS_ID." and ".MAX_CLASS_ID."."];
         }
 
-        if (!is_string($class["name"])) {
-            return [false, "Invalid class name."];
+        // Check the class name
+        if (!is_string($class["name"]) || !preg_match(CLASS_NAME_PATTERN, $class["name"])) {
+            return [false, INVALID_CLASS_NAME_MESSAGE];
         }
         $className = $class["name"];
-
-        // Check the class name.
-        if (!preg_match(CLASS_NAME_PATTERN, $className)) {
-            return [false, "Invalid class name."];
-        }
 
         // Check for duplicate class names and ids.
         if (in_array($classId, $usedIds, true)) {
             return [false, "Class ID: $classId has been used more than once."];
         }
         if (in_array($className, $usedNames, true)) {
-            return [false, "Class name: $className has been used more than once."];
+            return [false, "Class name: '$className' has been used more than once."];
         }
 
         $usedIds[] = $classId;
@@ -66,7 +59,7 @@ function validateClasses($classesInput) {
 
         // Check the class color
         if (!is_string($class["color"]) || !preg_match(HEX_COLOR_PATTERN, $class["color"])) {
-            return [false, "Invalid class color."];
+            return [false, INVALID_CLASS_COLOR_MESSAGE];
         }
         $classColor = hexToRgbString($class["color"]);
 
@@ -106,7 +99,7 @@ function validateImages($files) {
         }
 
         if (!is_string($fileName) || !preg_match(FILENAME_PATTERN, $fileName)) {
-            return [false, "Invalid filename: '" . $fileName . "'."];
+            return [false, INVALID_FILENAME_MESSAGE . ". '$fileName' provided."];
         }
 
         if ($files["size"][$i] > MAX_IMAGE_SIZE) {
@@ -154,7 +147,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 
 $workName = $_POST["work_name"] ?? "";
 if (!is_string($workName) || !preg_match(WORK_NAME_PATTERN, $workName)) {
-    errorResponse(400, "Invalid work name.");
+    errorResponse(400, INVALID_WORK_NAME_MESSAGE);
 }
 
 // "classes" is an array formed by array elements in the form: [id, name, color]

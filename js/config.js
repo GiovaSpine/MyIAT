@@ -11,27 +11,27 @@ export const MAX_CLASS_ID = 19;
 
 export const USERNAME_PATTERN = /^[\w\-]{3,20}$/;
 export const INVALID_USERNAME_MESSAGE =
-    `Username must be 3-20 characters long,
-    and contain only letters, numbers, underscores and dashes.`;
+    "Username must be 3-20 characters long, " +
+    "and contain only letters, numbers, underscores and dashes.";
 
-export const PASSWORD_PATTERN = /^.{5,64}$/;
+export const PASSWORD_PATTERN = /^\S{5,64}$/;
 export const INVALID_PASSWORD_MESSAGE =
-    `Password must be 5-64 characters long.`;
+    "Password must be 5-64 characters long and not contain whitespace.";
 
 export const CLASS_NAME_PATTERN = /^[\w\-]{1,15}$/;
 export const INVALID_CLASS_NAME_MESSAGE =
-    `Invalid class name: class name must be 1-15 characters long,
-    and contain only letters, numbers, underscores and dashes.`;
+    "Invalid class name: class name must be 1-15 characters long, " +
+    "and contain only letters, numbers, underscores and dashes.";
 
 export const WORK_NAME_PATTERN = /^[\w\-]{4,30}$/;
 export const INVALID_WORK_NAME_MESSAGE =
-    `Invalid work name: work name must be 4-30 characters long,
-    and contain only letters, numbers, underscores and dashes.`;
+    "Invalid work name: work name must be 4-30 characters long, " +
+    "and contain only letters, numbers, underscores and dashes.";
 
 export const FILENAME_PATTERN = /^[\w.\- ]{4,60}$/;
 export const INVALID_FILENAME_MESSAGE =
-    `Invalid filename: filename must be 4-60 characters long,
-    and contain only letters, numbers, spaces, underscores and dashes.`;
+    "Invalid filename: filename must be 4-60 characters long, " +
+    "and contain only letters, numbers, spaces, dots, underscores and dashes.";
 
 // ================================================================================================
 // IMAGE LIMITS
