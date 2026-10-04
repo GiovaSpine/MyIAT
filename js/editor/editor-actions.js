@@ -5,16 +5,26 @@ import { BoundingBox } from "./annotations.js";
 import { calculateDistance, normalize } from "../utils.js";
 import { INTERACTION_DISTANCE } from "../config.js";
 
+/*
+Functions associated to the actions of the left toolbar buttons of the editor:
+    - move
+    - zoom in / zoom out
+    - add bounding box
+    - edit bounding box (choose + edit)
+*/
+
 /**
- * ...
+ * Function that cancels the active waitForClick operation, resolving its promise with null.
  */
 export let cancelWaitForClick = null;
 
 function waitForClick(renderer) {
     /**
-     * Waits for a click on the canvas or for the Escape key to be pressed.
-     * If a previous waitForClick operation is still active, it is cancelled
-     * by resolving its promise with null.
+     * Waits for a click on the canvas or for the escape key to be pressed.
+     * Resolves with the page coordinates [pageX, pageY] of the click, or with null if:
+     *  - the escape key is pressed
+     *  - waitForClick is called again, while this current one is still pending
+     *  - cancelWaitForClick is called (e.g. the image is changed)
      */
     return new Promise((resolve) => {
 
@@ -53,7 +63,8 @@ function waitForClick(renderer) {
 
 async function waitForImageClick(renderer, canvasImage) {
     /**
-     * 
+     * Waits for a click on the image, ignoring the clicks on the canvas outside of it.
+     * Returns the image coordinates of the click, or null if the operation is cancelled.
      */
     let result;
     while (true) {
@@ -75,6 +86,12 @@ async function waitForImageClick(renderer, canvasImage) {
 // ============================================================================
 
 export async function move(renderer) {
+    /**
+     * Moves the image with the mouse: the first click starts a movement of MOVE_BUTTON type,
+     * while the second one stops it.
+     * Repeats until the action is cancelled.
+     * The MOVE_BUTTON type avoids conflicts with the movement made with the middle mouse.
+     */
     while(true) {
         const p0 = await waitForClick(renderer);
         if (p0 === null) break;
@@ -87,6 +104,10 @@ export async function move(renderer) {
 }
 
 export async function zoomIn(renderer) {
+    /**
+     * Zooms in the image at each click, centered on the clicked point, using the BUTTON zoom factor.
+     * Repeats until the action is cancelled.
+     */
     while (true) {
         const p = await waitForClick(renderer);
         if (p === null) break;
@@ -95,6 +116,10 @@ export async function zoomIn(renderer) {
 }
 
 export async function zoomOut(renderer) {
+    /**
+     * Zooms out the image at each click, centered on the clicked point, using the BUTTON zoom factor.
+     * Repeats until the action is cancelled.
+     */
     while (true) {
         const p = await waitForClick(renderer);
         if (p === null) break;
@@ -104,7 +129,11 @@ export async function zoomOut(renderer) {
 
 export async function addBoundingBox(renderer, canvasImage, getClass) {
     /**
-     * Object Detection
+     * Creates a bounding box from two clicks on the image, one for each opposite corner.
+     * The class is taken through getClass() at the first click, and then kept even if the
+     * chosen class changes.
+     * Between the two clicks, a real time preview of the bounding box follows the mouse.
+     * Returns the new bounding box (without id), or null if the action is cancelled.
      */
     const p0 = await waitForImageClick(renderer, canvasImage);
     if (p0 === null) return null;
@@ -149,6 +178,12 @@ export async function addBoundingBox(renderer, canvasImage, getClass) {
 }
 
 export async function chooseBoundingBox(renderer, canvasImage, boundingBoxes) {
+    /**
+     * Waits for a click on the image near a vertex of a visible bounding box, ignoring the
+     * clicks too far from every vertex, and choosing the closest bounding box to the clicked point.
+     * Returns the choice (bounding box, vertex and clicked point), or null if the action
+     * is cancelled.
+     */
     const choice = {
         boundingBox: null,  // chosen bounding box
         vertex: null,       // chosen vertex of the bounding box
@@ -190,6 +225,14 @@ export async function chooseBoundingBox(renderer, canvasImage, boundingBoxes) {
 }
 
 export async function editBoundingBox(renderer, canvasImage, choice) {
+    /**
+     * Edits the bounding box chosen with chooseBoundingBox, moving the chosen vertex with
+     * the mouse while the opposite one stays fixed.
+     * A real time preview of the edited bounding box follows the mouse,
+     * until the next click on the image confirms the new position.
+     * Returns the new corners [x1, y1, x2, y2], or null if the action is cancelled.
+     * The bounding box itself is not modified.
+     */
     const boundingBox = choice.boundingBox;
     const vertex = choice.vertex;
     const [x0, y0] = choice.clickedPoint;

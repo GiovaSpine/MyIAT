@@ -94,7 +94,8 @@ export const editorElements = {
 
     async runLeftButtonAction(action, button) {
         /**
-         * Highlights the action button on the left toolbar and performs the action.
+         * Disables and highlights the action button on the left toolbar, waits for the action,
+         * and finally enables and de-highlights the button after.
          */
         button.disabled = true;
         button.classList.add("selected-left-button");
@@ -105,7 +106,12 @@ export const editorElements = {
 
     async addBoundingBoxAction() {
         /**
-         * Adds a bounding box to the annotation
+         * Adds a bounding box to the current annotation, if the max amount
+         * of bounding boxes has not been reached yet.
+         * Waits for the bounding box to be created, add the new bounding box to the annotation,
+         * then creates the corresponding annotation item on the right column
+         * and draws the new bounding box.
+         * If the action is cancelled, nothing is added.
          */
         const annotation = editorState.getCurrentAnnotation();
         if (annotation.isBoundingBoxesFull()) {
@@ -130,10 +136,13 @@ export const editorElements = {
 
     async editBoundingBoxAction() {
         /**
-         * Performs the edit bounding box action in 2 phases:
-         *  1) Chooses a bounding box by waiting for a click near the corner of a bounding box
-         *  2) Edits the chosen bounding box, showing the modifications in real time, disabling
-         *     the buttons of the corresponding annotation item of the right column
+         * Edits the bounding boxes of the current annotation, in 2 phases:
+         *  1) Waits for a bounding box to be chosen, by a click near one of its corners
+         *  2) Waits for the chosen bounding box to be edited, disabling the inputs
+         *     of the corresponding annotation item.
+         *     Then updates the bounding box position in the annotation and draws it
+         * The phases are repeated until the action is cancelled.
+         * A bounding box being edited when the action is cancelled is restored to its previous position.
          */
         const annotation = editorState.getCurrentAnnotation();
 
@@ -186,8 +195,10 @@ export const editorElements = {
 
     onLoadComplete(annotation) {
         /**
-         * Handles the annotation and its image when they have both finished loading.
-         * At this point annotation.state and annotation.canvasImage.state are either LOADED or ERROR.
+         * Called when the annotation and its image have finished loading.
+         * If it's still the current annotation and load state is LOADED enables the editor inputs
+         * and creates the annotation item list, otherwise if load state is ERROR, disables
+         * the editor input, finally draws the annotation.
          */
         if (editorState.getCurrentAnnotation() === annotation) {
             if (annotation.getLoadState() === LoadState.ERROR) {
@@ -204,7 +215,11 @@ export const editorElements = {
 
     async changeImage(changeMethod) {
         /**
-         * 
+         * Changes the current image using changeMethod (prev, next or jump to an image).
+         * Disables the inputs and clears everything referred to the previous image.
+         * If the new annotation is already loaded (already in the window),
+         * enables the inputs and creates its annotation item list.
+         * Finally updates the image index and name in the topbar.
          */
         // Deactivate the inputs in case of an upcoming loading
         this.setActionButtonsEnabled(false);
@@ -244,7 +259,8 @@ export const editorElements = {
 
     appendRightColumnMessage(message) {
         /**
-         * 
+         * Appends a message to the message box of the right column, scrolling automatically
+         * to it only if the user has not scrolled up to read the older messages.
          */
         const box = this.rightColumnMessage;
 
@@ -269,6 +285,9 @@ export const editorElements = {
     },
 
     setItemInputsEnabled(enabled, id) {
+        /**
+         * Enables or disables the inputs of the bounding box item with the given id.
+         */
         const select = document.querySelector(`#${this.getHtmlItemId(id)} select`);
         const buttons = document.querySelectorAll(`#${this.getHtmlItemId(id)} button`);
         if (select === null) return;
@@ -292,8 +311,8 @@ export const editorElements = {
         /**
          * Highlights an annotation item with a specific id, on the annotation list
          * of the right column.
-         * This function is also passed to the rendere as onBoundingBoxOver, to highlight the item,
-         * when the mouse in on top the corresponding bounding box.
+         * This function is also passed to the renderer as onBoundingBoxHover, to highlight the item
+         * when the mouse is on top of the corresponding bounding box.
          */
         const item = document.querySelector(`#${this.getHtmlItemId(id)}`);
         if (item === null) return;
@@ -311,6 +330,7 @@ export const editorElements = {
         );
         item.style.backgroundColor = classObj.color;
         item.style.borderColor = darkenRgbColor(classObj.color);
+        
         const oldClassName = boundingBox.classObj.name;
         const newClassName = classObj.name;
         annotation.changeBoundingBoxClass(boundingBox, classObj);
@@ -337,6 +357,13 @@ export const editorElements = {
     },
 
     createBoundingBoxItem(annotation, boundingBox) {
+        /**
+         * Creates and returns the annotation item of the given bounding box.
+         * The item is colored like the bounding box class, and contains:
+         *  - the bounding box name with id, and a select to change its class
+         *  - a button to toggle its visibility and a button to delete the bounding box
+         * Hovering the item highlights the corresponding bounding box on the canvas.
+         */
         const annotationItem = document.createElement("div");
         annotationItem.id = this.getHtmlItemId(boundingBox.id);
         annotationItem.classList.add("annotation-item");
@@ -426,9 +453,9 @@ export const editorElements = {
 
     quitEditor(e) {
         /**
-         * Quits the editor checking if there are unsaved annotations, and if so alerts the
+         * Quits the editor, checking if there are unsaved annotations, and if so alerts the
          * user, asking permission to quit or cancel the operation.
-         * Clears the session storage e redirects to quit-work.php page.
+         * Clears the session storage and redirects to the quit-work.php page.
          */
         const button = e.currentTarget;
         button.disabled = true;

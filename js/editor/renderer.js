@@ -6,8 +6,9 @@ import { MAX_IMAGE_SCALE, MIN_IMAGE_SCALE } from "../config.js";
 
 
 /**
- * Identifies the mode used to move the image.
- * Used avoid conflicts between the different ways of moving the image.
+ * Identifies the mode used to move the image: none, middle mouse button or move button
+ * of the left toolbar.
+ * Used to avoid conflicts between the different ways of moving the image.
  */
 export const ImageMoveMode  = Object.freeze({
     NONE: "none",
@@ -16,7 +17,7 @@ export const ImageMoveMode  = Object.freeze({
 });
 
 /**
- * ...
+ * Direction of the zoom: IN enlarges the image, OUT shrinks it.
  */
 export const ZoomDirection = Object.freeze({
     IN: "in",
@@ -24,7 +25,8 @@ export const ZoomDirection = Object.freeze({
 });
 
 /**
- * ...
+ * Factor by which the image scale is multiplied (zoom in) or divided (zoom out) at each step:
+ * WHEEL for the mouse wheel, BUTTON for the zoom buttons of the left toolbar.
  */
 export const ZoomFactor = Object.freeze({
     WHEEL: 1.1,
@@ -105,8 +107,9 @@ export const renderer = {
 
     resize() {
         /**
-         * Resizes the canvas width and height (as buffer dimensions) to the phisical pixel
-         * dimensions of the canvas, and draws.
+         * Resizes the width and height of both canvases (as buffer dimensions) to the physical
+         * pixel dimensions of the canvas container, and draws.
+         * Called by the ResizeObserver every time the canvas container changes size.
          */
         const rect = this.canvasContainer.getBoundingClientRect();
         const w = Math.round(rect.width * this.dpr);
@@ -127,13 +130,13 @@ export const renderer = {
             this.canvasContainer.addEventListener("mousedown", this.bound.startMoveImage);
             document.addEventListener("mouseup", this.bound.stopMoveImage)
             this.canvasContainer.addEventListener("wheel", this.bound.zoomImage, {passive: false});
-            this.canvasContainer.addEventListener("mousemove", this.bound.showAnnotationNames);
+            document.addEventListener("mousemove", this.bound.showAnnotationNames);
         } else {
             this.canvasContainer.removeEventListener("mousedown", this.bound.startMoveImage);
             document.removeEventListener("mouseup", this.bound.stopMoveImage)
             this.canvasContainer.removeEventListener("mousemove", this.bound.moveImage);
             this.canvasContainer.removeEventListener("wheel", this.bound.zoomImage);
-            this.canvasContainer.removeEventListener("mousemove", this.bound.showAnnotationNames);
+            document.removeEventListener("mousemove", this.bound.showAnnotationNames);
         }
     },
 
@@ -164,7 +167,11 @@ export const renderer = {
 
     canvasPosToImagePos(canvasX, canvasY, canvasImage, allowOutside=false) {
         /**
-         * 
+         * Converts a point from canvas coordinates to image coordinates, according to the
+         * current position and scale of the image.
+         * If the point is outside the image:
+         * - if allowOutside is true, the coordinates are returned anyway
+         * - if allowOutside is false, null is returned
          */
         const imageX = (canvasX - canvasImage.x) / canvasImage.scale;
         const imageY = (canvasY - canvasImage.y) / canvasImage.scale;
@@ -181,7 +188,9 @@ export const renderer = {
     
     startMoveImage(imageMoveMode, pageX, pageY) {
         /**
-         * Starts moving the image using the specified movement mode.
+         * Starts moving the image using the specified movement mode, only if the current image
+         * move mode is equal to the one given or NONE.
+         * From now on, the image follows the mouse, until stopMoveImage is called.
          */
         if (
             this.imageMoveMode === ImageMoveMode.NONE ||
@@ -196,7 +205,10 @@ export const renderer = {
 
     moveImage(e) {
         /**
-         * Moves the image according to the mouse movement.
+         * Moves the image by the same distance the mouse moved since the previous mousemove
+         * event, and draws.
+         * The distance is multiplied by the device pixel ratio, since the mouse position
+         * is in CSS pixels, while the image position is in canvas (physical) pixels.
          */
         const deltaX = e.pageX - this.oldPageX;
         const deltaY = e.pageY - this.oldPageY;
@@ -211,7 +223,8 @@ export const renderer = {
 
     stopMoveImage(imageMoveMode) {
         /**
-         * Stops moving the image only if it was requested by the current movement mode.
+         * Stops moving the image only if it was requested by the current movement mode,
+         * and sets the movement mode back to NONE.
          */
         if (this.imageMoveMode === imageMoveMode) {
             this.imageMoveMode = ImageMoveMode.NONE;
@@ -221,7 +234,8 @@ export const renderer = {
 
     zoomImage(direction, zoomFactor, pageX, pageY) {
         /**
-         * 
+         * Zooms the image in the given direction by the given factor, keeping mouse point still.
+         * The scale is limited between MIN_IMAGE_SCALE and MAX_IMAGE_SCALE.
          */
         const annotation = editorState.getCurrentAnnotation();
         const canvasImage = annotation.canvasImage;
@@ -264,7 +278,10 @@ export const renderer = {
     
     draw() {
         /**
-         * 
+         * Clears and redraws both canvas according to the load state of the current annotation:
+         * - LOADED: adapts the image to the canvas, then draws the image, the bounding boxes
+         *   and the temporary bounding box.
+         * - ERROR or LOADING: shows the corresponding message on the canvas
          */
         const annotation = editorState.getCurrentAnnotation();
         if (!annotation) {
@@ -304,6 +321,10 @@ export const renderer = {
     },
 
     resetView() {
+        /**
+         * Fits and centers the image in the canvas again, and draws.
+         * Does nothing if the annotation is not loaded.
+         */
         const annotation = editorState.getCurrentAnnotation();
         if (annotation.getLoadState() === LoadState.LOADED) {
             annotation.canvasImage.resetTransform(
@@ -322,24 +343,28 @@ export const renderer = {
 
     showAnnotationNames(e) {
         /**
-         * 
+         * Highlights the visible bounding boxes under the mouse, showing their names, and
+         * removes the highlight from the others.
+         * For every bounding box whose highlight changes, calls onBoundingBoxHover
+         * to update the corresponding annotation item.
          */
         const annotation = editorState.getCurrentAnnotation();
         const canvasImage = annotation.canvasImage;
         const [canvasX, canvasY] = this.pagePosToCanvasPos(e.pageX, e.pageY);
-        const imageCoordinates = this.canvasPosToImagePos(canvasX, canvasY, canvasImage);
-        if (imageCoordinates === null) return;
+        const imageCoordinates = this.canvasPosToImagePos(canvasX, canvasY, canvasImage, true);
 
         const [imageX, imageY] = imageCoordinates;
 
+        let drawRequired = false;  // Draws only if something changed
         for (const boundingBox of annotation.boundingBoxes) {
             if (boundingBox.hide) continue;
-            const result = boundingBox.isPointInside(imageX, imageY, canvasImage.scale, this.dpr);
+            const result = boundingBox.isPointInside(imageX, imageY);
             if (boundingBox.highlight !== result) {
                 boundingBox.highlight = result;
                 this.onBoundingBoxHover(boundingBox.id, result);
+                drawRequired = true;
             }
         }
-        renderer.draw();
+        if (drawRequired) this.draw();
     }
 };

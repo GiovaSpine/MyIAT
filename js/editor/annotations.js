@@ -8,6 +8,11 @@ import { calculateDistance, darkenRgbColor, normalize, rgbToRgba } from "../util
 
 export class BoundingBox {
     constructor(x1, y1, x2, y2, classObj) {
+        /**
+         * Creates a bounding box with corners (x1, y1) and (x2, y2) in image coordinates,
+         * with the provided classObj (id, name, color).
+         * The id is assigned when the bounding box is pushed into an annotation.
+         */
         this.x1 = x1;
         this.y1 = y1;
         this.x2 = x2;
@@ -19,6 +24,12 @@ export class BoundingBox {
     }
 
     draw(uctx, lctx, imageScale, dpr) {
+        /**
+         * Draws the bounding box on the lower canvas if it's not hidden.
+         * The line widths are normalized, so that they look the same at any image scale.
+         * If highlighted, the bounding box is also filled with a transparent color and its
+         * name is drawn on the upper canvas.
+         */
         if (this.hide) return;
 
         lctx.save();
@@ -48,6 +59,11 @@ export class BoundingBox {
     }
 
     drawName(uctx, imageScale, dpr) {
+        /**
+         * Draws the name of the bounding box (class name + id) on the upper canvas,
+         * above its top-left corner.
+         * Nothing is drawn if the bounding box has no id (temporary bounding box)
+         */
         if (this.id) {
             uctx.save();
             uctx.translate(Math.min(this.x1, this.x2), Math.min(this.y1, this.y2));
@@ -89,6 +105,9 @@ export class BoundingBox {
     }
 
     isPointInside(x, y) {
+        /**
+         * Checks if the point (x, y), in image coordinates, is inside the bounding box
+         */
         const minX = Math.min(this.x1, this.x2);
         const maxX = Math.max(this.x1, this.x2);
         const minY = Math.min(this.y1, this.y2);
@@ -102,6 +121,9 @@ export class BoundingBox {
     }
 
     getClosestVertex(x, y) {
+        /**
+         * Returns the vertex of the bounding box closest to the point (x, y), in image coordinates.
+         */
         const vertices = [
             [this.x1, this.y1],
             [this.x2, this.y1],
@@ -125,6 +147,12 @@ export class BoundingBox {
 }
 
 
+/**
+ * Load state of an annotation or of its image:
+ *  - LOADING while the data is being loaded
+ *  - LOADED when it is ready to be used
+ *  - ERROR if the loading failed.
+ */
 export const LoadState = Object.freeze({
     LOADING: "loading",
     LOADED: "loaded",
@@ -134,6 +162,11 @@ export const LoadState = Object.freeze({
 
 class CanvasImage {
     constructor(imageId) {
+        /**
+         * Creates the image of an annotation, with an imageId to retrive the image content,
+         * its position and scale on the canvas, and load state.
+         * The image is not loaded until loadImage() is called.
+         */
         this.imageId = imageId;
         this.image = new Image();
         this.state = LoadState.LOADING;
@@ -145,6 +178,10 @@ class CanvasImage {
     }
 
     async loadImage() {
+        /**
+         * Loads the image from the server, setting the state to LOADED or ERROR.
+         * In case of error, the error is rethrown to the caller.
+         */
         try {
             await loadImage(this.image, this.imageId);
             this.state = LoadState.LOADED;
@@ -155,6 +192,9 @@ class CanvasImage {
     }
 
     resetTransform(canvasWidth, canvasHeight) {
+        /**
+         * Scales the image to fit the canvas and centers it.
+         */
         if (this.state != LoadState.LOADED) return;
         if (this.image.width > canvasWidth || this.image.height > canvasHeight) {
             this.scale = Math.min(
@@ -174,6 +214,10 @@ class CanvasImage {
     }
 
     realign(oldWidth, oldHeight, newWidth, newHeight) {
+        /**
+         * Moves the image after the canvas has been resized, so that its center stays in the
+         * same relative position of the canvas.
+         */
         if (this.state !== LoadState.LOADED) return;
 
         const drawnWidth = this.image.width * this.scale;
@@ -187,6 +231,10 @@ class CanvasImage {
     }
 
     draw(ctx) {
+        /**
+         * Draws the image.
+         * Position and scale transformation must be already applied to the context.
+         */
         if (this.state != LoadState.LOADED) return;
         ctx.drawImage(this.image, 0, 0, this.image.width, this.image.height);
     }
@@ -210,6 +258,16 @@ class CanvasImage {
 
 export class Annotation {
     constructor(imageId, imageIndex) {
+        /**
+         * Creates the annotation of an image of the work, containing:
+         *  - image id and image index
+         *  - load state
+         *  - image
+         *  - bounding boxes list
+         *  - canvas dimensions to check if a realignment is needed
+         *  - flag to check if there are unsaved changes
+         * The data is not loaded until loadAnnotation() is called.
+         */
         this.imageId = imageId;
         this.imageIndex = imageIndex;
         this.state = LoadState.LOADING;
@@ -226,10 +284,18 @@ export class Annotation {
     }
 
     isBoundingBoxesFull() {
+        /**
+         * Checks if the max amount of bounding boxes has been reached.
+         */
         return this.boundingBoxes.length >= MAX_BOUNDING_BOXES;
     }
 
     pushBoundingBox(boundingBox) {
+        /**
+         * Adds a bounding box to the annotation, assigning it a new incremental id,
+         * and sets hasUnsavedChanges.
+         * Does nothing if the max amount of bounding boxes has been reached.
+         */
         if (this.isBoundingBoxesFull()) return;
         boundingBox.id = this.boundingBoxId;
         this.boundingBoxes.push(boundingBox);
@@ -238,6 +304,10 @@ export class Annotation {
     }
 
     removeBoundingBox(boundingBox) {
+        /**
+         * Removes if present, the given bounding box from the annotation,
+         * and sets hasUnsavedChanges.
+         */
         const index = this.boundingBoxes.indexOf(boundingBox);
         if (index !== -1 ) {
             this.boundingBoxes.splice(index, 1);
@@ -246,6 +316,10 @@ export class Annotation {
     }
 
     updateBoundingBoxPosition(boundingBox, newX1, newY1, newX2, newY2) {
+        /**
+         * Updates the corners of a bounding box, if they changed,
+         * and sets hasUnsavedChanges.
+         */
         if (
             boundingBox.x1 !== newX1 ||
             boundingBox.y1 !== newY1 ||
@@ -261,11 +335,19 @@ export class Annotation {
     }
 
     toggleBoundingBoxVisibility(boundingBox) {
+        /**
+         * Shows the bounding box if hidden, or hides it if visible,
+         * and sets hasUnsavedChanges.
+         */
         boundingBox.hide = !boundingBox.hide;
         this.hasUnsavedChanges = true;
     }
 
     changeBoundingBoxClass(boundingBox, classObj) {
+        /**
+         * Changes the class of a bounding box, if different from the current one,
+         * and sets hasUnsavedChanges.
+         */
         if (boundingBox.classObj.id !== classObj.id) {
             boundingBox.classObj = classObj;
             this.hasUnsavedChanges = true;
@@ -273,6 +355,10 @@ export class Annotation {
     }
 
     updateCanvasImagePosition(newX, newY) {
+        /**
+         * Updates the position of the image on the canvas, if it changed,
+         * and sets hasUnsavedChanges.
+         */
         if (this.canvasImage.x !== newX || this.canvasImage.y !== newY) {
             this.canvasImage.x = newX;
             this.canvasImage.y = newY;
@@ -281,6 +367,10 @@ export class Annotation {
     }
 
     updateCanvasImageScale(newScale) {
+        /**
+         * Updates the scale of the image on the canvas, if it changed,
+         * and sets hasUnsavedChanges.
+         */
         if (this.canvasImage.scale !== newScale) {
             this.canvasImage.scale = newScale;
             this.hasUnsavedChanges = true;
@@ -288,6 +378,11 @@ export class Annotation {
     }
 
     adjustCanvasImageLayout(canvasWidth, canvasHeight) {
+        /**
+         * Adapts the image to the current canvas dimensions before drawing it:
+         * fits and centers the image if it is drawn for the first time, or realigns it if
+         * the canvas has been resized since the last time it was drawn.
+         */
         if (this.canvasDim === null) {
             // The image is being drawn for the first time
             this.canvasImage.resetTransform(canvasWidth, canvasHeight);
@@ -306,6 +401,10 @@ export class Annotation {
     }
 
     draw(uctx, lctx, imageScale, dpr) {
+        /**
+         * Draws the image and its bounding boxes.
+         * Does nothing if the annotation is not loaded.
+         */
         if (this.state !== LoadState.LOADED) return;
         
         this.canvasImage.draw(lctx);
@@ -316,10 +415,17 @@ export class Annotation {
     }
 
     storageKey() {
+        /**
+         * Returns the key used to store the annotation in the session storage.
+         */
         return `annotation-id:${this.imageId}-index:${this.imageIndex}`
     }
 
     toJSON() {
+        /**
+         * Returns the data of the annotation to be serialized for the server,
+         * without the unsaved changes flag.
+         */
         return {
             imageId: this.imageId,
             imageIndex: this.imageIndex,
@@ -331,6 +437,10 @@ export class Annotation {
     }
 
     toSessionJSON() {
+        /**
+         * Returns the data of the annotation to be stored in the session storage,
+         * including the unsaved changes flag.
+         */
         return {
             ...this.toJSON(),
             hasUnsavedChanges: this.hasUnsavedChanges
@@ -338,6 +448,10 @@ export class Annotation {
     }
 
     fromJSON(obj) {
+        /**
+         * Restores the annotation from the data returned by toJSON() or toSessionJSON().
+         * If the unsaved changes flag is missing, the annotation is considered already saved.
+         */
         this.canvasImage.fromJSON(obj.canvasImage);
         this.boundingBoxId = obj.boundingBoxId;
         this.boundingBoxes = obj.boundingBoxes.map(BoundingBox.fromJSON);
@@ -346,6 +460,17 @@ export class Annotation {
     }
 
     async loadAnnotation() {
+        /**
+         * Loads the annotation in 3 ways:
+         *  - if it's present in the session storage, loads the data from it, removes it
+         *    from the session storage and sets the load state to LOADED
+         *  - otherwise requests the data from the server through the API, and if the data
+         *    is not null, loads it and sets the load state to LOADED
+         *  - if the server has no annotation for the image (data null), the annotation stays
+         *    empty and the load state is set to LOADED
+         * If the request to the server fails, sets the load state to ERROR and rethrows
+         * the error to the caller.
+         */
         const key = this.storageKey();
         const storedAnnotation = sessionStorage.getItem(key);
 
@@ -370,7 +495,10 @@ export class Annotation {
 
     getLoadState() {
         /**
-         * Stato complessivo per annotation e image
+         * Returns the overall load state of the annotation and its image:
+         *  - ERROR if at least one of them failed to load
+         *  - LOADED if both are loaded
+         *  - LOADING otherwise
          */
         if (
             this.state === LoadState.ERROR ||

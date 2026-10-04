@@ -116,8 +116,10 @@ export let editorState = {
 
     getWindowIndices(imageIndex) {
         /**
-         * 
-         */    
+         * Returns the image indices of the window centered on imageIndex
+         * The indices wrap around, so the window after the last image
+         * continues from the first one (and vice versa).
+         */
         const indices = [];
         for (let offset = -this.half; offset <= this.half; offset++) {
             indices.push(this.mod(imageIndex + offset, this.work.number_of_images));
@@ -127,8 +129,14 @@ export let editorState = {
 
     async jumpToImage(imageIndex) {
         /**
-         * Moves the annotation window to the new imageIndex position.
-         * 
+         * Moves the annotation window to the new imageIndex position
+         * (wrapped around if outside [0, number_of_images - 1]):
+         *  - the loaded annotations leaving the window are saved in the session storage
+         *  - the annotations in both the old and the new window are kept
+         *  - for the new indices, the annotation is taken from annotationsLoading if already
+         *    loading, otherwise a new one is created and its data and image start loading
+         * The loading is not awaited: onLoadComplete is called when both the annotation and
+         * its image have finished loading (with success or error).
          */
 
         // The index can be outside from [0, number_of_images]
@@ -209,16 +217,17 @@ export let editorState = {
 
     async sessionSave(annotation) {
         /**
-         * 
+         * Saves the annotation in the session storage, updating sessionAnnotationCount if it
+         * was not already stored.
+         * Since the size of the session storage is limited and differs between browsers
+         * (usually around 5 MB), if it is full handleSessionOverflow is called to free some
+         * space, and then the save is tried again.
          */
         const key = annotation.storageKey();
         const isNew = sessionStorage.getItem(key) === null;
 
         try {
             sessionStorage.setItem(key, JSON.stringify(annotation.toSessionJSON()));
-            if (this.sessionAnnotationCount > 50) {
-                await this.handleSessionOverflow();
-            }
         } catch (e) {
             if (e.name === 'QuotaExceededError') {
                 // No space left in the session
@@ -275,8 +284,10 @@ export let editorState = {
 
     sortAnnotations(annotations) {
         /**
-         * Sort annotations based on how close they are to the current annotation.
-         * The further awaw, the ...
+         * Returns a copy of the annotations sorted based on how far they are from the current
+         * annotation. The further away, the earlier in the array: the first annotations are
+         * the best ones to remove from the session storage, as they are the least likely to
+         * be needed soon.
          */
         const sorted = [...annotations].sort((a, b) => {
             const distA = Math.abs(a.imageIndex - this.currentImageIndex);
@@ -288,7 +299,13 @@ export let editorState = {
 
     async handleSessionOverflow() {
         /**
-         * 
+         * Frees space in the session storage when it is full, removing about half of the
+         * stored annotations, starting from the furthest from the current one:
+         *  - if there are enough saved annotations, they are removed silently
+         *  - otherwise an autosave is needed: all the unsaved annotations (in the window and
+         *    in the session storage) are saved on the server, then the furthest ones are
+         *    removed from the session storage and the others are kept as saved
+         * The user is notified of the autosave through onSessionOverflow.
          */
         const numberToRemove = Math.round(this.sessionAnnotationCount / 2);
 
@@ -296,7 +313,7 @@ export let editorState = {
 
         if (sessionSaved.length >= numberToRemove) {
             // We can remove the annotations silently
-            const sortedAnnotations = this.sortAnnotations(sessionUnsaved);
+            const sortedAnnotations = this.sortAnnotations(sessionSaved);
             for (const annotation of sortedAnnotations.slice(0, numberToRemove)) {
                 this.sessionRemove(annotation);
             }
@@ -333,7 +350,11 @@ export let editorState = {
 
     async onSaveClick() {
         /**
-         * 
+         * Saves on the server all the unsaved annotations, both in the window and in the
+         * session storage, and updates the last image worked on.
+         * If the session storage contains at least SESSION_FLUSH_THRESHOLD annotations,
+         * the furthest ones are removed, down to SESSION_TARGET_SIZE.
+         * Returns the message to show to the user ("Saved" or "Save failed").
          */
         const [sessionSaved, sessionUnsaved] = this.getSessionAnnotations();
         try {
