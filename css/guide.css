@@ -52,9 +52,12 @@ main section > h2 {
 
 #works-content {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     align-items: center;
     gap: 2rem;
+}
+#works-text > ul {
+    padding-left: 1.8rem;
 }
 #works-text > p:first-child {
     margin-top: 0;

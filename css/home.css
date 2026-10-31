@@ -158,8 +158,12 @@ Medium page:
 Narrow page:
     - each image goes under the text
 */
-@media (max-width: 40rem) {
-    #about-content,
+@media (max-width: 50rem) {
+    #about-content {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+@media (max-width: 35rem) {
     .feature-item {
         grid-template-columns: minmax(0, 1fr);
     }
