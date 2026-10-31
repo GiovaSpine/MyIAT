@@ -9,15 +9,21 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     renderer.init();
 
-    const storedEditorState = sessionStorage.getItem("editorState");
+    // The workId was written in the main element
+    const main = document.querySelector("main");
+    const workId = Number(main.dataset.workId);
+
+    let storedEditorState = JSON.parse(sessionStorage.getItem("editorState"));
+    if (storedEditorState !== null && storedEditorState.work.id !== workId) {
+        // The session belongs to another work (e.g. logout)
+        sessionStorage.clear();
+        storedEditorState = null;
+    }
+
     if (storedEditorState !== null) {
-        await editorState.fromJSON(JSON.parse(storedEditorState));
+        await editorState.fromJSON(storedEditorState);
     } else {
         try {
-            // The workId was written in the main element
-            const main = document.querySelector("main");
-            const workId = main.dataset.workId;
-            
             renderer.showMessage("Loading...");
             await editorState.fromServer(workId);
 
