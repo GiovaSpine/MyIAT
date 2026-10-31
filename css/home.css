@@ -98,6 +98,10 @@ section > h2 {
     border-radius: 0.3rem;
 }
 
+.feature-item > img {
+    filter: invert(40%);
+}
+
 /* ========================================================================= */
 /* GET STARTED */
 
@@ -159,6 +163,9 @@ Narrow page:
     .feature-item {
         grid-template-columns: minmax(0, 1fr);
     }
+    .feature-item > img {
+        display: none;
+    }
 }
 
 /*
@@ -176,5 +183,4 @@ Very narrow page:
     #title h1 {
         font-size: 2.2rem;
     }
-    
 }

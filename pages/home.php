@@ -39,49 +39,47 @@ $isLoggedIn = isset($_SESSION["user"]);
                             in terms of position (the bounding box) and classification (the class).
                         </p>
                         <p>
-                            To train such models, a lot of labeld images are needed, but manually labeling
-                            can be a tedious and messy process
+                            To train such models, a lot of labeled images are needed, but manually labeling
+                            can be a tedious and messy process.
                             <br>
                             MyIAT makes this task simple, intuitive and organized, directly from your browser.
                         </p>
                     </div>
-                    <!-- TODO: an example image with some annotated bounding boxes -->
-                    <img src="../images/home/about.png" alt="An object detection example">
+                    <img src="../images/object-detection.jpg" alt="An object detection example">
                 </div>
             </section>
 
             <!-- FEATURES -->
             <section id="features">
                 <h2>Features</h2>
-                <!-- TODO: set the images of the features -->
                 <ul id="feature-list">
                     <li class="feature-item">
                         <div class="feature-text">
                             <h3>Organize your works</h3>
                             <p>Group your images in works, each one with its own set of classes.</p>
                         </div>
-                        <img src="../images/home/feature-works.png" alt="The works page">
+                        <img src="../images/icons/organize.svg" alt="An organization icon">
                     </li>
                     <li class="feature-item">
                         <div class="feature-text">
                             <h3>Draw bounding boxes</h3>
                             <p>Use the intuitive visual interface to label the dataset.</p>
                         </div>
-                        <img src="../images/home/feature-editor.png" alt="The editor">
+                        <img src="../images/icons/interface.svg" alt="An interface icon">
                     </li>
                     <li class="feature-item">
                         <div class="feature-text">
                             <h3>Never lose your work</h3>
-                            <p>Your annotations are saved on the server: continue from where you left.</p>
+                            <p>Your annotations are saved on the server: continue from where you left off.</p>
                         </div>
-                        <img src="../images/home/feature-save.png" alt="Saving the annotations">
+                        <img src="../images/icons/database.svg" alt="A database icon">
                     </li>
                     <li class="feature-item">
                         <div class="feature-text">
                             <h3>Export your dataset</h3>
                             <p>Download your annotations in your desired format, ready for training.</p>
                         </div>
-                        <img src="../images/home/feature-export.png" alt="The export page">
+                        <img src="../images/icons/export.svg" alt="An export icon">
                     </li>
                 </ul>
             </section>

@@ -72,8 +72,6 @@ main section > h2 {
     width: 100%;
     max-height: 28rem;
     object-fit: contain;
-    border: 0.125rem solid #ccc;
-    border-radius: 0.5rem;
 }
 
 /* ========================================================================= */
@@ -100,8 +98,7 @@ main section > h2 {
     width: 100%;
     max-height: 28rem;
     object-fit: contain;
-    border: 0.125rem solid #ccc;
-    border-radius: 0.5rem;
+    box-shadow: 0 0.5rem 0.5rem -0.5rem rgba(0, 0, 0, 0.35);
 }
 
 /* ----------------------------------------------------- */
