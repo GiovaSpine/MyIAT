@@ -103,6 +103,7 @@ export const renderer = {
         observer.observe(this.canvasContainer);
 
         this.bound.showAnnotationNames = (e) => this.showAnnotationNames(e);
+        this.bound.hideAnnotationNames = () => this.hideAnnotationNames();
     },
 
     resize() {
@@ -130,13 +131,15 @@ export const renderer = {
             this.canvasContainer.addEventListener("mousedown", this.bound.startMoveImage);
             document.addEventListener("mouseup", this.bound.stopMoveImage)
             this.canvasContainer.addEventListener("wheel", this.bound.zoomImage, {passive: false});
-            document.addEventListener("mousemove", this.bound.showAnnotationNames);
+            this.canvasContainer.addEventListener("mousemove", this.bound.showAnnotationNames);
+            this.canvasContainer.addEventListener("mouseleave", this.bound.hideAnnotationNames);
         } else {
             this.canvasContainer.removeEventListener("mousedown", this.bound.startMoveImage);
             document.removeEventListener("mouseup", this.bound.stopMoveImage)
             this.canvasContainer.removeEventListener("mousemove", this.bound.moveImage);
             this.canvasContainer.removeEventListener("wheel", this.bound.zoomImage);
-            document.removeEventListener("mousemove", this.bound.showAnnotationNames);
+            this.canvasContainer.removeEventListener("mousemove", this.bound.showAnnotationNames);
+            this.canvasContainer.removeEventListener("mouseleave", this.bound.hideAnnotationNames);
         }
     },
 
@@ -366,5 +369,26 @@ export const renderer = {
             }
         }
         if (drawRequired) this.draw();
+    },
+
+    hideAnnotationNames() {
+        /**
+         * Removes the highlight from all the highlighted bounding boxes when the mouse leaves
+         * the canvas container.
+         * For every highlighted bounding box, calls onBoundingBoxHover,
+         * to update the corresponding annotation item.
+         */
+        const annotation = editorState.getCurrentAnnotation();
+
+        let drawRequired = false;  // Draws only if something changed
+        for (const boundingBox of annotation.boundingBoxes) {
+            if (boundingBox.highlight) {
+                boundingBox.highlight = false;
+                this.onBoundingBoxHover(boundingBox.id, false);
+                drawRequired = true;
+            }
+        }
+        if (drawRequired) this.draw();
     }
+
 };

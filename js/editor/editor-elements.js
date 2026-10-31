@@ -168,7 +168,10 @@ export const editorElements = {
             this.setItemInputsEnabled(true, choice.boundingBox.id);
             choice.boundingBox.hide = false;
 
-            if (newPosition === null) return;
+            if (newPosition === null) {
+                renderer.draw();
+                return;
+            }
             
             const [x1, y1, x2, y2] = newPosition;
             annotation.updateBoundingBoxPosition(choice.boundingBox, x1, y1, x2, y2);
