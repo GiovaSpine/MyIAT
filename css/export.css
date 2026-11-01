@@ -6,7 +6,9 @@ main {
     width: 100%;
     padding: 0 2rem 2rem 2rem;
 
-    flex: 1;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 75vh;
     display: flex;
     flex-direction: column;
     align-items: center;
