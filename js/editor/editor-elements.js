@@ -233,6 +233,16 @@ export const editorElements = {
         }
     },
 
+    setNavigationEnabled(enabled) {
+        /**
+         * Enables or disables the navigation controls of the topbar
+         * (previous image, image index and next image).
+         */
+        document.getElementById("navigation-topbar")
+            .querySelectorAll("input, button")
+            .forEach(element => element.disabled = !enabled);
+    },
+
     async changeImage(changeMethod) {
         /**
          * Changes the current image using changeMethod (prev, next or jump to an image).
@@ -241,6 +251,10 @@ export const editorElements = {
          * enables the inputs and creates its annotation item list.
          * Finally updates the image index and name in the topbar.
          */
+
+        // Prevent the navigation if the editor is saving, to avoid session overflows
+        if (editorState.saving) return;
+
         // Deactivate the inputs in case of an upcoming loading
         this.setActionButtonsEnabled(false);
         renderer.setInputEnabled(false);
@@ -463,7 +477,13 @@ export const editorElements = {
 
     setAutosaveDialogVisible(success, message) {
         /**
-         * 
+         * Updates the autosave dialog according to the state of the autosave:
+         *  - success = null: an autosave started, the dialog is shown with the message
+         *    and its save button is disabled while the autosave is in progress
+         *  - success = true: the session storage space has been freed (by the autosave
+         *    or by a manual save), the dialog is hidden and the message is shown in the topbar
+         *  - success = false: the autosave failed, the dialog stays visible with the message
+         *    and its save button is enabled, so the user can try to save manually
          */
         if (success === null) {
             // An autosave started
@@ -490,8 +510,13 @@ export const editorElements = {
         
         button.disabled = true;
 
+        // Prevent the navigation to avoid session overflows
+        this.setNavigationEnabled(false);
         message.textContent = "Saving...";
+
         message.textContent = await editorState.onSaveClick();
+
+        this.setNavigationEnabled(true);
 
         button.disabled = false;
     },

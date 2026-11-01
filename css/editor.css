@@ -92,22 +92,6 @@ main {
 #left-topbar-buttons span {
     font-weight: bold;
 }
-#saving-message.blocking-message {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: 10;
-    box-sizing: border-box;
-    max-width: 100%;
-    padding: 3rem;
-    border: 0.125rem solid black;
-    border-radius: 0.4rem;
-    background-color: rgb(255, 183, 120);
-    font-size: 2rem;
-    font-weight: bold;
-    white-space: pre-line;
-}
 
 /* ========================================================================= */
 /* BUTTONS */

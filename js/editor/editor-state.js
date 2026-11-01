@@ -313,7 +313,6 @@ export let editorState = {
          *    annotations to be saved in an already full session, and a message is shown to the user.
          *    All the unsaved annotations are saved on the server, then the furthest ones are removed
          *    from the session storage, while the others are kept as saved.
-         *    If a manual save is in progress, the navigation is blocked until it finishes
          */
         const [sessionSaved, sessionUnsaved] = this.getSessionAnnotations();
         const numberToRemove = Math.ceil((sessionSaved.length + sessionUnsaved.length) / 2);
@@ -327,11 +326,7 @@ export let editorState = {
         } else {
             // We need an autosave
             if (this.saving) {
-                // A manual save is in progress: it will save everything and unblock the navigation
-                this.onMemoryFull(
-                    "Warning: annotation storage is full.\nWait for the save in progress to finish."
-                );
-                this.manualSaveRequired = true;
+                // A manual save is already in progress
                 return;
             }
             
@@ -383,7 +378,7 @@ export let editorState = {
          * If the session storage contains at least SESSION_FLUSH_THRESHOLD annotations,
          * the furthest ones are removed down to SESSION_TARGET_SIZE.
          * If this.manualSaveRequired = true, it means that this is the manual save that should
-         * unblock the user navigation in case of success.
+         * should close the autosave dialog and unblock the editor (calls onMemoryAvailable)
          * Returns the message to show to the user ("Saved" or "Save failed").
          */
         const [sessionSaved, sessionUnsaved] = this.getSessionAnnotations();
@@ -433,8 +428,6 @@ export let editorState = {
         } finally {
             this.saving = false;
         }
-
-        
     },
 
 }

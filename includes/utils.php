@@ -31,19 +31,27 @@ function hexToRgbString($hex) {
 
 
 function my_error_log($message) {
+    /**
+     * Appends the message, preceded by the current timestamp, to the ERRORS_LOG file.
+     */
     $timestamp = date('Y-m-d H:i:s');
     error_log("[$timestamp] $message\n", 3, ERRORS_LOG);
 }
 
 
 function isValidIdFormat($id) {
+    /**
+     * Checks if the id is a string containing only digits and representing an integer >= 1.
+     */
     return !empty($id) && is_string($id) && ctype_digit($id) && (int)$id >= 1;
 }
 
 
 function errorResponse($statusCode, $message=null) {
     /**
-     * 
+     * Sends a JSON error response in the form {"error": message} with the given
+     * HTTP status code, and terminates the script.
+     * If no message is given, a default one based on the status code is used.
      */
     if ($message === null) {
         $message = match ($statusCode) {
