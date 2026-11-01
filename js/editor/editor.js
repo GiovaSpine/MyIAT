@@ -41,6 +41,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     editorState.onLoadComplete = (annotation) => editorElements.onLoadComplete(annotation);
     editorState.jumpToImage(editorState.currentImageIndex);
 
+    const value = "x".repeat(1000);
+    try {
+        for (let i = 0; i < 5193; i++) {  // 5186 valore giusto, forse meglio 5193
+            sessionStorage.setItem(`test-${i}`, value);
+        }
+    } catch (error) {
+        console.log("Storage limit reached:", error);
+    }
+
     renderer.resize();
     renderer.draw();
 });

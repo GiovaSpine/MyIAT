@@ -146,6 +146,16 @@ if (!isset($_SESSION["currently_working_on"])) {
                     </div>
                 </div>
 
+                <div id="important-messages-container" class="hide">
+                    <div id="autosave-dialog">
+                        <span></span>
+                        <button type="button" id="autosave" disabled>
+                            <img src="../images/icons/save.svg" alt="Autosave">
+                            <span>Autosaving...</span>
+                        </button>
+                    </div>
+                </div>
+
             <?php } else { ?>
                 <p id="non-valid-work-id">
                     You are already working on another work.

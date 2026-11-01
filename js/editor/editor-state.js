@@ -44,9 +44,12 @@ export let editorState = {
     // used to avoid sending more request for a same resource that is already being served.
     annotationsLoading: new Map(),
 
-    // Callback called when the editor navigation must be blocked or unblocked,
-    // with an optional message for the user
-    onEditorNavigationBlockedChange: null,
+    // Callback called when the session storage is full
+    onMemoryFull: null,
+    // Callback called in case the autosave failed
+    onAutosaveFailed: null,
+    // Callback called when the session storage space has been freed
+    onMemoryAvailable: null,
 
     // Flag indicating that a manual save is required.
     // True when the autosave failed and the editor stays blocked until a manual save succeeds
@@ -165,7 +168,7 @@ export let editorState = {
                 !newWindowsIndicesSet.has(annotation.imageIndex) &&
                 annotation.state === LoadState.LOADED
             ) {
-                await this.sessionSave(annotation);
+                if (!await this.sessionSave(annotation)) return;
             }
         }
 
@@ -229,22 +232,20 @@ export let editorState = {
 
         try {
             sessionStorage.setItem(key, JSON.stringify(annotation.toSessionJSON()));
-
         } catch (e) {
             if (e.name === 'QuotaExceededError') {
                 // No space left in the session
                 await this.handleSessionOverflow();
                 
-                // The autosave might fail, and so the session is still full
+                // The autosave might fail, and so the session would still be full
                 try {
                     sessionStorage.setItem(key, JSON.stringify(annotation.toSessionJSON()));
                 } catch {
-                    // we will lose this annotation, but if we are here
-                    // there are a lot of unsaved annotations, so it's negligible losing one
+                    return false;
                 }
             }
         }
-        
+        return true;
     },
 
     sessionRemove(annotation) {
@@ -327,8 +328,9 @@ export let editorState = {
             // We need an autosave
             if (this.saving) {
                 // A manual save is in progress: it will save everything and unblock the navigation
-                this.onEditorNavigationBlockedChange(true,
-                    "Warning: annotation storage is full.\nWait for the save in progress to finish.");
+                this.onMemoryFull(
+                    "Warning: annotation storage is full.\nWait for the save in progress to finish."
+                );
                 this.manualSaveRequired = true;
                 return;
             }
@@ -336,7 +338,7 @@ export let editorState = {
             const sortedAnnotations = this.sortAnnotations(sessionUnsaved);
             let removed = 0;
 
-            this.onEditorNavigationBlockedChange(true,
+            this.onMemoryFull(
                 "Warning: annotation storage is full.\nAttempting to autosave your work...\n" +
                 "Do not leave this page or your annotations may be lost."
             );
@@ -358,14 +360,15 @@ export let editorState = {
                         this.sessionSave(annotation);
                     }
                 }
-                this.onEditorNavigationBlockedChange(false, "Autosaved");
+                this.onMemoryAvailable("Autosaved");
 
             } catch (error) {
                 console.error(error);
-                this.onEditorNavigationBlockedChange(true,
+                this.onAutosaveFailed(
                     "Autosave failed.\nPlease check your internet connection " +
                     "and try to save your work manually.\n" + 
-                    "Do not leave this page or your annotations may be lost.");
+                    "Do not leave this page or your annotations may be lost."
+                );
                 this.manualSaveRequired = true;
                 return;
             } finally {
@@ -399,11 +402,6 @@ export let editorState = {
                 this.sessionSave(annotation);
             }
 
-            await updateLastWorkedOn(
-                this.work.id,
-                this.getCurrentAnnotation().imageId
-            );
-
             if (sessionAnnotationCount >= SESSION_FLUSH_THRESHOLD) {
                 // Remove some old annotations to make room for others
                 const numberToRemove = sessionAnnotationCount - SESSION_TARGET_SIZE;
@@ -416,7 +414,16 @@ export let editorState = {
             if (this.manualSaveRequired) {
                 // The manual save had success: we can unblock the editor
                 this.manualSaveRequired = false;
-                this.onEditorNavigationBlockedChange(false);
+                this.onMemoryAvailable("Saved");
+            }
+
+            try {
+                await updateLastWorkedOn(
+                    this.work.id,
+                    this.getCurrentAnnotation().imageId
+                );
+            } catch (error) {
+                console.error(error);
             }
 
             return "Saved";
@@ -426,6 +433,8 @@ export let editorState = {
         } finally {
             this.saving = false;
         }
+
+        
     },
 
 }

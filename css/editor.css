@@ -325,6 +325,64 @@ main {
 }
 
 /* ========================================================================= */
+/* IMPORTANT MESSAGES */
+
+#important-messages-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 20;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+#important-messages-container.hide {
+    display: none;
+}
+
+#autosave-dialog {
+    padding: 1rem;
+    width: fit-content;
+    max-width: 30rem;
+    background-color: white;
+    border-radius: 0.4rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+}
+#autosave-dialog > span {
+    white-space: pre-line;
+}
+#autosave {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    justify-content: center;
+    align-items: center;
+    box-sizing: border-box;
+    align-self: center;
+    height: 7rem;
+    aspect-ratio: 1;
+    padding: 0;
+    cursor: pointer;
+}
+#autosave:disabled > img {
+    opacity: 0.5;
+    cursor: default;
+}
+#autosave span {
+    display: block;
+}
+#autosave img {
+    height: 60%;
+}
+
+/* ========================================================================= */
 /* When the user is working on another work */
 
 #non-valid-work-id {

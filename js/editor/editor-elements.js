@@ -85,12 +85,28 @@ export const editorElements = {
 
         renderer.onBoundingBoxHover = (id, highlighted) => this.setItemHighlighted(id, highlighted);
 
-        this.savingMessage = document.getElementById("saving-message");
-        document.getElementById("save").addEventListener("click", (e) => this.serverSave(e));
+        this.saveButton = document.getElementById("save");
+        this.saveMessage = document.getElementById("saving-message");
+        this.saveButton.addEventListener("click", () => this.serverSave(
+            this.saveButton,
+            this.saveMessage
+        ));
 
         document.getElementById("quit").addEventListener("click", (e) => this.quitEditor(e));
 
-        editorState.onEditorNavigationBlockedChange = (blocked, message) => this.setEditorNavigationBlocked(blocked, message);
+        this.importantMessagesContainer = document.getElementById("important-messages-container");
+
+        this.autosaveDialog = document.getElementById("autosave-dialog");
+        this.autosaveButton = document.getElementById("autosave");
+        this.autosaveMessage = this.autosaveButton.querySelector("span");
+        this.autosaveButton.addEventListener("click", () => this.serverSave(
+            this.autosaveButton, 
+            this.autosaveMessage)
+        );
+
+        editorState.onMemoryFull = (message) => this.setAutosaveDialogVisible(null, message);
+        editorState.onAutosaveFailed = (message) => this.setAutosaveDialogVisible(false, message);
+        editorState.onMemoryAvailable = (message) => this.setAutosaveDialogVisible(true, message);
     },
 
     async runLeftButtonAction(action, button) {
@@ -445,26 +461,37 @@ export const editorElements = {
         }
     },
 
-    setEditorNavigationBlocked(blocked, message=null) {
+    setAutosaveDialogVisible(success, message) {
         /**
-         * Blocks or unblocks the editor ability to navigate through the images,
-         * showing the message (if given) in the saving message.
+         * 
          */
-        document.getElementById("navigation-topbar").querySelectorAll("input, button").forEach(element => {
-            element.disabled = blocked;
-        });
-        this.savingMessage.classList.toggle("blocking-message", blocked);
-        if (message) this.savingMessage.textContent = message;
+        if (success === null) {
+            // An autosave started
+            this.importantMessagesContainer.classList.remove("hide");
+            this.autosaveDialog.querySelector("span").textContent = message;
+            this.autosaveButton.disabled = true;
+            this.saveMessage.textContent = "";
+            this.autosaveMessage.textContent = "Autosaving...";
+        } else if (success) {
+            // The autosave was completed succesfully
+            this.importantMessagesContainer.classList.add("hide");
+            this.autosaveDialog.querySelector("span").textContent = "";
+            this.saveMessage.textContent = message;
+        } else {
+            // The autosave failed, a manual save is required
+            this.autosaveDialog.querySelector("span").textContent = message;
+            this.autosaveButton.disabled = false;
+            this.autosaveMessage.textContent = "Save";
+        }
     },
 
-    async serverSave(e) {
+    async serverSave(button, message) {
         if (editorState.saving) return;
         
-        const button = e.currentTarget;
         button.disabled = true;
 
-        this.savingMessage.textContent = "Saving...";
-        this.savingMessage.textContent = await editorState.onSaveClick();
+        message.textContent = "Saving...";
+        message.textContent = await editorState.onSaveClick();
 
         button.disabled = false;
     },
