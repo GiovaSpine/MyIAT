@@ -3,10 +3,17 @@ require_once "../config.php";
 require_once "../includes/dbaccess.php";
 require_once "../includes/utils.php";
 
-// By default, session_start() sends PHP's own cache-control headers,
-// which can prevent the browser from caching the response.
-// Disable the automatic session cache headers so we can set our own.
+
+// The cache limiter defines which cache control HTTP headers are sent to the client
+// by default (in php.ini): session.cache_limiter = nocache
+
+// session_cache_limiter() gets and/or sets the current cache limiter
+// Setting the cache limiter to '' will turn off automatic sending of cache headers entirely. 
+
+// The cache limiter is reset to the default value stored in session.cache_limiter at request startup time.
+// Thus, you need to call session_cache_limiter() for every request (and before session_start() is called)
 session_cache_limiter('');
+
 session_start();
 
 
