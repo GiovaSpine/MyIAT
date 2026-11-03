@@ -63,7 +63,7 @@
                             <li><a href="#export-coco">COCO</a></li>
                         </ol>
                     </li>
-                    <li><a href="#limits">Limits</a></li>
+                    <li><a href="#additional-notes">Additional notes</a></li>
                 </ol>
             </nav>
 
@@ -87,17 +87,17 @@
                             where you will have to provide:
                         </p>
                         <ul>
-                            <li>a <strong>name</strong>, made of letters, numbers, dashes and underscores</li>
+                            <li>a <strong>name</strong>, made of letters, numbers, dashes and underscores.</li>
                             <li>
-                                the <strong>classes</strong>, each one with a unique id and name, along with a color
+                                the <strong>classes</strong>, each one with a unique id and name, along with a color.
                             </li>
-                            <li>the <strong>images</strong> to annotate, uploaded from your device</li>
+                            <li>the <strong>images</strong> to annotate, uploaded from your device.</li>
                         </ul>
                         <p>Once the work is created, you will be able to:</p>
                         <ul>
-                            <li><strong>edit</strong> it, by using the editor (see <a href="#editor">Editor</a>)</li>
-                            <li><strong>delete</strong> it, together with its images and annotations</li>
-                            <li><strong>export</strong> its annotations as ready to use labels (see <a href="#export">Export</a>)</li>
+                            <li><strong>edit</strong> it, by using the editor (see <a href="#editor">Editor</a>).</li>
+                            <li><strong>delete</strong> it, together with its images and annotations.</li>
+                            <li><strong>export</strong> its annotations as ready to use labels (see <a href="#export">Export</a>).</li>
                         </ul>
                     </div>
 
@@ -382,6 +382,29 @@
                     <pre><code>[x, y, width, height]</code></pre>
                     <p>where <code>x</code> and <code>y</code> are the coordinates of the top left corner.</p>
                 </section>
+            </section>
+
+            <!-- ========================================================== -->
+            <section id="additional-notes">
+                <h2>Additional notes</h2>
+                <p>The following notes are intended for the examiner.</p>
+                <ul>
+                    <li>
+                        A test account is available, with username <code>mariorossi</code>
+                        and password <code>mariorossi</code>. It already has an ongoing work
+                        that has not been completed yet.
+                    </li>
+                    <li>
+                        The <code>./samples/</code> folder (relative to the project root) contains
+                        images of different formats and sizes, which can be used to create
+                        test works.
+                    </li>
+                    <li>
+                        Make sure that the <code>max_file_uploads</code> parameter in
+                        <code>php.ini</code> is set to a value of at least <strong>20</strong>,
+                        otherwise the creation of works with many images may fail.
+                    </li>
+                </ul>
             </section>
 
         </main>

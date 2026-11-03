@@ -1,9 +1,5 @@
 
 
---
--- Table structure for table `User`
---
-
 DROP TABLE IF EXISTS `User`;
 CREATE TABLE `User` (
     `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -14,9 +10,6 @@ CREATE TABLE `User` (
     UNIQUE KEY `username` (`username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
---
--- Table structure for table `Work`
---
 
 DROP TABLE IF EXISTS `Work`;
 CREATE TABLE `Work` (
@@ -33,9 +26,6 @@ CREATE TABLE `Work` (
     CONSTRAINT `work_ibfk_1` FOREIGN KEY (`owner_id`) REFERENCES `User` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
---
--- Table structure for table `Image`
---
 
 DROP TABLE IF EXISTS `Image`;
 CREATE TABLE `Image` (
@@ -53,9 +43,6 @@ CREATE TABLE `Image` (
     CONSTRAINT `image_ibfk_1` FOREIGN KEY (`work_id`) REFERENCES `Work` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
---
--- Add deferred foreign key (circular dependency: Work -> Image -> Work)
---
 
 ALTER TABLE `Work`
 ADD CONSTRAINT `work_ibfk_2` FOREIGN KEY (`last_worked_on_image_id`) REFERENCES `Image` (`id`) ON DELETE SET NULL;
