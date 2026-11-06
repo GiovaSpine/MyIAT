@@ -404,6 +404,13 @@
                         <code>php.ini</code> is set to a value of at least <strong>20</strong>,
                         otherwise the creation of works with many images may fail.
                     </li>
+                    <li>
+                        Exporting a work requires the <code>ZipArchive</code> class.
+                        Since PHP 8.2.0 it might be necessary to uncomment the line
+                        <code>;extension=zip</code> in <code>php.ini</code>,
+                        to avoid getting the error <code>Class "ZipArchive" not found</code>.
+                        Earlier versions need no changes (tested with PHP 8.0.10).
+                    </li>
                 </ul>
             </section>
 

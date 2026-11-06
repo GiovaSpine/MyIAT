@@ -22,7 +22,7 @@ if (
     isset($_SESSION["currently_working_on"]) &&
     (int)$workId === $_SESSION["currently_working_on"])
 {
-    errorResponse(409, "Unable to delete: you are currently working on that work");
+    errorResponse(409, "Unable to delete: you are currently working on that work.");
 }
 
 $userId = $_SESSION["user"]["id"];

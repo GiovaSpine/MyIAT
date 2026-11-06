@@ -330,10 +330,15 @@ function updateWorkListMessage(workCount) {
 }
 
 
-async function handleDeleteWork(workItem, workId, deleteButton) {
+async function handleDeleteWork(workItem, workName, workId, deleteButton) {
     /**
-     * Deletes the work through the API and removes its HTML item.
+     * Asks the user for confirmation, then deletes the work through the API and removes its HTML item.
      */
+
+    if (!window.confirm(
+        `Are you sure you want to delete the work: ${workName}? This action cannot be undone.`
+    )) return;
+
     const message = document.getElementById("work-list-message");
 
     deleteButton.disabled = true;
@@ -424,7 +429,7 @@ async function createWorkItem(work) {
 
     const deleteButton = document.createElement("button");
     deleteButton.textContent = "Delete";
-    deleteButton.addEventListener("click", () => handleDeleteWork(workItem, work.id, deleteButton));
+    deleteButton.addEventListener("click", () => handleDeleteWork(workItem, work.name, work.id, deleteButton));
 
     const exportForm = document.createElement("form");
     exportForm.method = "GET";
