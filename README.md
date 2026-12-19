@@ -18,7 +18,11 @@ The full user guide is available inside the app, on the **Guide** page (`pages/g
 
 | Works page | Editor |
 |---|---|
-| ![The works page](images/guide/works.png) | ![The editor](images/guide/editor-annotation-list.png) |
+| ![The works page](images/guide/works.png) | ![The editor](images/guide/editor-image.png) |
+
+## The editor in action
+
+![Drawing, editing and saving bounding boxes in the editor](images/editor-demo.gif)
 
 ## Software stack
 
@@ -130,7 +134,7 @@ To check that nothing is left: `docker images`, `docker volume ls`, `docker ps -
 4. In `php.ini`:
    - increase `max_file_uploads` and `upload_max_filesize` to create works with more images (up to 1000 per work, 10 MB each), and `post_max_size` to allow larger uploads;
    - export needs the `zip` extension: since PHP 8.2 you may need to uncomment `;extension=zip`.
-5. Open the project folder in the browser (for example `http://localhost/ProgettoPWEB/`).
+5. Open the project folder in the browser (for example `http://localhost/MyIAT/`).
 
 The Docker setup also blocks direct access to private folders (`uploads/`, `logs/`, `sql/`, `includes/`) through `docker/router.php`. Without Docker, configure the web server to do the same, for example with `.htaccess` rules on Apache.
 
@@ -152,3 +156,7 @@ The Docker setup also blocks direct access to private folders (`uploads/`, `logs
 ├── compose.yaml         App + database
 └── docker/              PHP settings and router for the Docker image
 ```
+
+## Credits
+
+The bird photo used in the README, on the home page and in the guide screenshots is [Colorful Bee-eaters Perched on Branch](https://www.pexels.com/photo/colorful-bee-eaters-perched-on-branch-32737768/) by [Rajukhan Pathan](https://www.pexels.com/@rajukhanp/), from Pexels, used under the [Pexels License](https://www.pexels.com/license/).
