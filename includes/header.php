@@ -4,7 +4,7 @@
             <img id="logo" src="../images/logo.png" alt="MyIAT logo">
         </a>
         <a href="./home.php">Home</a>
-        <a href="./documentazione.html">Guide</a>
+        <a href="./guide.html">Guide</a>
         <?php if (isset($_SESSION["user"])) { ?>
             <a href="./profile.php">Profile</a>
         <?php } else { ?>

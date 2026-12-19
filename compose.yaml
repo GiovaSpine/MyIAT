@@ -1,0 +1,45 @@
+# Start with:  docker compose up --build
+# Then open:   http://localhost:8080
+
+# Project name: containers, image, network and volumes are named after it
+# (myiat-app-1, myiat-db-1, myiat-app, myiat_default, myiat_dbdata, myiat_uploads)
+name: myiat
+
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      DB_HOST: db
+      DB_NAME: myiat
+      DB_USER: myiat
+      # The database is reachable only from the app container (no port is published),
+      # so a simple password is fine here
+      DB_PASS: myiat
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: myiat
+      MARIADB_USER: myiat
+      MARIADB_PASSWORD: myiat
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      # Creates the tables the first time the database starts
+      - ./sql/database.sql:/docker-entrypoint-initdb.d/database.sql:ro
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  uploads:
+  dbdata:

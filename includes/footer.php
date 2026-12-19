@@ -8,7 +8,7 @@
      <nav id="footer-nav">
         <a href="./home.php">Home</a>
         <span>|</span>
-        <a href="./documentazione.html">Guide</a>
+        <a href="./guide.html">Guide</a>
         <span>|</span>
         <a href="./works.php">Works</a>
     </nav>
